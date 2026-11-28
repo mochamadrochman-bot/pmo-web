@@ -1,7 +1,7 @@
 # Handover — Migrasi WEB DASHBOARD PMO ke VPS
 
 > Dokumen serah-terima untuk melanjutkan proyek di editor/agent lain (Claude / Antigravity).
-> Diperbarui 15 November 2026. Bahasa kerja: Bahasa Indonesia. Pemilik: SPM Proyek Infrastruktur, PMO Infrastruktur & Process Plant — PT Petrokimia Gresik.
+> Diperbarui 29 November 2026. Bahasa kerja: Bahasa Indonesia. Pemilik: SPM Proyek Infrastruktur, PMO Infrastruktur & Process Plant — PT Petrokimia Gresik.
 > **Jangan pernah menempel password, isi `.env`, kunci SSH, atau API key ke chat/AI.** Rahasia disimpan di Environment Variables Coolify atau password manager.
 
 ---
@@ -53,7 +53,7 @@ Status per 15 Nov 2026: server sudah live dan dipakai uji; Apps Script lama **ma
 | `GAS_READONLY`, `GAS_READONLY_WRITABLE` | Default mode dan sheet yang tetap boleh ditulis di mode Baca (default `AI_LOG`) |
 | `GAS_OWNER_EMAIL` | Email yang dianggap pemilik skrip (Session.getEffectiveUser) |
 | `LIBRARY_FOLDER_ID`, `PORTAL_HERO_FOLDER`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `AI_DAILY_LIMIT` | Script Properties lama, dibaca langsung dari env (juga bisa `GAS_PROP_<NAMA>`) |
-| `SENA_DAILY_LIMIT`, `SENA_MONTHLY_BUDGET_USD`, `CLAUDE_MODEL_FAST`, `SENA_DOC_INDEX`, `SENA_OCR_MAX_PAGES` | Sena v2 (24 Nov): batas pertanyaan/hari per akun (default 5), anggaran bulanan USD (default 10), model cepat (default `claude-haiku-5-5`; `CLAUDE_MODEL` default `claude-sonnet-5-5`), `0` = matikan indeks teks dokumen, maks halaman OCR/dokumen (default 40). `AI_DAILY_LIMIT` tidak dipakai lagi. |
+| `SENA_DAILY_LIMIT`, `SENA_MONTHLY_BUDGET_USD`, `CLAUDE_MODEL_FAST`, `SENA_DOC_INDEX`, `SENA_OCR_MAX_PAGES` | Sena v2 (24 Nov): batas pertanyaan/hari per akun (default 5), anggaran bulanan USD (default 10), model cepat (default `claude-haiku-5-5`; `CLAUDE_MODEL` default `claude-sonnet-5-5`), `0` = matikan indeks teks dokumen, maks halaman OCR/dokumen (default 80 sejak 29 Nov; sebelumnya 40). `AI_DAILY_LIMIT` tidak dipakai lagi. |
 | `LEGACY_LOGIN` | `0` = kembali ke halaman login sederhana (darurat) |
 | `LOGIN_MAX_FAILED`, `LOGIN_LOCK_MINUTES`, `LOGIN_MAX_PER_IP`, `SESSION_TTL_HOURS`, `TRUST_PROXY_HOPS`, `PG_POOL_MAX`, `AUTO_MIGRATE` | Keamanan login & teknis |
 | `GOOGLE_DRIVE_API`, `GOOGLE_DRIVE_UPLOAD`, `GOOGLE_TOKEN_URL` | Hanya untuk pengujian (mengarahkan ke server tiruan) |
@@ -63,7 +63,7 @@ Status per 15 Nov 2026: server sudah live dan dipakai uji; Apps Script lama **ma
 ## 3. Arsitektur aplikasi
 
 ### 3.1 Stack
-Node 22 · Express · EJS · PostgreSQL (`pg`) · `@node-rs/argon2` (hash password) · `helmet` · `xlsx` 0.18.5 (impor spreadsheet) · `pdfjs-dist` 4.10 (render PDF di browser, disajikan di `/vendor/pdfjs`). Dockerfile memasang `tzdata`, `TZ=Asia/Bangkok`, dan menyalin folder `legacy/`.
+Node 22 · Express · EJS · PostgreSQL (`pg`) · `@node-rs/argon2` (hash password) · `helmet` · `xlsx` 0.18.5 (impor spreadsheet) · `pdfjs-dist` 4.10 (render PDF di browser, disajikan di `/vendor/pdfjs`). Dockerfile memasang `tzdata`, `TZ=Asia/Bangkok`, `tesseract-ocr`, `tesseract-ocr-data-eng`, `tesseract-ocr-data-ind`, `poppler-utils` (`pdftoppm`), dan menyalin folder `legacy/`.
 
 ### 3.2 Struktur folder penting
 ```
@@ -87,10 +87,14 @@ src/google/auth.js      OAuth Google (refresh token di tabel google_auth), acces
 src/google/sync-http.js HTTP sinkron untuk API lama yang sinkron (worker_thread + Atomics.wait)
 src/lib/groups.js       Kelompok proyek (Pengembangan/Rutin/Sub) — tabel project_groups + cache memori
 src/lib/access.js       Aturan akses modul/proyek per role
+src/lib/ocr.js          Engine OCR gratis (Tesseract C++ native ind+eng + pdftoppm, fallback tesseract.js, cleanup & ekstraksi bab/TOC)
+src/lib/doctext.js      Indeks dokumen latar untuk Sena (`doc_text`), memakai pdftoppm + ocr.js
 src/routes/gas.js       GET /app (doGet lama), POST /app/rpc/:fn (pengganti google.script.run)
 src/routes/admin.js     Kelola Akun, Impor Data, Mode data, Koneksi Google, Kelompok Proyek
 src/routes/auth.js      Login/logout/ganti password, lockout
 src/routes/login-page.js Halaman login bergaya Apps Script (legacy/Login.html + tambalan)
+src/routes/library.js   OCR halaman PDF & rapikan bab Library & Knowledge (mode Gratis Tesseract + opsional Claude AI)
+src/routes/hero-portal.js API & cache proxy `/media/hero/:id` untuk kelola Hero Banner Portal di Admin Center
 src/routes/pres.js      API pustaka slide presentasi
 db/schema.sql, db/migrations/*.sql   Skema; migrasi dijalankan otomatis saat start (src/migrate.js)
 views/                  Halaman EJS milik server baru (admin, login sederhana, privasi, dll.)
@@ -585,10 +589,24 @@ Aturan: **setiap pembaruan dicatat di sini**, baik yang dikerjakan pemilik lewat
 | 28 Nov | Antigravity | `c012699` `3fe3f15` | **Aturan rilis periode Monthly Executive Review & 3 Month Look Ahead** (`src/gas/exec-period.js` baru, dipasang di `runtime.js`): laporan bulan *m* tampil otomatis mulai **tanggal 7 bulan berikutnya** (mis. November 2026 mulai 7 Des 2026), atau lebih cepat bila semua proyek wajib lapor sudah melengkapi Input Progress Bulanan. Portal tetap memakai aturan lama. Keterangan kelengkapan (`#periodNote`) diringkas 1 baris + tombol "Lihat rincian". `3fe3f15`: perbaikan patch agar tetap terpasang (berkas legacy dibaca dengan akhir baris LF). |
 | 28 Nov | Antigravity | `3a01509` | **Admin Center · Hero Portal** (`/admin/hero-portal`; `src/routes/hero-portal.js`, `views/pages/admin-hero-portal.ejs`, menu di `views/layout.ejs`, `src/gas/portal-hero-admin.js`, `src/server.js`): Admin bisa mengunggah, memberi caption/ganti nama, mengurutkan (`PORTAL_HERO_ORDER`), menghapus (ke Trash Drive) foto hero Portal, mengganti folder Drive (`PORTAL_HERO_FOLDER`), dan membersihkan cache. Foto hero kini disajikan lewat `/media/hero/:id` dengan cache memori + disk server, sehingga Portal lebih cepat. |
 | 28 Nov | Claude | – | HANDOVER: riwayat perubahan 27–28 Nov dilengkapi; hash commit baris Sena 26 Nov diisi (`150bf4b`). |
-| 28 Nov | Claude | – | Folder `Laporan Weekly Kontraktor/` dikeluarkan dari repo (`git rm -r --cached`, file di laptop tetap ada) dan ditambahkan ke `.gitignore`. Laporan kontraktor disimpan di Drive, bukan di GitHub. Catatan: kedua file Excel Week 49 masih ada di riwayat commit lama (`e008b6f`, `3a01509`). |
+| 28 Nov | Claude | `8a0d5d1` | Folder `Laporan Weekly Kontraktor/` dikeluarkan dari repo (`git rm -r --cached`, file di laptop tetap ada) dan ditambahkan ke `.gitignore`. Laporan kontraktor disimpan di Drive, bukan di GitHub. Catatan: kedua file Excel Week 49 masih ada di riwayat commit lama (`e008b6f`, `3a01509`). |
+| 28 Nov | Antigravity | `4959a91` `9da0780` | **Master Schedule · Perbaikan Float CPM & Impor `<TotalSlack>`/`<TotalFloat>`**: menambah kolom ke-20 `FLOAT_FILE` di `MS_AKTIVITAS` (`legacy/Code.gs`, plus pengaman `mscSheet_()` untuk sheet 19 kolom lama) dan impor `<TotalSlack>` (MS Project) / `<TotalFloat>` (Primavera P6) di `legacy/MasterSchedule.html`; `cpm()`/`back()` kini menghitung terhadap `ES/EF` (bukan `FS/FE`), menerapkan *progress override* untuk link ke aktivitas yang sudah mulai/selesai, mengabaikan constraint mulai lama (`MSO`/`SNLT`), dan mengisolasi *dependency cycle* agar tidak menarik float ke `-495`. |
+| 28 Nov | Antigravity | `d8c96f7` | **Master Schedule · Gantt Dual-Track Baseline vs Jadwal/Realisasi** (`legacy/MasterSchedule.html`): tinggi baris `36px` (`H=36`), warna WBS (`--g-wbs`) dipisah dari Baseline (`--g-bl-bg`/`--g-bl-bd`), jalur atas khusus Baseline (berlaku untuk WBS agregasi min-max `w.bs`-`w.bf` dan Aktivitas/Milestone, otomatis aktif bila `hasBl`), jalur bawah khusus Jadwal + Realisasi hijau + link SVG (`yOff=24`), dan ekspor PDF/PNG A3 disesuaikan (`rh=40`, `54` baris/halaman). |
+| 29 Nov | Antigravity | `a9a569f` | **OCR Server Gratis Presisi 24/7 (`Rp0`)** (`Dockerfile`, `src/lib/ocr.js`, `src/lib/doctext.js`, `src/routes/library.js`, `src/gas/library-v2.js`): memasang `tesseract-ocr`, `tesseract-ocr-data-eng`, `tesseract-ocr-data-ind`, dan `poppler-utils` (`pdftoppm`) di Alpine; Library & Knowledge merender scan `2200px` + `preprocessScanCanvas()` (normalisasi pencahayaan lokal & kontras) ke PNG lossless dengan tombol **OCR Gratis (Rp0)** (`1.500` hal/hari) serta **Rapikan Bab** lokal (tetap mendukung OCR AI Claude opsional jika `ANTHROPIC_API_KEY` diisi); `doctext.js` memakai `pdftoppm` (`250 DPI`) + `ocr.js` dengan batas default `SENA_OCR_MAX_PAGES=80`. |
 
 **Ditunda (disimpan dulu atas keputusan pemilik, 22 Nov):** label Rev-n, CCTV opsi B, Dashboard HSE, halaman pengenalan untuk kontraktor.
 **Masih terbuka:** penegakan CSP (`CSP_MODE=enforce` di Coolify) setelah /admin/csp sepi beberapa hari; nilai Fosfat "Rp 0,0 M".
+
+### Rincian Pembaruan Teknis 28–29 Nov 2026 (Catatan untuk Claude / Sesi Berikutnya)
+1. **Master Schedule · Jadwal CPM (`legacy/Code.gs`, `legacy/MasterSchedule.html`):**
+   - `MSCPM.ACT` kini 20 kolom (indeks akhir `FLOAT_FILE`, indeks array klien `a[17]`). Baris hasil impor lama hanya punya 19 kolom (`a[17]` kosong), sehingga otomatis memakai `cpm()` hasil perbaikan; revisi `MANUAL` atau mode Simulasi (`model.recalc = true`) selalu menghitung ulang `LF - EF` secara langsung. Untuk mengisi `FLOAT_FILE` dari XML pada proyek yang sudah pernah diimpor, cukup **Import XML** ulang (tidak perlu menghapus jadwal lama; pastikan "Jadikan baseline baru" tidak dicentang jika ingin menjaga baseline lama).
+   - `mscSheet_()` di `legacy/Code.gs` sudah diperbaiki agar memanggil `insertColumnsAfter` *sebelum* membaca kolom ke-20 saat menambah kolom baru ke sheet lama.
+   - Tampilan Gantt (`#cpStage.cp-dual`) otomatis memisahkan jalur atas (Baseline/Sebelum simulasi, `--g-bl-bg` + border `--g-bl-bd`) dan jalur bawah (Jadwal + Realisasi hijau, `--g-wbs` untuk WBS / `--g-eng` / `--g-late`). Saat mengubah tinggi baris `H` atau jalur, selalu sinkronkan `paintLinks()` (`yOff`) dan `drawPage()` / `exportDlg()` (`rh`, `PER`).
+2. **OCR Server Gratis (`Dockerfile`, `src/lib/ocr.js`, `src/lib/doctext.js`, `src/routes/library.js`, `src/gas/library-v2.js`):**
+   - Sebelumnya `@napi-rs/canvas` tidak tercantum di `package.json`, sehingga OCR latar di `doctext.js` selalu terlewati, dan Library & Knowledge memblokir OCR bila `ANTHROPIC_API_KEY` kosong.
+   - Sekarang server memakai native C++ `tesseract-ocr` (`--oem 1 --psm 3`, fallback `--psm 11` untuk halaman minim teks/diagram) + `pdftoppm` (`poppler-utils`) dengan zero biaya API; di lingkungan dev Windows tanpa biner `tesseract`, `ocr.js` otomatis fallback ke `tesseract.js` jika modul terpasang.
+   - Di browser (`src/gas/library-v2.js`), `preprocessScanCanvas()` melakukan pemerataan bayangan per blok sebelum unggah PNG ke `/api/library/ocr-page`. Endpoint `POST /api/library/ocr-page` dan `/api/library/toc-ai` menerima `engine: 'free' | 'ai'`.
+   - **Catatan lingkungan uji lokal Windows:** biner `tesseract`/`pdftoppm` dan `node_modules` penuh (`pg`, `@tesseract.js-data`) hanya aktif di container Docker Coolify; validasi lokal memakai `node --check` dan unit test JS di atas skrip klien/helper. Pastikan setiap perubahan pada `Dockerfile` diikuti rebuild penuh di Coolify.
 
 ---
 
