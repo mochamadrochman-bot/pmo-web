@@ -223,8 +223,8 @@ document.querySelectorAll('.nav.sub').forEach(function(b){
   };
 });
 
-/* ---------- Status OCR server (Opsi 3) ---------- */
-let OCR_STATUS={enabled:false,configured:false,model:'',remaining:0};
+/* ---------- Status OCR server (Gratis Tesseract Presisi + Opsional AI) ---------- */
+let OCR_STATUS={enabled:false,configured:true,freeAvailable:true,aiAvailable:false,model:'',freeModel:'',remaining:0,freeRemaining:1500};
 async function fetchOcrStatus(){
   try{
     const r=await fetch('/api/library/ocr-status',{credentials:'same-origin'});
@@ -241,7 +241,7 @@ function renderDocs(){
   $('docList').innerHTML=list.length?list.map(d=>{
     const ok=searchable(d),warn=d.status==='PERLU_OCR';
     const meta=[d.revision,d.pages?d.pages+' hal':'',d.category,d.effective].filter(Boolean).join(' · ');
-    const st=ok?'Terindeks'+(d.sections?' · '+d.sections+' bab':''):warn?'Scan · Perlu OCR AI':'Belum terindeks';
+    const st=ok?'Terindeks'+(d.sections?' · '+d.sections+' bab':''):warn?'Scan · Perlu OCR':'Belum terindeks';
     return '<div class="doc'+(d.id===ACTIVE?' on':'')+'" data-id="'+esc(d.id)+'">'+
       '<input type="checkbox"'+(CHECK[d.id]&&ok?' checked':'')+(ok?'':' disabled')+' aria-label="Sertakan '+esc(d.title)+' dalam pencarian">'+
       '<span class="dic'+(warn?' warn':'')+'"><i class="ic" data-ic="'+(warn?'warn':'doc')+'"></i></span>'+
@@ -317,16 +317,16 @@ function renderOverview(){
       '<div class="vov-stats">'+
         '<div class="vst"><small>Total Halaman</small><b>'+esc(total)+'</b><span>Dokumen PDF</span></div>'+
         '<div class="vst"><small>Teks PDF Digital</small><b>'+(ix?digCount+' hal.':'-')+'</b><span>Indeks instan</span></div>'+
-        '<div class="vst"><small>Ekstraksi OCR AI</small><b>'+(ix?ocrCount+' hal.':'-')+'</b><span>Terbaca AI</span></div>'+
+        '<div class="vst"><small>Ekstraksi OCR</small><b>'+(ix?ocrCount+' hal.':'-')+'</b><span>Terbaca OCR</span></div>'+
         '<div class="vst"><small>Bab / Lampiran</small><b>'+esc((d.sections||chaps.length||0)+' bagian')+'</b><span>'+(ix?scanCount+' hal. scan':'Menunggu indeks')+'</span></div>'+
       '</div>'+
       (d.note?'<div class="vov-note">'+esc(d.note)+'</div>':'')+
       '<div class="vov-acts">'+
         '<button type="button" class="vov-btn pri" id="ovOpen1">Buka Halaman 1</button>'+
         '<button type="button" class="vov-btn" id="ovGoToc">Lihat Bab &amp; Pasal</button>'+
-        (ADMIN&&(scanCount>0||d.status==='PERLU_OCR')?'<button type="button" class="vov-btn" id="ovRunOcr">Jalankan OCR AI'+(scanCount?' ('+scanCount+' hal. scan)':'')+'</button>':'')+
+        (ADMIN&&(scanCount>0||d.status==='PERLU_OCR')?'<button type="button" class="vov-btn" id="ovRunOcr">Jalankan OCR'+(scanCount?' ('+scanCount+' hal. scan)':'')+'</button>':'')+
       '</div>'+
-      (ix?'<div class="cov-strip"><div class="cov-lbl"><span><b>Peta Keterbacaan ('+total+' hal.)</b></span><span class="cov-leg"><span class="cov-leg-it"><i class="cov-dot cov-pdf"></i>Teks PDF</span><span class="cov-leg-it"><i class="cov-dot cov-ocr"></i>OCR AI</span><span class="cov-leg-it"><i class="cov-dot cov-toc"></i>Daftar Isi</span><span class="cov-leg-it"><i class="cov-dot cov-scan"></i>Scan</span></span></div><div class="cov-bars">'+bars.join('')+'</div></div>':'')+
+      (ix?'<div class="cov-strip"><div class="cov-lbl"><span><b>Peta Keterbacaan ('+total+' hal.)</b></span><span class="cov-leg"><span class="cov-leg-it"><i class="cov-dot cov-pdf"></i>Teks PDF</span><span class="cov-leg-it"><i class="cov-dot cov-ocr"></i>OCR</span><span class="cov-leg-it"><i class="cov-dot cov-toc"></i>Daftar Isi</span><span class="cov-leg-it"><i class="cov-dot cov-scan"></i>Scan</span></span></div><div class="cov-bars">'+bars.join('')+'</div></div>':'')+
     '</div>'+
     (chaps.length?'<div class="vov-card"><div class="vov-kicker">LOMPAT CEPAT KE BAB UTAMA</div><div class="qchap-grid">'+
       chaps.map(c=>'<button type="button" class="qchap" data-op="'+c.p+'"><small>Halaman '+c.p+'</small><b>'+esc(c.t)+'</b></button>').join('')+
@@ -637,30 +637,90 @@ function dedupePreserve(list){
   return out.sort((a,b)=>a.p-b.p);
 }
 
-/* ---------- LAPIS 2: OCR Opsi 3 (Browser Render Scan Pages -> /api/library/ocr-page) ---------- */
-async function renderScanPageJpeg(pdf,pageNo){
+/* ---------- LAPIS 2: OCR Presisi (Gratis Server Tesseract + Opsional AI) ---------- */
+function preprocessScanCanvas(cv){
+  try{
+    const w=cv.width,h=cv.height,ctx=cv.getContext('2d');
+    if(!w||!h||!ctx)return;
+    const img=ctx.getImageData(0,0,w,h),d=img.data,n=w*h;
+    const lum=new Uint8Array(n);
+    for(let i=0,j=0;i<n;i++,j+=4){
+      lum[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+    }
+    // Normalisasi latar per blok (meratakan bayangan scan, kertas kuning, & sel tabel abu-abu)
+    const bs=Math.max(24,Math.round(Math.min(w,h)/18));
+    const gx=Math.ceil(w/bs),gy=Math.ceil(h/bs);
+    const bg=new Uint8Array(gx*gy);
+    for(let by=0;by<gy;by++){
+      const y0=by*bs,y1=Math.min(h,y0+bs);
+      for(let bx=0;bx<gx;bx++){
+        const x0=bx*bs,x1=Math.min(w,x0+bs);
+        const hist=new Uint16Array(256);let cnt=0;
+        const step=Math.max(1,Math.floor(((x1-x0)*(y1-y0))/220));
+        let idx=0;
+        for(let y=y0;y<y1;y++){
+          const row=y*w;
+          for(let x=x0;x<x1;x++){
+            if((idx++%step)===0){hist[lum[row+x]]++;cnt++;}
+          }
+        }
+        const target=Math.floor(cnt*0.88);
+        let acc=0,wh=255;
+        for(let v=0;v<256;v++){acc+=hist[v];if(acc>=target){wh=v;break;}}
+        bg[by*gx+bx]=Math.max(110,wh);
+      }
+    }
+    for(let y=0;y<h;y++){
+      const fy=Math.min(gy-1,y/bs),yA=Math.floor(fy),yB=Math.min(gy-1,yA+1),ty=fy-yA;
+      const row=y*w;
+      for(let x=0;x<w;x++){
+        const fx=Math.min(gx-1,x/bs),xA=Math.floor(fx),xB=Math.min(gx-1,xA+1),tx=fx-xA;
+        const w00=bg[yA*gx+xA],w10=bg[yA*gx+xB],w01=bg[yB*gx+xA],w11=bg[yB*gx+xB];
+        const localWhite=(w00*(1-tx)+w10*tx)*(1-ty)+(w01*(1-tx)+w11*tx)*ty;
+        const normVal=Math.min(255,(lum[row+x]/Math.max(90,localWhite))*255);
+        // Kurva kontras lembut agar teks tipis tetap tajam tapi tepian anti-aliased terjaga
+        let outVal=normVal<215?Math.max(0,(normVal-38)*1.38):255;
+        outVal=outVal>255?255:outVal<0?0:outVal|0;
+        const j=(row+x)<<2;
+        d[j]=d[j+1]=d[j+2]=outVal;d[j+3]=255;
+      }
+    }
+    ctx.putImageData(img,0,0);
+  }catch(e){}
+}
+async function renderScanPageImage(pdf,pageNo,useFree){
   const pg=await pdf.getPage(pageNo);
   const v1=pg.getViewport({scale:1});
-  const scale=Math.max(1.2,Math.min(2.2,1440/Math.max(1,v1.width)));
+  const targetW=useFree?2200:1600;
+  const maxSc=useFree?3.2:2.4;
+  const scale=Math.max(useFree?1.8:1.3,Math.min(maxSc,targetW/Math.max(1,v1.width)));
   const vp=pg.getViewport({scale});
   const cv=document.createElement('canvas');
   cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
-  await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+  await pg.render({canvasContext:cv.getContext('2d',{willReadFrequently:true}),viewport:vp}).promise;
   pg.cleanup();
-  const url=cv.toDataURL('image/jpeg',0.84);
-  return url.replace(/^data:image\\/jpeg;base64,/,'');
+  preprocessScanCanvas(cv);
+  if(useFree){
+    const pngUrl=cv.toDataURL('image/png');
+    const b64=pngUrl.replace(/^data:image\\/png;base64,/,'');
+    if(b64.length<=5200000)return {mediaType:'image/png',b64};
+  }
+  const jpgUrl=cv.toDataURL('image/jpeg',0.90);
+  return {mediaType:'image/jpeg',b64:jpgUrl.replace(/^data:image\\/jpeg;base64,/,'')};
 }
-async function ocrPagesWithAi(pdf,pageList,docTitle,onProgress,signal){
+async function ocrPagesWithAi(pdf,pageList,docTitle,onProgress,signal,engine){
+  const eng=engine||(OCR_STATUS.aiAvailable?'ai':'free');
+  const useFree=eng!=='ai';
   const results=[];let done=0;const queue=pageList.slice();
   async function worker(){
     while(queue.length){
       if(signal&&signal.aborted)throw new Error('Proses OCR dihentikan.');
       const p=queue.shift();
-      const b64=await renderScanPageJpeg(pdf,p);
+      const img=await renderScanPageImage(pdf,p,useFree);
       const r=await fetch('/api/library/ocr-page',{
         method:'POST',credentials:'same-origin',signal,
         headers:{'content-type':'application/json'},
-        body:JSON.stringify({docTitle,page:p,totalPages:pdf.numPages,mediaType:'image/jpeg',imageBase64:b64})
+        body:JSON.stringify({docTitle,page:p,totalPages:pdf.numPages,engine:eng,mediaType:img.mediaType,imageBase64:img.b64})
       });
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error((j&&j.error)||'Gagal OCR halaman '+p);
@@ -668,11 +728,11 @@ async function ocrPagesWithAi(pdf,pageList,docTitle,onProgress,signal){
       if(onProgress)onProgress(done,pageList.length,j);
     }
   }
-  const nWorkers=Math.min(2,pageList.length);
+  const nWorkers=Math.min(useFree?1:2,pageList.length);
   await Promise.all(Array.from({length:nWorkers},()=>worker()));
   return results.sort((a,b)=>a.page-b.page);
 }
-async function aiRefineToc(title,structs,tocSet){
+async function aiRefineToc(title,structs,tocSet,engine){
   const cands=[];
   structs.forEach((ls,pi)=>{
     if(tocSet&&tocSet.has(pi+1))return;
@@ -683,13 +743,14 @@ async function aiRefineToc(title,structs,tocSet){
     });
   });
   if(!cands.length)return null;
+  const eng=engine||(OCR_STATUS.aiAvailable?'ai':'free');
   const r=await fetch('/api/library/toc-ai',{
     method:'POST',credentials:'same-origin',
     headers:{'content-type':'application/json'},
-    body:JSON.stringify({title,candidates:cands.slice(0,320)})
+    body:JSON.stringify({title,engine:eng,candidates:cands.slice(0,320)})
   });
   const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok)throw new Error((j&&j.error)||'Gagal merapikan bab dengan AI.');
+  if(!r.ok||!j.ok)throw new Error((j&&j.error)||'Gagal merapikan daftar bab.');
   return j.toc||[];
 }
 
@@ -740,32 +801,31 @@ async function analyze(file){
     if(scanPages.length){
       if(ADMIN&&!OCR_STATUS.enabled)await fetchOcrStatus();
       const ob=upEnsureOcrBox();ob.hidden=false;
-      if(OCR_STATUS.configured){
-        ob.innerHTML='<div class="ocr-panel-h"><span>OCR AI Siap (Opsi 3 · Hemat Kuota)</span><span class="lbadge info">'+scanPages.length+' hal. scan</span></div>'+
-          '<p>Hanya <b>'+scanPages.length+' halaman scan</b> yang akan dikirim ke Claude Vision ('+esc(OCR_STATUS.model||'Haiku')+'). Sisa kuota hari ini: <b>'+OCR_STATUS.remaining+' hal.</b></p>'+
-          '<div class="ocr-acts"><button type="button" class="pri" id="upRunOcr">Jalankan OCR AI ('+scanPages.length+' hal.)</button><button type="button" id="upSkipOcr">Lewati (Simpan dulu)</button></div>';
-        $('upSkipOcr').onclick=()=>{ob.hidden=true;};
-        $('upRunOcr').onclick=()=>runUploadOcr();
-      }else{
-        ob.innerHTML='<div class="ocr-panel-h"><span>Halaman Scan Terdeteksi</span><span class="lbadge warn">'+scanPages.length+' hal.</span></div>'+
-          '<p>Dokumen tetap bisa disimpan dan dibuka. Untuk mengaktifkan OCR AI otomatis, isi <code>ANTHROPIC_API_KEY</code> di konfigurasi server.</p>';
-      }
+      const aiReady=!!OCR_STATUS.aiAvailable;
+      ob.innerHTML='<div class="ocr-panel-h"><span>OCR Server Gratis Siap (Tesseract Presisi · Rp0)</span><span class="lbadge info">'+scanPages.length+' hal. scan</span></div>'+
+        '<p>Ditemukan <b>'+scanPages.length+' halaman scan</b>. OCR Gratis meratakan pencahayaan &amp; kontras lalu membaca dengan Tesseract ind+eng di server (<b>Rp0</b>, sisa kuota hari ini: <b>'+(OCR_STATUS.freeRemaining??1500)+' hal.</b>).'+(aiReady?' Tersedia juga OCR AI ('+esc(OCR_STATUS.model||'Haiku')+', sisa <b>'+OCR_STATUS.remaining+' hal.</b>).':'')+'</p>'+
+        '<div class="ocr-acts"><button type="button" class="pri" id="upRunOcrFree">Jalankan OCR Gratis ('+scanPages.length+' hal.)</button>'+(aiReady?'<button type="button" id="upRunOcrAi">OCR AI Claude</button>':'')+'<button type="button" id="upSkipOcr">Lewati (Simpan dulu)</button></div>';
+      $('upSkipOcr').onclick=()=>{ob.hidden=true;};
+      $('upRunOcrFree').onclick=()=>runUploadOcr('free');
+      if($('upRunOcrAi'))$('upRunOcrAi').onclick=()=>runUploadOcr('ai');
     }
     UP.busy=false;$('upSave').disabled=false;
   }catch(e){UP.busy=false;const i=UP.steps.findIndex(s=>s.st==='r');if(i>=0)stepSet(i,'e',errText(e));}
 }
-async function runUploadOcr(){
+async function runUploadOcr(engine){
   if(!UP||!UP.pdf||!UP.scanPages||!UP.scanPages.length)return;
+  const eng=engine||'free';
+  const lbl=eng==='ai'?'OCR AI':'OCR Gratis';
   UP.busy=true;$('upSave').disabled=true;
   const ac=new AbortController();UP.ocrAbort=ac;
   const ob=upEnsureOcrBox();
-  ob.innerHTML='<div class="ocr-panel-h"><span>Memproses OCR AI…</span><span id="upOcrCnt">0 / '+UP.scanPages.length+' hal.</span></div><div class="bar"><span id="upOcrBar" style="width:0%"></span></div><div class="ocr-acts"><button type="button" id="upOcrStop">Hentikan</button></div>';
+  ob.innerHTML='<div class="ocr-panel-h"><span>Memproses '+lbl+'…</span><span id="upOcrCnt">0 / '+UP.scanPages.length+' hal.</span></div><div class="bar"><span id="upOcrBar" style="width:0%"></span></div><div class="ocr-acts"><button type="button" id="upOcrStop">Hentikan</button></div>';
   $('upOcrStop').onclick=()=>ac.abort();
   try{
     const res=await ocrPagesWithAi(UP.pdf,UP.scanPages,$('upTitle').value.trim(),(done,tot)=>{
       if($('upOcrCnt'))$('upOcrCnt').textContent=done+' / '+tot+' hal.';
       if($('upOcrBar'))$('upOcrBar').style.width=Math.round(done/tot*100)+'%';
-    },ac.signal);
+    },ac.signal,eng);
     const ocrHeadingList=[];
     res.forEach(r=>{
       UP.index.pages[r.page-1]=r.text||'';
@@ -777,24 +837,27 @@ async function runUploadOcr(){
       const merged=UP.index.toc.concat(ocrHeadingList);
       UP.index.toc=merged.filter((x,i,a)=>a.findIndex(y=>y.p===x.p&&fold(y.t)===fold(x.t))===i).sort((a,b)=>a.p-b.p);
     }
-    UP.scan=false;stepSet(1,'d',UP.pages+' hal. (termasuk '+res.length+' OCR AI)');
+    UP.scan=false;stepSet(1,'d',UP.pages+' hal. (termasuk '+res.length+' '+lbl+')');
     stepSet(2,UP.index.toc.length?'d':'w',UP.index.toc.length?UP.index.toc.length+' bagian':'tidak terdeteksi');
-    ob.innerHTML='<div class="ocr-panel-h"><span>OCR AI Selesai</span><span class="lbadge ok">'+res.length+' halaman terbaca</span></div><p>Seluruh halaman scan sudah terindeks dan siap dicari. Klik <b>Simpan ke Library</b>.</p>';
+    ob.innerHTML='<div class="ocr-panel-h"><span>'+lbl+' Selesai</span><span class="lbadge ok">'+res.length+' halaman terbaca</span></div><p>Seluruh halaman scan sudah terindeks dan siap dicari. Klik <b>Simpan ke Library</b>.</p>';
     $('upPrev').className='prev';
     await fetchOcrStatus();
   }catch(e){
-    ob.innerHTML='<div class="ocr-panel-h"><span>OCR AI Berhenti</span></div><p>'+esc(errText(e))+'</p>';
+    ob.innerHTML='<div class="ocr-panel-h"><span>'+lbl+' Berhenti</span></div><p>'+esc(errText(e))+'</p>';
   }finally{UP.busy=false;$('upSave').disabled=false;}
 }
 
-/* ---------- Override openEdit + OCR Ulang Dokumen Lama + AI Rapikan TOC ---------- */
+/* ---------- Override openEdit + OCR Ulang Dokumen Lama + Rapikan TOC ---------- */
 function edEnsureAiBtns(){
   const row=document.querySelector('#edOv .edauto');if(!row||$('edOcrBtn'))return;
-  const b1=document.createElement('button');b1.type='button';b1.id='edOcrBtn';b1.textContent='OCR AI (Opsi 3)';
-  const b2=document.createElement('button');b2.type='button';b2.id='edAiTocBtn';b2.textContent='Rapikan Bab dgn AI';
+  const bFree=document.createElement('button');bFree.type='button';bFree.id='edOcrFreeBtn';bFree.textContent='OCR Gratis (Rp0)';
+  const b1=document.createElement('button');b1.type='button';b1.id='edOcrBtn';b1.textContent='OCR AI (Claude)';
+  const b2=document.createElement('button');b2.type='button';b2.id='edAiTocBtn';b2.textContent='Rapikan Bab';
   row.insertBefore(b2,row.querySelector('small'));
   row.insertBefore(b1,b2);
-  b1.onclick=()=>runExistingDocOcr(ED&&ED.id);
+  row.insertBefore(bFree,b1);
+  bFree.onclick=()=>runExistingDocOcr(ED&&ED.id,undefined,'free');
+  b1.onclick=()=>runExistingDocOcr(ED&&ED.id,undefined,'ai');
   b2.onclick=()=>runExistingTocAi();
 }
 async function openEdit(id,autoOcrPrompt){
@@ -803,39 +866,43 @@ async function openEdit(id,autoOcrPrompt){
   ED={id,working:false};$('edTitle').value=d.title;catOptions($('edCat'),d.category);$('edRev').value=d.revision;$('edDate').value=d.effective;$('edNote').value=d.note;
   $('edInfo').textContent=[d.fileName,d.pages?d.pages+' hal':'',d.size?(d.size/1048576).toFixed(1).replace('.',',')+' MB':'',d.at?'diunggah '+d.at+(d.by?' oleh '+d.by:''):''].filter(Boolean).join(' · ');
   $('edToc').value='Memuat…';$('edToc').disabled=true;$('edSave').disabled=false;
-  if($('edOcrBtn'))$('edOcrBtn').hidden=!OCR_STATUS.configured;
-  if($('edAiTocBtn'))$('edAiTocBtn').hidden=!OCR_STATUS.configured;
+  if($('edOcrFreeBtn'))$('edOcrFreeBtn').hidden=false;
+  if($('edOcrBtn'))$('edOcrBtn').hidden=!OCR_STATUS.aiAvailable;
+  if($('edAiTocBtn')){$('edAiTocBtn').hidden=false;$('edAiTocBtn').textContent=OCR_STATUS.aiAvailable?'Rapikan Bab dgn AI':'Rapikan Bab Otomatis';}
   openModal('edOv');
   if(!searchable(d)&&d.status!=='PERLU_OCR'){$('edToc').value='';return;}
   try{await loadIdx([id]);const ix=IDX[id];$('edToc').value=ix?ix.toc.map(t=>'  '.repeat(t.l-1)+t.t+' | '+t.p).join('\\n'):'';$('edToc').disabled=!ix;}catch(e){$('edToc').value='';}
   ED.toc0=$('edToc').value;
-  if(autoOcrPrompt&&OCR_STATUS.configured)runExistingDocOcr(id);
+  if(autoOcrPrompt)runExistingDocOcr(id,undefined,'free');
 }
 $('edAuto').onclick=()=>{
   if(!ED)return;const ix=IDX[ED.id];if(!ix||!ix.pages){$('edInfo').textContent='Teks dokumen belum dimuat.';return;}
   const structs=ix.pages.map(p=>String(p||'').split('\\n').map(t=>({t,fs:11,bold:false,y:0})));
   const toc=headingToc(structs,new Set(ix.tocPages||[]));
-  if(!toc.length){$('edInfo').textContent='Tidak ada pola judul yang terdeteksi otomatis. Coba "Rapikan Bab dgn AI" atau isi manual.';return;}
+  if(!toc.length){$('edInfo').textContent='Tidak ada pola judul yang terdeteksi otomatis. Coba "Rapikan Bab" atau isi manual.';return;}
   $('edToc').value=toc.map(t=>'  '.repeat(t.l-1)+t.t+' | '+t.p).join('\\n');$('edToc').disabled=false;$('edInfo').textContent=toc.length+' bagian terdeteksi (Lapis 1) · klik Simpan perubahan.';
 };
 async function runExistingTocAi(){
   if(!ED||ED.working)return;const ix=IDX[ED.id];if(!ix||!ix.pages){$('edInfo').textContent='Teks dokumen belum dimuat.';return;}
-  ED.working=true;$('edAiTocBtn').disabled=true;$('edInfo').textContent='Merapikan daftar bab & pasal dengan AI…';
+  ED.working=true;$('edAiTocBtn').disabled=true;$('edInfo').textContent='Merapikan daftar bab & pasal…';
   try{
     const tocSet=new Set(ix.tocPages||[]);
     const structs=ix.pages.map(p=>String(p||'').split('\\n').filter(Boolean).map(t=>({t,fs:11,bold:/^(BAB|Pasal|Lampiran|[IVX]+\\.|\\d+\\.\\d+)/i.test(t)})));
-    const toc=await aiRefineToc($('edTitle').value.trim(),structs,tocSet);
-    if(!toc||!toc.length)throw new Error('AI tidak menemukan struktur bab baru.');
+    const eng=OCR_STATUS.aiAvailable?'ai':'free';
+    const toc=await aiRefineToc($('edTitle').value.trim(),structs,tocSet,eng);
+    if(!toc||!toc.length)throw new Error('Tidak menemukan struktur bab baru.');
     $('edToc').value=toc.map(t=>'  '.repeat(t.l-1)+t.t+' | '+t.p).join('\\n');$('edToc').disabled=false;
-    $('edInfo').textContent=toc.length+' bab/pasal dirapikan oleh AI · periksa lalu klik Simpan perubahan.';
+    $('edInfo').textContent=toc.length+' bab/pasal dirapikan ('+(eng==='ai'?'AI':'Lokal')+') · periksa lalu klik Simpan perubahan.';
     await fetchOcrStatus();
   }catch(e){$('edInfo').textContent=errText(e);}finally{ED.working=false;$('edAiTocBtn').disabled=false;}
 }
-async function runExistingDocOcr(id,onlyPage){
+async function runExistingDocOcr(id,onlyPage,engine){
   if(!id||(ED&&ED.working))return;const d=docOf(id);if(!d)return;
-  if(!OCR_STATUS.configured){note('ANTHROPIC_API_KEY belum diisi untuk OCR AI.',true);return;}
-  if(ED){ED.working=true;if($('edOcrBtn'))$('edOcrBtn').disabled=true;$('edInfo').textContent='Memuat PDF asli dari Drive untuk OCR…';}
-  else note('Memuat PDF untuk OCR AI…');
+  const eng=engine||'free';
+  const lbl=eng==='ai'?'OCR AI':'OCR Gratis';
+  if(eng==='ai'&&!OCR_STATUS.aiAvailable){note('ANTHROPIC_API_KEY belum diisi untuk OCR AI; gunakan OCR Gratis.',true);return;}
+  if(ED){ED.working=true;if($('edOcrFreeBtn'))$('edOcrFreeBtn').disabled=true;if($('edOcrBtn'))$('edOcrBtn').disabled=true;$('edInfo').textContent='Memuat PDF asli dari Drive untuk '+lbl+'…';}
+  else note('Memuat PDF untuk '+lbl+'…');
   try{
     const pdf=await getPdf(id,VIEW.tok);
     if(!IDX[id])await loadIdx([id]).catch(()=>{});
@@ -846,12 +913,12 @@ async function runExistingDocOcr(id,onlyPage){
       ix.pages.forEach((p,idx)=>{if(String(p||'').replace(/\\s+/g,'').length<40)targets.push(idx+1);});
     }
     if(!targets.length)targets=Array.from({length:pdf.numPages},(_,i)=>i+1);
-    const msg='Menjalankan OCR AI untuk '+targets.length+' halaman…';
+    const msg='Menjalankan '+lbl+' untuk '+targets.length+' halaman…';
     if(ED)$('edInfo').textContent=msg;else note(msg);
     const res=await ocrPagesWithAi(pdf,targets,d.title,(done,tot)=>{
-      const m='OCR AI: '+done+' / '+tot+' halaman…';
+      const m=lbl+': '+done+' / '+tot+' halaman…';
       if(ED)$('edInfo').textContent=m;else note(m);
-    });
+    },undefined,eng);
     ix.ocrPages=Array.isArray(ix.ocrPages)?ix.ocrPages:[];
     ix.tocPages=Array.isArray(ix.tocPages)?ix.tocPages:[];
     const extraHeadings=[];
@@ -870,16 +937,16 @@ async function runExistingDocOcr(id,onlyPage){
     IDX[id]=Object.assign({},ix,{n:ix.pages.map(fold),tf:ix.toc.map(t=>fold(t.t))});
     const idxPos=DOCS.findIndex(x=>x.id===id);if(idxPos>=0&&saved.doc)DOCS[idxPos]=saved.doc;
     if(saved.doc&&saved.doc.status==='TERINDEKS')CHECK[id]=true;
-    if(ED&&!$('edOv').hidden){$('edToc').value=ix.toc.map(t=>'  '.repeat(t.l-1)+t.t+' | '+t.p).join('\\n');$('edToc').disabled=false;ED.toc0=$('edToc').value;$('edInfo').textContent='OCR AI selesai ('+res.length+' halaman) dan indeks diperbarui.';}
-    else{note('OCR AI selesai untuk '+res.length+' halaman.');setTimeout(()=>note(''),5000);}
+    if(ED&&!$('edOv').hidden){$('edToc').value=ix.toc.map(t=>'  '.repeat(t.l-1)+t.t+' | '+t.p).join('\\n');$('edToc').disabled=false;ED.toc0=$('edToc').value;$('edInfo').textContent=lbl+' selesai ('+res.length+' halaman) dan indeks diperbarui.';}
+    else{note(lbl+' selesai untuk '+res.length+' halaman.');setTimeout(()=>note(''),5000);}
     renderCats();renderDocs();if(ACTIVE===id){TOCDOC=null;renderToc();renderOverview();}
     await fetchOcrStatus();
   }catch(e){if(ED)$('edInfo').textContent=errText(e);else note(errText(e),true);}
-  finally{if(ED){ED.working=false;if($('edOcrBtn'))$('edOcrBtn').disabled=false;}}
+  finally{if(ED){ED.working=false;if($('edOcrFreeBtn'))$('edOcrFreeBtn').disabled=false;if($('edOcrBtn'))$('edOcrBtn').disabled=false;}}
 }
 if($('vOcrBtn'))$('vOcrBtn').onclick=()=>{
   if(!ACTIVE)return;
-  if(VIEW.pdf&&!$('pgWrap').hidden)runExistingDocOcr(ACTIVE,VIEW.page);
+  if(VIEW.pdf&&!$('pgWrap').hidden)runExistingDocOcr(ACTIVE,VIEW.page,'free');
   else openEdit(ACTIVE,true);
 };
 

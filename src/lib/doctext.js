@@ -14,10 +14,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const crypto = require('node:crypto');
 const db = require('../db');
+const ocrLib = require('./ocr');
 
 const KATS = ['KONTRAK', 'ADDENDUM', 'OK', 'MOM', 'SURAT_MASUK', 'SURAT_KELUAR', 'ASURANSI'];
-const OCR_MAX_PAGES = Number(process.env.SENA_OCR_MAX_PAGES) || 40;
+const OCR_MAX_PAGES = Number(process.env.SENA_OCR_MAX_PAGES) || 80;
 const MAX_PAGES = 400;
 const MAX_BYTES = Math.min(45, Math.max(5, Number(process.env.SENA_DOC_MAX_MB) || 20)) * 1024 * 1024;
 const PAGE_CHARS = 6000;
@@ -26,7 +28,6 @@ const STOP = new Set(('yang dan di ke dari untuk dengan pada dalam atau ini itu 
 
 let docs = new Map();         // doc_id → { id, pid, kat, judul, nomor, fileId, pages, ocr, status, content:[{p,t}] }
 let ready = false, running = false, timer = null, lastRun = null, lastErr = '';
-let tessW = null, tessIdle = null;
 
 function norm(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, ''); }
 function words(s) { return norm(s).split(/[^a-z0-9./-]+/).map((w) => w.replace(/^[./-]+|[./-]+$/g, '')).filter((w) => w.length >= 2 && !STOP.has(w)); }
@@ -102,26 +103,6 @@ function status(pids) {
 let pdfjsP = null;
 function pdfjs() { if (!pdfjsP) pdfjsP = import('pdfjs-dist/legacy/build/pdf.mjs'); return pdfjsP; }
 
-async function tess() {
-  if (tessIdle) { clearTimeout(tessIdle); tessIdle = null; }
-  if (tessW) return tessW;
-  const dir = path.join(os.tmpdir(), 'pmo-tessdata');
-  fs.mkdirSync(dir, { recursive: true });
-  for (const l of ['ind', 'eng']) {
-    const dst = path.join(dir, l + '.traineddata.gz');
-    if (!fs.existsSync(dst)) fs.copyFileSync(require.resolve('@tesseract.js-data/' + l + '/4.0.0_best_int/' + l + '.traineddata.gz'), dst);
-  }
-  const T = require('tesseract.js');
-  tessW = await T.createWorker(['ind', 'eng'], 1, { langPath: dir, cachePath: dir, gzip: true });
-  await tessW.setParameters({ preserve_interword_spaces: '1' });
-  return tessW;
-}
-function tessLater() {
-  if (tessIdle) clearTimeout(tessIdle);
-  tessIdle = setTimeout(async () => { const w = tessW; tessW = null; tessIdle = null; if (w) await w.terminate().catch(() => {}); }, 5 * 60 * 1000);
-  if (tessIdle.unref) tessIdle.unref();
-}
-
 function pageLines(tc) {
   const it = tc.items.filter((i) => i.str && i.str.trim());
   if (!it.length) return '';
@@ -150,30 +131,45 @@ async function extract(buf) {
   const pdf = await lib.getDocument({ data: new Uint8Array(buf), disableFontFace: true, isEvalSupported: false, verbosity: 0 }).promise;
   const n = Math.min(pdf.numPages, MAX_PAGES), out = [];
   const canvasLib = getCanvasLib();
+  const usePoppler = await ocrLib.hasPdftoppm();
+  let tmpPdf = '';
   let ocr = 0, skipped = 0;
-  for (let p = 1; p <= n; p++) {
-    const page = await pdf.getPage(p);
-    let t = pageLines(await page.getTextContent());
-    if (t.replace(/\s/g, '').length < 40) {
-      if (canvasLib && ocr < OCR_MAX_PAGES) {
-        try {
-          const vp = page.getViewport({ scale: 2.0 });
-          const c = canvasLib.createCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          const png = await c.encode('png');
-          const w = await tess();
-          const r = await w.recognize(png);
-          t = String((r && r.data && r.data.text) || '').trim();
-          ocr++;
-          await sleep(800); // beri jeda supaya server tetap ringan
-        } catch (e) { t = ''; }
-      } else skipped++;
+  try {
+    for (let p = 1; p <= n; p++) {
+      const page = await pdf.getPage(p);
+      let t = pageLines(await page.getTextContent());
+      if (t.replace(/\s/g, '').length < 40) {
+        if ((usePoppler || canvasLib) && ocr < OCR_MAX_PAGES) {
+          let pngPath = '';
+          try {
+            if (usePoppler) {
+              if (!tmpPdf) {
+                tmpPdf = path.join(os.tmpdir(), 'pmo-pdf-' + crypto.randomUUID() + '.pdf');
+                await fs.promises.writeFile(tmpPdf, buf);
+              }
+              pngPath = await ocrLib.pdfPageToPng(tmpPdf, p, 250);
+              t = await ocrLib.recognizeImageFile(pngPath, { dpi: 250 });
+            } else {
+              const vp = page.getViewport({ scale: 2.5 });
+              const c = canvasLib.createCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
+              await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+              const png = await c.encode('png');
+              t = await ocrLib.recognizeBase64(png.toString('base64'), 'image/png', { dpi: 180 });
+            }
+            ocr++;
+            await sleep(usePoppler ? 200 : 800); // beri jeda supaya server tetap ringan
+          } catch (e) { t = ''; }
+          finally { if (pngPath) await fs.promises.unlink(pngPath).catch(() => {}); }
+        } else skipped++;
+      }
+      page.cleanup();
+      if (t) out.push({ p, t: t.slice(0, PAGE_CHARS) });
+      if (p % 10 === 0) await sleep(20); // beri kesempatan event loop melayani HTTP /health
     }
-    page.cleanup();
-    if (t) out.push({ p, t: t.slice(0, PAGE_CHARS) });
-    if (p % 10 === 0) await sleep(20); // beri kesempatan event loop melayani HTTP /health
+  } finally {
+    if (tmpPdf) await fs.promises.unlink(tmpPdf).catch(() => {});
+    await pdf.destroy().catch(() => {});
   }
-  await pdf.destroy().catch(() => {});
   return { pages: pdf.numPages, content: out, ocr, skipped };
 }
 
@@ -253,7 +249,7 @@ async function runOnce(limit) {
     return { error: lastErr };
   } finally {
     running = false;
-    if (tessW) tessLater();
+    ocrLib.scheduleIdleShutdown();
   }
 }
 

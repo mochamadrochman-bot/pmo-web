@@ -8,8 +8,8 @@ RUN npm ci --omit=dev || npm install --omit=dev --no-audit --no-fund
 # ---- runtime
 FROM node:22-alpine
 ENV NODE_ENV=production
-# Zona waktu sama dengan spreadsheet dan Apps Script lama.
-RUN apk add --no-cache tzdata
+# Zona waktu sama dengan spreadsheet dan Apps Script lama; tesseract-ocr & poppler-utils untuk OCR PDF gratis berpresisi tinggi.
+RUN apk add --no-cache tzdata tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-ind poppler-utils
 ENV TZ=Asia/Bangkok
 WORKDIR /app
 

@@ -9,6 +9,7 @@
 
 const express = require('express');
 const store = require('../gas/store');
+const ocrLib = require('../lib/ocr');
 const { requireUser, forbidden, audit } = require('../middleware/auth');
 
 const router = express.Router();
@@ -16,11 +17,13 @@ const router = express.Router();
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_VERSION = '2023-06-01';
 const DEFAULT_DAILY_PAGE_LIMIT = 200;
-const MAX_IMAGE_B64_CHARS = 3 * 1024 * 1024;
+const FREE_DAILY_PAGE_LIMIT = 1500;
+const MAX_IMAGE_B64_CHARS = 6 * 1024 * 1024;
 const ALLOWED_MEDIA = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-// Counter harian per user di memori (terpisah dari AI_DAILY_LIMIT Tanya Sena).
+// Counter harian per user di memori (terpisah untuk OCR AI vs OCR server gratis).
 const ocrUsageByDay = new Map();
+const freeUsageByDay = new Map();
 
 function getProp(k) {
   if (store.state && store.state.props && store.state.props.has('S:' + k)) {
@@ -47,22 +50,25 @@ function dailyLimit() {
   return Number.isFinite(n) && n > 0 ? Math.min(2000, Math.round(n)) : DEFAULT_DAILY_PAGE_LIMIT;
 }
 
-function getUsedToday(username) {
+function readCounter(map, username) {
   const day = todayKey();
-  if (ocrUsageByDay.size > 500) {
-    for (const k of ocrUsageByDay.keys()) {
-      if (!k.startsWith(day + ':')) ocrUsageByDay.delete(k);
+  if (map.size > 500) {
+    for (const k of map.keys()) {
+      if (!k.startsWith(day + ':')) map.delete(k);
     }
   }
-  return ocrUsageByDay.get(day + ':' + username) || 0;
+  return map.get(day + ':' + username) || 0;
 }
 
-function bumpUsed(username, delta) {
+function bumpCounter(map, username, delta) {
   const key = todayKey() + ':' + username;
-  const next = getUsedToday(username) + delta;
-  ocrUsageByDay.set(key, next);
+  const next = readCounter(map, username) + delta;
+  map.set(key, next);
   return next;
 }
+
+function getUsedToday(username) { return readCounter(ocrUsageByDay, username); }
+function bumpUsed(username, delta) { return bumpCounter(ocrUsageByDay, username, delta); }
 
 function candidateModels() {
   const explicit = getProp('LIBRARY_OCR_MODEL');
@@ -147,31 +153,34 @@ router.get('/api/library/ocr-status', requireUser, (req, res) => {
   const key = getProp('ANTHROPIC_API_KEY');
   const limit = dailyLimit();
   const used = getUsedToday(req.user.username);
+  const freeUsed = readCounter(freeUsageByDay, req.user.username);
   return res.json({
     ok: true,
     enabled: true,
-    configured: !!key,
-    model: candidateModels()[0] || 'claude-haiku-5-5',
+    configured: true,
+    freeAvailable: true,
+    aiAvailable: !!key,
+    freeModel: ocrLib.engineLabel(),
+    model: key ? (candidateModels()[0] || 'claude-haiku-5-5') : ocrLib.engineLabel(),
     dailyLimit: limit,
     usedToday: used,
     remaining: Math.max(0, limit - used),
+    freeDailyLimit: FREE_DAILY_PAGE_LIMIT,
+    freeUsedToday: freeUsed,
+    freeRemaining: Math.max(0, FREE_DAILY_PAGE_LIMIT - freeUsed),
   });
 });
 
 router.post('/api/library/ocr-page', requireUser, async (req, res) => {
-  if (!req.user || req.user.role !== 'admin') return forbidden(req, res, 'Hanya Admin yang dapat menjalankan OCR AI.');
-  const apiKey = getProp('ANTHROPIC_API_KEY');
-  if (!apiKey) {
-    return res.status(400).json({ ok: false, error: 'ANTHROPIC_API_KEY belum diisi di environment / Script Properties.' });
-  }
-
-  const limit = dailyLimit();
-  const used = getUsedToday(req.user.username);
-  if (used >= limit) {
-    return res.status(429).json({ ok: false, error: `Batas OCR harian (${limit} halaman/hari) sudah tercapai.` });
-  }
-
+  if (!req.user || req.user.role !== 'admin') return forbidden(req, res, 'Hanya Admin yang dapat menjalankan OCR.');
   const body = req.body || {};
+  const apiKey = getProp('ANTHROPIC_API_KEY');
+  const reqEngine = String(body.engine || '').toLowerCase();
+  const useAi = reqEngine === 'ai' || (reqEngine !== 'free' && !!apiKey && reqEngine !== 'tesseract');
+  if (reqEngine === 'ai' && !apiKey) {
+    return res.status(400).json({ ok: false, error: 'ANTHROPIC_API_KEY belum diisi untuk OCR AI; gunakan OCR Gratis.' });
+  }
+
   const page = Math.max(1, Math.min(3000, Math.round(Number(body.page) || 1)));
   const totalPages = Math.max(page, Math.min(3000, Math.round(Number(body.totalPages) || page)));
   const docTitle = String(body.docTitle || '').trim().slice(0, 200);
@@ -183,6 +192,41 @@ router.post('/api/library/ocr-page', requireUser, async (req, res) => {
   }
   if (rawB64.length > MAX_IMAGE_B64_CHARS) {
     return res.status(413).json({ ok: false, error: 'Ukuran gambar halaman terlalu besar untuk OCR.' });
+  }
+
+  if (!useAi) {
+    const freeUsed = readCounter(freeUsageByDay, req.user.username);
+    if (freeUsed >= FREE_DAILY_PAGE_LIMIT) {
+      return res.status(429).json({ ok: false, error: `Batas OCR gratis harian (${FREE_DAILY_PAGE_LIMIT} halaman/hari) sudah tercapai.` });
+    }
+    try {
+      const cleanText = (await ocrLib.recognizeBase64(rawB64, mediaType, { dpi: 280 })).slice(0, 60000);
+      const { isTocPage, headings } = ocrLib.extractStructure(cleanText, page);
+      const freeNow = bumpCounter(freeUsageByDay, req.user.username, 1);
+      if (page === 1 || page % 10 === 0 || page === totalPages) {
+        await audit(req.user, 'library_ocr_free_page', 'library', docTitle || 'pdf', { page, totalPages, chars: cleanText.length }).catch(() => {});
+      }
+      return res.json({
+        ok: true,
+        engine: 'free',
+        page,
+        text: cleanText,
+        isTocPage,
+        headings,
+        model: ocrLib.engineLabel(),
+        usage: null,
+        usedToday: freeNow,
+        dailyLimit: FREE_DAILY_PAGE_LIMIT,
+      });
+    } catch (err) {
+      return res.status(502).json({ ok: false, error: String((err && err.message) || err) });
+    }
+  }
+
+  const limit = dailyLimit();
+  const used = getUsedToday(req.user.username);
+  if (used >= limit) {
+    return res.status(429).json({ ok: false, error: `Batas OCR AI harian (${limit} halaman/hari) sudah tercapai.` });
   }
 
   const prompt = [
@@ -246,6 +290,7 @@ router.post('/api/library/ocr-page', requireUser, async (req, res) => {
 
     return res.json({
       ok: true,
+      engine: 'ai',
       page,
       text: cleanText,
       isTocPage,
@@ -261,22 +306,21 @@ router.post('/api/library/ocr-page', requireUser, async (req, res) => {
 });
 
 router.post('/api/library/toc-ai', requireUser, async (req, res) => {
-  if (!req.user || req.user.role !== 'admin') return forbidden(req, res, 'Hanya Admin yang dapat merapikan daftar isi dengan AI.');
-  const apiKey = getProp('ANTHROPIC_API_KEY');
-  if (!apiKey) {
-    return res.status(400).json({ ok: false, error: 'ANTHROPIC_API_KEY belum diisi.' });
-  }
-
-  const limit = dailyLimit();
-  if (getUsedToday(req.user.username) >= limit) {
-    return res.status(429).json({ ok: false, error: `Batas OCR/AI Library harian (${limit}/hari) sudah tercapai.` });
-  }
-
+  if (!req.user || req.user.role !== 'admin') return forbidden(req, res, 'Hanya Admin yang dapat merapikan daftar isi.');
   const body = req.body || {};
   const title = String(body.title || '').trim().slice(0, 200);
   const candidates = Array.isArray(body.candidates) ? body.candidates.slice(0, 350) : [];
   if (!candidates.length) {
     return res.status(400).json({ ok: false, error: 'Tidak ada baris kandidat judul untuk dirapikan.' });
+  }
+
+  const apiKey = getProp('ANTHROPIC_API_KEY');
+  const reqEngine = String(body.engine || '').toLowerCase();
+  const useAi = reqEngine === 'ai' || (reqEngine !== 'free' && !!apiKey);
+  if (!useAi) {
+    const toc = ocrLib.refineTocCandidates(candidates);
+    await audit(req.user, 'library_toc_free', 'library', title || 'toc', { count: toc.length }).catch(() => {});
+    return res.json({ ok: true, toc, model: 'Parser Struktur Lokal (Gratis)', engine: 'free' });
   }
 
   const packed = candidates
