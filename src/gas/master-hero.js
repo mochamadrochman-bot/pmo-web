@@ -212,6 +212,8 @@ html.ex-hero-hdr #desk>.hero h1{
   margin:0 0 6px;font-size:clamp(23px,2.7vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.015em;color:#fff!important;
 }
 html.ex-hero-hdr #desk>.hero h1 span{color:#7dd3fc}
+html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #desk>.hero h1 span{color:#bce39a}
+html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #desk>.hero h1 span{color:#f3cb99}
 html.ex-hero-hdr #desk>.hero p{margin:0;color:#dcecf7!important;font-size:13.5px;max-width:68ch;line-height:1.45}
 
 /* Isi Halaman frosted dropdown di pojok kanan bawah hero */

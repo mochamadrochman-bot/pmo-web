@@ -193,7 +193,7 @@ html.ex-hero-hdr .doc{padding:11px 12px;border-radius:12px;transition:border-col
 html.ex-hero-hdr .doc:hover{border-color:var(--pri);background:var(--card)}
 html.ex-hero-hdr .doc.on{
   background:var(--card);border-color:var(--pri);
-  box-shadow:inset 3px 0 0 var(--pri),0 4px 12px rgba(15,95,168,.08);
+  box-shadow:inset 3px 0 0 var(--pri),0 4px 12px color-mix(in srgb,var(--pri) 10%,transparent);
 }
 html.ex-hero-hdr .doc .dt{padding-right:28px}
 html.ex-hero-hdr .doc .dedit{top:8px;right:8px;width:26px;height:26px;border:1px solid transparent;border-radius:7px}

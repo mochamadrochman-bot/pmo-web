@@ -82,7 +82,7 @@ html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn{
   color:#fff!important;box-shadow:none!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
 }
 html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.ok{background:#10b981!important;border-color:#10b981!important;color:#fff!important}
-html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.pri{background:#fff!important;border-color:#fff!important;color:#0b3a66!important;font-weight:700}
+html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.pri{background:#fff!important;border-color:#fff!important;color:var(--navy,#0b3a66)!important;font-weight:700}
 html.ex-hero-hdr :is(#pepHero,#exStuckHost) header.top .icon-btn{width:38px;border-radius:11px}
 html.ex-hero-hdr :is(#pepHero,#exStuckHost) header.top .icon-btn:hover,
 html.ex-hero-hdr :is(#pepHero,#exStuckHost) header.top .ntf-wrap>button:hover,
@@ -171,8 +171,8 @@ html.ex-hero-hdr #pepHero h1{
   margin:0 0 6px;font-size:clamp(21px,2.3vw,30px);line-height:1.14;font-weight:800;letter-spacing:-.015em;color:#fff!important;
 }
 html.ex-hero-hdr #pepHero h1 span{color:#7dd3fc}
-html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #pepHero h1 span{color:#E3EED4}
-html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #pepHero h1 span{color:#EDE3D4}
+html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #pepHero h1 span{color:#bce39a}
+html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #pepHero h1 span{color:#f3cb99}
 html.ex-hero-hdr #pepHero .pep-hero-sub{margin:0;color:#dcecf7!important;font-size:13px;max-width:70ch;line-height:1.45}
 
 html.ex-hero-hdr #pepHero .pep-hero-right{

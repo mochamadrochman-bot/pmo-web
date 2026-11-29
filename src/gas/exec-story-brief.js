@@ -79,7 +79,7 @@ html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-control .step{hei
 html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-control .step:hover{background:rgba(255,255,255,.16);color:#fff}
 html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-trigger{height:38px;min-width:190px;border-inline-color:rgba(255,255,255,.22);color:#fff}
 html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-trigger:hover{background:rgba(255,255,255,.08)}
-html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-trigger small{color:rgba(219,234,254,.82)}
+html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-trigger small{color:rgba(255,255,255,.78)}
 html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-trigger b,html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .period-trigger .ic{color:#fff}
 html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .pp-btn,
 html.ex-hero-hdr :is(.hero,#exStuckHost) header.topbar .ntf-wrap>button,

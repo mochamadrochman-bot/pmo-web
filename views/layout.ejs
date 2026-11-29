@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-accent="<%= typeof accent !== 'undefined' ? accent : 'blue' %>">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title><%= typeof title !== 'undefined' ? title : 'PMO Dashboard' %></title>
-  <script>try{var t=localStorage.getItem('pmoExecutiveTheme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script>try{var t=localStorage.getItem('pmoExecutiveTheme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;var ac='<%= typeof accent !== "undefined" ? accent : "blue" %>';if(ac){document.documentElement.setAttribute('data-accent',ac);localStorage.setItem('pmoAccent',ac)}}catch(e){}</script>
   <style>
     :root {
       --bg: #f2f5f9;
@@ -31,6 +31,36 @@
       --purp-bg: #efe8fc;
       --shadow: 0 2px 10px rgba(10, 28, 48, .05);
       color-scheme: light;
+    }
+    html[data-accent="sage"]:not([data-theme="dark"]) {
+      --bg: #F3F7EC;
+      --card: #ffffff;
+      --tint: #F7FAF2;
+      --soft: #E3EED4;
+      --ink: #0F2A1D;
+      --navy: #0F2A1D;
+      --muted: #4F6B52;
+      --line: #D3DFCC;
+      --pri: #375534;
+      --pri-ink: #375534;
+      --topbar: rgba(243, 247, 236, .95);
+      --ok: #0E7A63;
+      --ok-bg: #DCF3EC;
+      --shadow: 0 2px 10px rgba(15, 42, 29, .06);
+    }
+    html[data-accent="mocha"]:not([data-theme="dark"]) {
+      --bg: #FFF9F0;
+      --card: #ffffff;
+      --tint: #FFFCF7;
+      --soft: #EDE3D4;
+      --ink: #3B2A1F;
+      --navy: #3B2A1F;
+      --muted: #7A5C46;
+      --line: #EDE3D4;
+      --pri: #6F4E37;
+      --pri-ink: #6F4E37;
+      --topbar: rgba(255, 249, 240, .95);
+      --shadow: 0 2px 10px rgba(59, 42, 31, .06);
     }
     html[data-theme="dark"] {
       --bg: #0e1b28;

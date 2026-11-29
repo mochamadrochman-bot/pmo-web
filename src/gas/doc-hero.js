@@ -200,8 +200,8 @@ html.ex-hero-hdr #dcHero h1{
   margin:0 0 6px;font-size:clamp(22px,2.5vw,32px);line-height:1.12;font-weight:800;letter-spacing:-.015em;color:#fff!important;
 }
 html.ex-hero-hdr #dcHero h1 span{color:#7dd3fc}
-html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #dcHero h1 span{color:#E3EED4}
-html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #dcHero h1 span{color:#EDE3D4}
+html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #dcHero h1 span{color:#bce39a}
+html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #dcHero h1 span{color:#f3cb99}
 html.ex-hero-hdr #dcHero .dc-hero-sub{margin:0;color:#dcecf7!important;font-size:13.5px;max-width:68ch;line-height:1.45}
 
 /* Isi Halaman Frosted Glass Dropdown di pojok kanan bawah hero -> pindah ke sticky bar saat scroll */

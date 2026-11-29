@@ -29,7 +29,7 @@ const ACCENT_CSS = String.raw`<style id="pmoAccentCss">
 html[data-accent="sage"]:not([data-theme="dark"]){
   --bg:#F3F7EC;--card:#fff;--ink:#0F2A1D;--muted:#4F6B52;--line:#D3DFCC;
   --pri:#375534;--pri2:#6B9071;--pri-ink:#375534;--navy:#0F2A1D;--soft:#E3EED4;--tint:#F7FAF2;
-  --th:#E3EED4;--th-group:#D3DFCC;--stripe:#F7FAF2;--pill:#EEF4E6;--accent:#375534;--paper:#fff;
+  --th:#E3EED4;--th-group:#D3DFCC;--stripe:#F7FAF2;--pill:#EEF4E6;--accent:#375534;--paper:#fff;--track:#D3DFCC;
   --ok:#0E7A63;--ok-bg:#DCF3EC;--ok-line:#A7DCCB;
   --c1:#6B9071;--c2:#375534;--s1:#AEC3B0;--s2:#6B9071;
   --shadow:0 1px 2px rgba(15,42,29,.05),0 8px 22px rgba(15,42,29,.06);
@@ -38,7 +38,7 @@ html[data-accent="sage"]:not([data-theme="dark"]){
 html[data-accent="mocha"]:not([data-theme="dark"]){
   --bg:#FFF9F0;--card:#fff;--ink:#3B2A1F;--muted:#7A5C46;--line:#EDE3D4;
   --pri:#6F4E37;--pri2:#B08968;--pri-ink:#6F4E37;--navy:#3B2A1F;--soft:#EDE3D4;--tint:#FFFCF7;
-  --th:#F3EADC;--th-group:#EDE3D4;--stripe:#FFFCF7;--pill:#F5EDE1;--accent:#6F4E37;--paper:#fff;
+  --th:#F3EADC;--th-group:#EDE3D4;--stripe:#FFFCF7;--pill:#F5EDE1;--accent:#6F4E37;--paper:#fff;--track:#EDE3D4;
   --c1:#B08968;--c2:#6F4E37;--s1:#D4B996;--s2:#B08968;
   --shadow:0 1px 2px rgba(59,42,31,.05),0 8px 22px rgba(59,42,31,.07);
   --pmo-side:#3B2A1F;--pmo-side-act:#6F4E37;--pmo-side-ink:#EDE3D4;--pmo-side-mut:#D4B996;
@@ -47,13 +47,13 @@ html:not([data-theme="dark"]){--pmo-side:#0B3A66;--pmo-side-act:#1E6FC0;--pmo-si
 html[data-accent="sage"]:not([data-theme="dark"]),html[data-accent="mocha"]:not([data-theme="dark"]){--pmo-x:1}
 
 /* Banner/hero ikut tema. Foto latar tetap; hanya lapisan warnanya yang berganti. */
-html[data-accent="sage"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero{background-color:#0F2A1D!important;box-shadow:0 18px 40px rgba(15,42,29,.22)}
-html[data-accent="sage"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero::before{background:linear-gradient(100deg,rgba(15,42,29,.95) 0%,rgba(31,58,38,.80) 45%,rgba(55,85,52,.35) 100%)!important}
-html[data-accent="sage"]:not([data-theme="dark"])[data-page="executive"] header.head{background:#0F2A1D!important}
+html[data-accent="sage"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="dashboard"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero{background-color:#0F2A1D!important;box-shadow:0 18px 40px rgba(15,42,29,.22)}
+html[data-accent="sage"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="dashboard"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero::before{background:linear-gradient(100deg,rgba(15,42,29,.95) 0%,rgba(31,58,38,.80) 45%,rgba(55,85,52,.35) 100%)!important}
+html[data-accent="sage"]:not([data-theme="dark"]):is([data-page="executive"],[data-page="dashboard"]) header.head{background:#0F2A1D!important}
 html[data-accent="sage"]:not([data-theme="dark"]):not(.ex-hero-hdr)[data-page="input"] .hero,html[data-accent="sage"]:not([data-theme="dark"]):not(.ex-hero-hdr)[data-page="project"] .hero,html[data-accent="sage"]:not([data-theme="dark"]):not(.ex-hero-hdr)[data-page="monthly"] .hero{background-image:linear-gradient(110deg,#0F2A1D 0%,#375534 55%,#6B9071 100%)!important}
-html[data-accent="mocha"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero{background-color:#3B2A1F!important;box-shadow:0 18px 40px rgba(59,42,31,.22)}
-html[data-accent="mocha"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero::before{background:linear-gradient(100deg,rgba(59,42,31,.95) 0%,rgba(84,60,43,.80) 45%,rgba(111,78,55,.35) 100%)!important}
-html[data-accent="mocha"]:not([data-theme="dark"])[data-page="executive"] header.head{background:#3B2A1F!important}
+html[data-accent="mocha"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="dashboard"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero{background-color:#3B2A1F!important;box-shadow:0 18px 40px rgba(59,42,31,.22)}
+html[data-accent="mocha"]:not([data-theme="dark"]):is([data-page="portal"],[data-page="executive"],[data-page="dashboard"],[data-page="weekly"],[data-page="master"],[data-page="input"],[data-page="project"],[data-page="monthly"]) .hero::before{background:linear-gradient(100deg,rgba(59,42,31,.95) 0%,rgba(84,60,43,.80) 45%,rgba(111,78,55,.35) 100%)!important}
+html[data-accent="mocha"]:not([data-theme="dark"]):is([data-page="executive"],[data-page="dashboard"]) header.head{background:#3B2A1F!important}
 html[data-accent="mocha"]:not([data-theme="dark"]):not(.ex-hero-hdr)[data-page="input"] .hero,html[data-accent="mocha"]:not([data-theme="dark"]):not(.ex-hero-hdr)[data-page="project"] .hero,html[data-accent="mocha"]:not([data-theme="dark"]):not(.ex-hero-hdr)[data-page="monthly"] .hero{background-image:linear-gradient(110deg,#3B2A1F 0%,#6F4E37 55%,#B08968 100%)!important}
 html[data-accent="sage"]:not([data-theme="dark"])[data-page="input"] .hero::after,html[data-accent="mocha"]:not([data-theme="dark"])[data-page="input"] .hero::after{opacity:.35}
 
@@ -108,8 +108,8 @@ aside.side .pmo-mgrp[data-mod-grp="isi"]{display:none!important}
 /** Mode presentasi (Executive & Weekly): lapisan, sampul, penutup, layar pembuka, dan panel materi ikut tema. */
 function presCss() {
   const T = {
-    sage: { d: '15,42,29', dh: '#0F2A1D', ah: '#375534', hero: '#24452f', acc: '#AEC3B0', accRgb: '174,195,176', acc2: '#E3EED4', mut: '#AEC3B0', act: '55,85,52' },
-    mocha: { d: '59,42,31', dh: '#3B2A1F', ah: '#6F4E37', hero: '#5b4231', acc: '#D4B996', accRgb: '212,185,150', acc2: '#EDE3D4', mut: '#D4B996', act: '111,78,55' },
+    sage: { d: '15,42,29', dh: '#0F2A1D', ah: '#375534', hero: '#24452f', acc: '#AEC3B0', accRgb: '174,195,176', acc2: '#E3EED4', mut: '#AEC3B0', act: '55,85,52', hl: '#bce39a', popBg: 'rgba(15,38,26,.97)', ddBg: '#0f281b' },
+    mocha: { d: '59,42,31', dh: '#3B2A1F', ah: '#6F4E37', hero: '#5b4231', acc: '#D4B996', accRgb: '212,185,150', acc2: '#EDE3D4', mut: '#D4B996', act: '111,78,55', hl: '#f3cb99', popBg: 'rgba(44,30,21,.97)', ddBg: '#2c1e15' },
   };
   return Object.keys(T).map((k) => {
     const t = T[k], A = 'html[data-accent="' + k + '"]:not([data-theme="dark"]) ';
@@ -142,6 +142,31 @@ function presCss() {
       A + '.px-mg input[type=checkbox]{accent-color:' + t.ah + '}',
       A + '.px-tabs button.on{color:' + t.dh + '!important;border-bottom-color:' + t.ah + '!important}',
       A + '.px-tabs{background:color-mix(in srgb,' + t.acc2 + ' 45%,#fff)!important}',
+      // Penyelarasan menu mengambang, dropdown proyek Portal/Hero, kartu, dan grafik SVG lintas halaman
+      A + '.v-dd-pop{background:' + t.ddBg + '!important}',
+      A + '.v-sub,' + A + '.pmo-fly2{background:' + t.popBg + '!important}',
+      A + '.v-sub-h,' + A + '.v-sub-more,' + A + '.v-sub .go,' +
+        A + '.dc-pop-h,' + A + '.dc-pop-more,' + A + '.dc-pop-go,' +
+        A + '.ms-pop-h,' + A + '.ms-pop-more,' + A + '.ms-pop-go,' +
+        A + '.epc-pop-h,' + A + '.epc-pop-more,' + A + '.epc-pop-go,' +
+        A + '.pep-pop-h,' + A + '.pep-pop-more,' + A + '.pep-pop-go,' +
+        A + '.v3d-pop-h,' + A + '.v3d-pop-more,' + A + '.v3d-pop-go,' +
+        A + '.lv-pop-h,' + A + '.lv-pop-more,' + A + '.lv-pop-go,' +
+        A + '.pmo-fly-sub,' + A + '.pmo-fly-more,' + A + '.pmo-fly button .go{color:' + t.hl + '!important}',
+      A + '.v-sub-thumb,' + A + '.dc-pop-thumb,' + A + '.ms-pop-thumb,' + A + '.epc-pop-thumb,' + A + '.pep-pop-thumb,' + A + '.v3d-pop-thumb,' + A + '.lv-pop-thumb,' + A + '.pmo-fly-thumb{background:rgba(' + t.accRgb + ',.58)!important}',
+      A + '.v-sub-q:focus,' + A + '.dc-pop-q:focus,' + A + '.ms-pop-q:focus,' + A + '.epc-pop-q:focus,' + A + '.pep-pop-q:focus,' + A + '.v3d-pop-q:focus,' + A + '.lv-pop-q:focus,' + A + '.pmo-fly-q:focus,' +
+        A + '.dc-pop-opt:focus-visible,' + A + '.ms-pop-opt:focus-visible,' + A + '.epc-pop-opt:focus-visible,' + A + '.pep-pop-opt:focus-visible,' + A + '.v3d-pop-opt:focus-visible,' + A + '.lv-pop-opt:focus-visible{border-color:' + t.hl + '!important}',
+      A + '.pmeta span.fcp,' + A + '.pmeta span.ad,' + A + '.fin-note,' + A + '.pv-msg .pv-btn,' + A + '.m-offer .y{color:' + t.ah + '!important}',
+      A + '.key.actual{background:' + t.dh + '!important}',
+      A + '.bar,' + A + '.timebar,' + A + '.inp[readonly],' + A + '.life.closed{background:var(--tint)!important}',
+      A + '.btn.primary:hover{background:' + t.dh + '!important;border-color:' + t.dh + '!important}',
+      A + '#monthlyDeviationPanel svg path[stroke="#38bdf8"],' + A + '#monthlyDeviationPanel svg circle[stroke="#38bdf8"],' + A + '#curve [stroke="#38bdf8"],' + A + 'svg path[stroke="#38bdf8"],' + A + 'svg circle[stroke="#38bdf8"]{stroke:var(--c1)!important}',
+      A + '#exTrPlanG stop,' + A + '#pmoWkPlanGrad stop,' + A + '#epcPlG stop{stop-color:var(--c1)!important}',
+      A + '#pmoWkActGrad stop{stop-color:var(--pri)!important}',
+      A + '#curve [stroke="#0a355d"],' + A + '#curve [stroke="#0f5fa8"],' + A + 'svg path[stroke="#0f5fa8"]{stroke:var(--pri)!important}',
+      A + '#curve [fill="#0a355d"]{fill:var(--navy)!important}',
+      A + '.legend i[style*="#087fc1"],' + A + '.legend i[style*="#0f5fa8"]{background:var(--pri)!important}',
+      A + '.legend i[style*="#9bd8f7"],' + A + '.md-trend-leg i[style*="#38bdf8"]{background:var(--c1)!important}',
     ].join('\n');
   }).join('\n');
 }
@@ -150,7 +175,7 @@ function presCss() {
 function accentHead(accent) {
   const a = cleanAccent(accent) || 'blue';
   const css = ACCENT_CSS.replace('</style>', presCss() + '\n</style>');
-  return `<script>(function(d){d.setAttribute('data-accent','${a}');try{d.setAttribute('data-page',(new URLSearchParams(location.search).get('page')||'').toLowerCase())}catch(e){}})(document.documentElement);window.__pmoAccent='${a}';</script>\n${css}`;
+  return `<script>(function(d){d.setAttribute('data-accent','${a}');try{localStorage.setItem('pmoAccent','${a}');d.setAttribute('data-page',(new URLSearchParams(location.search).get('page')||'').toLowerCase())}catch(e){}})(document.documentElement);window.__pmoAccent='${a}';</script>\n${css}`;
 }
 
 const NAV_SNIPPET = String.raw`<style id="pmoNavACss">
@@ -310,12 +335,23 @@ html[data-theme="dark"] .pmo-fly{background:#1b2c3e}
   /* ---------- pilihan tema di menu akun ---------- */
   var ACC=[['blue','Biru',['#0B3A66','#0f5fa8','#9bc7ea','#f2f5f9']],['sage','Sage',['#0F2A1D','#375534','#6B9071','#AEC3B0','#E3EED4']],['mocha','Mocha',['#3B2A1F','#6F4E37','#B08968','#D4B996','#EDE3D4']]];
   function curAcc(){return document.documentElement.getAttribute('data-accent')||'blue'}
-  function setAcc(a){
+  function applyAccDom(a){
+    if(!a)return;
     document.documentElement.setAttribute('data-accent',a);window.__pmoAccent=a;
     document.querySelectorAll('.pmo-acc button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-acc')===a)});
-    try{fetch('/api/prefs/accent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accent:a}),keepalive:true,credentials:'same-origin'})}catch(e){}
     try{window.dispatchEvent(new CustomEvent('pmo:accent',{detail:a}))}catch(e){}
   }
+  function setAcc(a){
+    applyAccDom(a);
+    try{localStorage.setItem('pmoAccent',a)}catch(e){}
+    try{fetch('/api/prefs/accent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accent:a}),keepalive:true,credentials:'same-origin'})}catch(e){}
+  }
+  window.addEventListener('pageshow',function(e){
+    if(e&&e.persisted){try{var s=localStorage.getItem('pmoAccent');if(s&&s!==curAcc())applyAccDom(s)}catch(ex){}}
+  });
+  window.addEventListener('storage',function(e){
+    if(e&&e.key==='pmoAccent'&&e.newValue&&e.newValue!==curAcc())applyAccDom(e.newValue);
+  });
   function addPicker(){
     document.querySelectorAll('.theme-switch,.acm-theme').forEach(function(sw){
       if(sw.parentNode.querySelector('.pmo-acc'))return;
