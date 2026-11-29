@@ -137,9 +137,45 @@ function numVal(v, shown) {
   } else if (clean.includes(',')) {
     const parts = clean.split(',');
     clean = (parts.length === 2 && parts[1].length <= 4) ? clean.replace(',', '.') : clean.replace(/,/g, '');
+  } else if ((clean.match(/\./g) || []).length > 1) {
+    // 5.139.742.053 → pemisah ribuan format Indonesia (29 Nov 2026)
+    clean = clean.replace(/\./g, '');
   }
   const n = Number(clean);
   return Number.isFinite(n) ? n : null;
+}
+
+/** Angka rupiah / ton / satuan bulat: "1.000" & "161.600" juga dibaca sebagai ribuan (29 Nov 2026). */
+function numIdr(v, shown) {
+  if (typeof v !== 'number') {
+    const t = String(shown !== undefined && shown !== null && shown !== '' ? shown : v || '').trim().replace(/[^0-9,.\-]/g, '');
+    if (/^-?[1-9]\d{0,2}\.\d{3}$/.test(t)) return Number(t.replace('.', ''));
+  }
+  return numVal(v, shown);
+}
+
+/** Judul kolom tempelan/Excel → kunci baku: "Potongan DP 20%" → potongan_dp, "PPh 2,65%" → pph, "Prosentase (%)" → prosentase. */
+function normHead(h) {
+  return String(h == null ? '' : h).toLowerCase()
+    .replace(/\(\s*%\s*\)/g, ' ')
+    .replace(/\d+(?:[.,]\d+)?\s*%/g, ' ')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function pick(r, keys) {
+  for (const k of keys) {
+    if (r[k] !== undefined && r[k] !== null && r[k] !== '') return r[k];
+  }
+  return undefined;
+}
+
+const NUM_WORD = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10, 'empat belas': 14, 'tiga puluh': 30 };
+/** "7 (tujuh)", "tujuh (7)", "7", atau "tiga" → angka. */
+function numWordVal(digits, word) {
+  if (digits) return Number(digits);
+  const w = String(word || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return NUM_WORD[w] || null;
 }
 
 function parseDateVal(v, shown) {
@@ -914,7 +950,7 @@ async function getPepData(user, projectId, reqRev) {
     registers,
     live,
     canEdit: editor && activeDoc.status !== 'DISAHKAN' && activeDoc.status !== 'DIGANTI',
-    canApprove: canApprove(user) && activeDoc.status !== 'DISAHKAN' && activeDoc.status !== 'DIGANTI',
+    canApprove: canApprove(user) && activeDoc.status === 'DIAJUKAN',
     canCreateRevision: editor && activeDoc.status === 'DISAHKAN',
   };
 }
@@ -1001,6 +1037,9 @@ async function suggestKontrakFromDocText(user, projectId) {
     sources[key] = { docId: doc.doc_id, judul: doc.judul, page };
   };
 
+  // Angka kontrak: "7 (tujuh)", "tujuh (7)", "7", atau kata saja ("tiga") → grup (digit)|(kata)|(kata dalam kurung).
+  const N = '(?:(\\d{1,2})\\s*(?:\\(\\s*([a-z ]+?)\\s*\\))?|(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|empat\\s*belas|tiga\\s*puluh)(?:\\s*\\(\\s*\\d{1,2}\\s*\\))?)';
+  const weak = {};
   for (const doc of q.rows) {
     const pages = Array.isArray(doc.content) ? doc.content : [];
     for (const pg of pages) {
@@ -1012,22 +1051,35 @@ async function suggestKontrakFromDocText(user, projectId) {
       if ((m = t.match(/pph[^\d%]{0,20}(\d{1,2}(?:[.,]\d+)?)\s*%/i))) setHit('pph_pct', numVal(m[1]), doc, pNo);
       if ((m = t.match(/jaminan\s+pelaksanaan[\s\S]{0,120}?(\d{1,2})\s*(?:\([a-z]+\)\s*)?%/i))) setHit('jaminan_pelaksanaan_pct', Number(m[1]), doc, pNo);
       if ((m = t.match(/jaminan\s+tkdn[\s\S]{0,120}?(\d{1,2})\s*(?:\([a-z]+\)\s*)?%/i))) setHit('jaminan_tkdn_pct', Number(m[1]), doc, pNo);
-      if ((m = t.match(/(\d{1,2})\s*(?:days|hari)\s*(?:client|kalender)?[\s\S]{0,80}?(\d{1,2})\s*(?:days|hari)\s*(?:notification|notifikasi)/i))) {
+      // Review/approval: "7 (tujuh) Hari kalender ... pemberitahuan 3 (tiga) Hari" atau pola Inggris "7 days ... 3 days notification".
+      if ((m = t.match(new RegExp(N + '\\s*hari\\s*kalender[\\s\\S]{0,220}?(?:pemberitahuan|notifikasi)\\s*' + N + '\\s*hari', 'i')))) {
+        setHit('review_days', numWordVal(m[1], m[2] || m[3]), doc, pNo);
+        setHit('review_notif_days', numWordVal(m[4], m[5] || m[6]), doc, pNo);
+      } else if ((m = t.match(/(\d{1,2})\s*(?:days|hari)\s*(?:client|kalender)?[\s\S]{0,80}?(\d{1,2})\s*(?:days|hari)\s*(?:notification|notifikasi)/i))) {
         setHit('review_days', Number(m[1]), doc, pNo);
         setHit('review_notif_days', Number(m[2]), doc, pNo);
       }
-      if ((m = t.match(/14\s*(?:working\s*days|hari\s*kerja)/i))) setHit('co_owner_days', 14, doc, pNo);
-      if ((m = t.match(/(?:tujuh|7)\s*(?:\(7\))?\s*(?:working\s*days|hari\s*kerja)/i))) setHit('co_eval_days', 7, doc, pNo);
-      if ((m = t.match(/paling\s+lambat\s+tanggal\s+(\d{1,2})/i))) setHit('monthly_report_day', Number(m[1]), doc, pNo);
-      if ((m = t.match(/(?:risalah|mom)[\s\S]{0,50}?(\d{1,2})\s*hari\s*kerja/i))) setHit('mom_days', Number(m[1]), doc, pNo);
-      if ((m = t.match(/(\d)\s*hari\s*berturut-turut[\s\S]{0,40}?([\d.,]+)\s*ton/i))) {
+      // Change Order: hanya dihitung di konteks Pemberitahuan/Usulan Perubahan (bukan "14 hari kerja" pencairan jaminan).
+      const ctxChange = /pemberitahuan\s+perubahan|change\s+notification|usulan\s+perubahan|change\s+proposal|perintah\s+perubahan|change\s+order/i.test(t);
+      if (ctxChange && (m = t.match(new RegExp('(?:empat\\s*belas\\s*\\(\\s*14\\s*\\)|\\b14\\s*(?:\\(\\s*empat\\s*belas\\s*\\))?)\\s*(?:working\\s*days|hari\\s*kerja)', 'i')))) setHit('co_owner_days', 14, doc, pNo);
+      if (ctxChange && (m = t.match(new RegExp('(?:tujuh\\s*\\(\\s*7\\s*\\)|\\b7\\s*(?:\\(\\s*tujuh\\s*\\))?)\\s*(?:working\\s*days|hari\\s*kerja)', 'i')))) setHit('co_eval_days', 7, doc, pNo);
+      // Laporan bulanan: pola kuat (Laporan Progres bulanan ... maksimum tanggal 5) didahulukan; pola umum hanya cadangan.
+      if ((m = t.match(/laporan\s+progres\s+bulanan[\s\S]{0,80}?(?:paling\s+lambat|maksimum|maksimal|selambat-lambatnya)\s+tanggal\s+(\d{1,2})/i))) setHit('monthly_report_day', Number(m[1]), doc, pNo);
+      else if (!weak.monthly_report_day && (m = t.match(/laporan\s+(?:kemajuan\s+)?bulanan[\s\S]{0,80}?(?:paling\s+lambat|maksimum|maksimal|selambat-lambatnya)\s+tanggal\s+(\d{1,2})/i)) && !/k3|hse|keselamatan|lingkungan/i.test(t.slice(Math.max(0, m.index - 200), m.index))) {
+        weak.monthly_report_day = { val: Number(m[1]), doc, pNo };
+      }
+      // Risalah rapat: "maksimal tiga hari kerja", "dalam waktu tiga (3) Hari kerja", "3 hari kerja".
+      if ((m = t.match(new RegExp('(?:risalah\\s+rapat|minutes\\s+of\\s+meeting|\\bmom\\b)[\\s\\S]{0,320}?(?:maksimal|maksimum|paling\\s+lambat|dalam\\s+waktu)\\s*' + N + '\\s*hari\\s*kerja', 'i')))) setHit('mom_days', numWordVal(m[1], m[2] || m[3]), doc, pNo);
+      if ((m = t.match(/(\d)\s*(?:\([a-z]+\)\s*)?hari\s*berturut-turut[\s\S]{0,60}?([\d.,]+)\s*ton/i))) {
         setHit('pt_days', Number(m[1]), doc, pNo);
-        setHit('pt_min_ton', numVal(m[2]), doc, pNo);
+        setHit('pt_min_ton', numIdr(m[2]), doc, pNo);
       }
       if ((m = t.match(/6\s*\(enam\)\s*bulan\s*sebelum/i))) setHit('pt_submit_months', 6, doc, pNo);
       if ((m = t.match(/30\s*\(tiga\s*puluh\)\s*hari\s*sebelum/i))) setHit('pt_approve_days', 30, doc, pNo);
     }
   }
+
+  for (const k of Object.keys(weak)) setHit(k, weak[k].val, weak[k].doc, weak[k].pNo);
 
   return {
     found: Object.keys(suggestions).length > 0,
@@ -1041,22 +1093,38 @@ async function suggestKontrakFromDocText(user, projectId) {
 }
 
 function parseTabularInput(body) {
-  if (Array.isArray(body.rows)) return body.rows;
+  // Setiap baris memakai kunci asli (huruf kecil) + kunci baku normHead(), agar judul kolom asli
+  // Lampiran K/Q ("Potongan DP 20%", "PPh 2,65%", "Mile Stone", ...) terbaca dari tempelan maupun Excel.
+  const norm = (rows) => rows.map((r) => {
+    const o = {};
+    for (const k of Object.keys(r)) {
+      const v = typeof r[k] === 'string' ? r[k].trim() : r[k];
+      o[String(k).toLowerCase().trim()] = v;
+      const nk = normHead(k);
+      if (nk && !(nk in o)) o[nk] = v;
+    }
+    return o;
+  }).filter((o) => {
+    const vals = Object.values(o).map((v) => String(v == null ? '' : v).trim());
+    if (!vals.some(Boolean)) return false;
+    return !vals.some((v) => /^(total|jumlah|grand\s*total)\b/i.test(v));
+  });
+  if (Array.isArray(body.rows)) return norm(body.rows);
   if (body.xlsxBase64) {
     const buf = Buffer.from(String(body.xlsxBase64).replace(/^data:[^;]+;base64,/, ''), 'base64');
     const wb = XLSX.read(buf, { type: 'buffer' });
     const sh = wb.Sheets[wb.SheetNames[0]];
-    return XLSX.utils.sheet_to_json(sh, { defval: '' });
+    return norm(XLSX.utils.sheet_to_json(sh, { defval: '' }));
   }
   if (typeof body.text === 'string' && body.text.trim()) {
     const lines = body.text.trim().split(/\r?\n/).map((l) => l.split(/\t|;/).map((c) => c.trim()));
     if (lines.length < 2) return [];
-    const head = lines[0].map((h) => h.toLowerCase());
-    return lines.slice(1).filter((r) => r.some(Boolean)).map((r) => {
+    const head = lines[0];
+    return norm(lines.slice(1).map((r) => {
       const o = {};
       head.forEach((h, i) => { o[h] = r[i] || ''; });
       return o;
-    });
+    }));
   }
   return [];
 }
@@ -1074,16 +1142,16 @@ async function importTermin(user, body) {
     let n = 0;
     for (let i = 0; i < raw.length; i++) {
       const r = raw[i];
-      const no = Number(r.no || r.bulan_ke || r['bulan ke'] || (i + 1));
-      const bulan = String(r.bulan || r.periode || '').trim();
-      const pctCum = numVal(r.pct_cum ?? r.kumulatif ?? r['prosentase (%)'] ?? r.prosentase);
-      const pct = numVal(r.pct ?? r.incremental ?? r['incremental (%)']);
-      const nilai = numVal(r.nilai ?? r.pembayaran_prosentase ?? r.bruto);
-      const um = numVal(r.um_potong ?? r.potongan_dp ?? r.dp);
-      const pph = numVal(r.pph);
-      const bersih = numVal(r.bersih ?? r.pembayaran ?? r.netto);
-      const milestone = String(r.milestone || r['mile stone'] || '').trim();
-      const catatan = String(r.catatan || r.keterangan || '').trim();
+      const no = Number(pick(r, ['no', 'bulan_ke', 'bulan_ke_', 'bulan ke', 'bulan ke-'])) || (i + 1);
+      const bulan = String(pick(r, ['bulan', 'periode']) || '').trim();
+      const pctCum = numVal(pick(r, ['pct_cum', 'kumulatif', 'prosentase', 'prosentase_kumulatif', 'persentase']));
+      const pct = numVal(pick(r, ['pct', 'incremental', 'inkremental', 'prosentase_bulanan']));
+      const nilai = numIdr(pick(r, ['nilai', 'pembayaran_prosentase', 'bruto', 'nilai_bruto']));
+      const um = numIdr(pick(r, ['um_potong', 'potongan_dp', 'potongan_uang_muka', 'dp']));
+      const pph = numIdr(pick(r, ['pph', 'potongan_pph']));
+      const bersih = numIdr(pick(r, ['bersih', 'pembayaran', 'netto', 'pembayaran_bersih']));
+      const milestone = String(pick(r, ['milestone', 'mile_stone', 'mile stone']) || '').trim();
+      const catatan = String(pick(r, ['catatan', 'keterangan']) || '').trim();
       await client.query(
         `insert into pep_termin (project_id, no, bulan, pct_cum, pct, nilai, um_potong, pph, bersih, milestone, catatan)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
@@ -1119,7 +1187,7 @@ async function importBobot(user, body) {
       else if (bdg.startsWith('CON')) bdg = 'C';
       else if (bdg.startsWith('COM')) bdg = 'COM';
       if (!['E', 'P', 'C', 'COM'].includes(bdg)) continue;
-      const val = numVal(r.bobot ?? r.weight ?? r['bobot (%)']);
+      const val = numVal(pick(r, ['bobot', 'weight', 'bobot (%)', 'weight_factor']));
       if (val === null) continue;
       await client.query(
         `insert into pep_bobot (project_id, bidang, disiplin, tahap, bobot, sumber)
@@ -1188,6 +1256,13 @@ async function sahkan(user, body) {
   const pid = normKey(body.projectId);
   const rev = Number(body.rev || 0);
   if (!canApprove(user)) throw err('Hanya Admin yang dapat mengesahkan dokumen PEP.', 403);
+  const st = await db.query('select status from pep_docs where project_id = $1 and rev = $2', [pid, rev]);
+  if (!st.rows[0]) throw err('Revisi PEP ini tidak ditemukan.', 404);
+  if (st.rows[0].status !== 'DIAJUKAN') {
+    throw err(st.rows[0].status === 'DRAF'
+      ? 'PEP masih DRAF. Ajukan dulu sebelum disahkan.'
+      : `Revisi ini berstatus ${st.rows[0].status} dan tidak dapat disahkan lagi.`, 400);
+  }
   const cur = await getPepData(user, pid, rev);
   const snapshot = {
     frozenAt: new Date().toISOString(),
