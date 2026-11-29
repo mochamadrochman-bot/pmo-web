@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="id">
+<head>
+<?!= include('PmoCore') ?>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Execution Plan (PEP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--pep-r:14px;--pep-ok:#0e7a56;--pep-ok-bg:#dcf5ec;--pep-warn:#9a5b00;--pep-warn-bg:#fef3c7;--pep-bad:#b42318;--pep-bad-bg:#fee4e2;color-scheme:light}
+:root[data-theme="dark"]{--pep-ok:#34d399;--pep-ok-bg:rgba(16,185,129,.16);--pep-warn:#fbbf24;--pep-warn-bg:rgba(245,158,11,.16);--pep-bad:#f87171;--pep-bad-bg:rgba(239,68,68,.16);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+.ic{display:inline-grid;width:18px;height:18px;flex:none}.ic svg{width:100%;height:100%}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--topbar);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--pri-ink);font-weight:600;font-size:13px}
+.top .t{flex:1;min-width:0}.top .t small{display:block;font-size:11.5px;color:var(--muted)}.top .t b{display:block;font-size:16.5px;color:var(--navy)}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+
+.pep-wrap{max-width:1380px;margin:0 auto;padding:16px 24px 52px}
+.pep-err{margin:0 0 14px;padding:12px 14px;background:var(--pep-bad-bg);border-radius:10px;color:var(--pep-bad);font-size:13px;font-weight:600}
+.pep-load{padding:48px 20px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ===== Unified Hero Banner dengan /media/pep-banner.jpg ===== */
+.pep-hero{
+  position:relative;overflow:hidden;border-radius:16px;padding:18px 22px 20px;color:#fff;
+  background:#082745 url('/media/pep-banner.jpg') center 52%/cover no-repeat;
+  box-shadow:0 14px 32px rgba(8,24,42,.20);margin-bottom:16px;
+}
+.pep-hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(96deg,rgba(7,25,46,.95) 0%,rgba(11,58,102,.84) 52%,rgba(8,30,51,.55) 100%);
+}
+html[data-accent="sage"]:not([data-theme="dark"]) .pep-hero::before{
+  background:linear-gradient(98deg,rgba(15,42,29,.95) 0%,rgba(31,58,38,.84) 52%,rgba(55,85,52,.52) 100%)!important;
+}
+html[data-accent="mocha"]:not([data-theme="dark"]) .pep-hero::before{
+  background:linear-gradient(98deg,rgba(59,42,31,.95) 0%,rgba(84,60,43,.84) 52%,rgba(111,78,55,.52) 100%)!important;
+}
+html[data-theme="dark"] .pep-hero::before{
+  background:linear-gradient(96deg,rgba(9,14,24,.96) 0%,rgba(15,23,42,.86) 54%,rgba(9,14,24,.60) 100%)!important;
+}
+.pep-hero>*{position:relative;z-index:2}
+.pep-hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.16)}
+.pep-sel{
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;
+  border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;max-width:340px;
+}
+.pep-sel option{color:#0f253a;background:#fff}
+.pep-rev-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26)}
+.pep-rev-pill.ok{background:rgba(16,185,129,.28);border-color:rgba(110,231,183,.55)}
+.pep-sp{flex:1;min-width:8px}
+.pep-hbtn{
+  height:36px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:600;
+  border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;
+  display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(6px);
+}
+.pep-hbtn:hover{background:rgba(255,255,255,.24)}
+.pep-hbtn.pri{background:#fff;color:#0b3a66;border-color:#fff;font-weight:700}
+.pep-hbtn.ok{background:#10b981;border-color:#10b981;color:#fff}
+.pep-hero-body{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pep-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.82;font-weight:700;margin-bottom:4px}
+.pep-hero h1{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.pep-hero-sub{margin:0;font-size:12.5px;opacity:.9}
+.pep-hstats{display:flex;gap:10px;flex-wrap:wrap}
+.pep-hstat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:8px 13px;min-width:118px;backdrop-filter:blur(4px)}
+.pep-hstat small{display:block;font-size:10.5px;opacity:.82;text-transform:uppercase;letter-spacing:.04em}
+.pep-hstat b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}
+
+/* ===== Tabs & Klaster ===== */
+.pep-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pep-tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.pep-tab{border:0;background:transparent;color:var(--muted);padding:7px 14px;border-radius:7px;font-size:13px;font-weight:600}
+.pep-tab.on{background:var(--pri);color:#fff}
+.pep-clbar{display:flex;gap:6px;flex-wrap:wrap}
+.pep-chip{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600}
+.pep-chip.on{background:var(--soft);border-color:var(--pri);color:var(--pri-ink)}
+
+/* ===== Control Tower 15 Kartu ===== */
+.pep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px}
+.pep-c15{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;
+  text-align:left;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,transform .15s;
+}
+.pep-c15:hover{border-color:var(--pri);transform:translateY(-1px)}
+.pep-c15-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pep-no{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--pri-ink);font-variant-numeric:tabular-nums}
+.pep-st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;display:inline-flex;align-items:center;gap:4px}
+.pep-ok{background:var(--pep-ok-bg);color:var(--pep-ok)}
+.pep-warn{background:var(--pep-warn-bg);color:var(--pep-warn)}
+.pep-bad{background:var(--pep-bad-bg);color:var(--pep-bad)}
+.pep-c15 h3{margin:0;font-size:14px;font-weight:700;color:var(--navy);line-height:1.3}
+.pep-c15 p{margin:0;font-size:12px;color:var(--muted);line-height:1.45;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pep-c15-ft{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:8px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted)}
+
+/* ===== Workspace 15 Bab ===== */
+.pep-ws{display:grid;grid-template-columns:295px minmax(0,1fr);gap:16px;align-items:start}
+.pep-toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;position:sticky;top:68px;max-height:calc(100vh - 84px);overflow-y:auto}
+.pep-toc-g{margin-bottom:10px}.pep-toc-g:last-child{margin-bottom:0}
+.pep-toc-gh{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px 8px}
+.pep-toc-b{width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:7px 8px;border-radius:8px;font-size:12.5px;display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.pep-toc-b:hover{background:var(--tint)}
+.pep-toc-b.on{background:var(--soft);color:var(--pri-ink);font-weight:700}
+.pep-dot{width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto}
+.pep-dot.ok{background:var(--pep-ok)}.pep-dot.warn{background:var(--pep-warn)}.pep-dot.bad{background:var(--pep-bad)}
+
+.pep-det{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pep-det-hd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pep-det-hd h2{margin:2px 0 4px;font-size:18px;font-weight:800;color:var(--navy)}
+.pep-btn{height:34px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.pep-btn:hover{border-color:var(--pri);color:var(--pri-ink)}
+.pep-btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.pep-btn.bad{color:var(--pep-bad)}
+
+.pep-layer{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.pep-lhd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.pep-ltag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--pri-ink)}
+.pep-lsub{font-size:11.5px;color:var(--muted)}
+
+.pep-krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.pep-kpi{background:var(--tint);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pep-kpi small{display:block;font-size:11px;color:var(--muted)}
+.pep-kpi b{display:block;font-size:16.5px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--navy)}
+
+.pep-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.pep-tbl th{text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--tint);border-bottom:1px solid var(--line)}
+.pep-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pep-tbl td.n,.pep-tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
+.pep-tbl tr:last-child td{border-bottom:0}
+
+.pep-al{padding:10px 12px;border-radius:9px;font-size:12.5px;margin-top:8px;line-height:1.5}
+.pep-al.ok{background:var(--pep-ok-bg);color:var(--pep-ok)}
+.pep-al.warn{background:var(--pep-warn-bg);color:var(--pep-warn)}
+.pep-al.bad{background:var(--pep-bad-bg);color:var(--pep-bad)}
+
+.pep-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pep-fbox{background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px}
+.pep-fbox b{display:block;font-size:12.5px;color:var(--navy)}.pep-fbox small{color:var(--muted)}
+.pep-farr{font-weight:800;color:var(--pri)}
+
+/* Risk Matrix 5x5 */
+.pep-rmat{display:grid;grid-template-columns:24px repeat(5,1fr);gap:4px;max-width:320px;font-size:11px;font-weight:700}
+.pep-rc{height:34px;border-radius:6px;display:grid;place-items:center}
+.pep-rl{background:#dcfce7;color:#166534}.pep-rm{background:#fef9c3;color:#854d0e}.pep-rh{background:#fed7aa;color:#9a3412}.pep-re{background:#fecaca;color:#991b1b}
+
+/* Modal */
+.pep-mb{position:fixed;inset:0;z-index:90;background:rgba(7,20,36,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
+.pep-dlg{width:min(720px,100%);background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.4);overflow:hidden}
+.pep-dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.pep-dh h2{margin:0;font-size:16.5px;color:var(--navy)}
+.pep-db{padding:16px 20px 20px}
+.pep-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pep-f{display:grid;gap:4px;min-width:0}.pep-f.full{grid-column:1/-1}
+.pep-f>span{font-size:12px;font-weight:600;color:var(--muted)}
+.pep-inp{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+textarea.pep-inp{min-height:92px;resize:vertical}
+.pep-df{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line);background:var(--tint)}
+
+.pep-toast{position:fixed;right:20px;bottom:20px;z-index:120;background:#0f253a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 12px 28px rgba(0,0,0,.3)}
+.pep-print-all{display:none}
+
+@media(max-width:960px){
+  .pep-wrap{padding:12px 14px 40px}
+  .pep-ws{grid-template-columns:1fr}
+  .pep-toc{position:static;max-height:none}
+  .pep-form{grid-template-columns:1fr}
+}
+@media print{
+  .top,aside.side,.pep-bar,.pep-toc,.pep-hbtn,.pep-mb,.pep-toast,#pepMainViews{display:none!important}
+  .pep-wrap{padding:0!important;max-width:none!important}
+  .pep-hero{color:#000!important;background:#fff!important;border:1px solid #cbd5e1;box-shadow:none!important}
+  .pep-hero::before{display:none!important}
+  .pep-print-all{display:block!important}
+  .pep-pbab{page-break-inside:avoid;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<script>try{if(localStorage.getItem('pmoExecutiveTheme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+
+<header class="top">
+  <button type="button" class="back" onclick="go('portal')"><i class="ic" data-ic="left"></i><span>Portal</span></button>
+  <div class="t"><small>PMO Infrastruktur &amp; Process Plant</small><b>Project Execution Plan (PEP)</b></div>
+  <button type="button" class="icon-btn" id="themeBtn" aria-label="Ganti tema terang/gelap" title="Ganti tema" onclick="toggleTheme()"><i class="ic" data-ic="moon"></i></button>
+  <span class="av" id="userAv" title="">–</span>
+</header>
+
+<main class="pep-wrap">
+  <div id="pepErr" class="pep-err" hidden></div>
+  <div id="pepLoad" class="pep-load">Memuat data Project Execution Plan…</div>
+
+  <div id="pepApp" hidden>
+    <!-- Unified Hero Banner -->
+    <section class="pep-hero">
+      <div class="pep-hero-top">
+        <select class="pep-sel" id="pepProjSel" aria-label="Pilih Proyek"></select>
+        <select class="pep-sel" id="pepRevSel" aria-label="Pilih Revisi" style="max-width:160px"></select>
+        <span class="pep-rev-pill" id="pepRevPill">Rev 0 · DRAF</span>
+        <div class="pep-sp"></div>
+        <button type="button" class="pep-hbtn" id="btnKontrak" hidden onclick="openKontrakModal()">Data Kontrak</button>
+        <button type="button" class="pep-hbtn" id="btnImpor" hidden onclick="openImporModal()">Impor K / Q</button>
+        <button type="button" class="pep-hbtn" onclick="printPep()">Cetak PDF</button>
+        <button type="button" class="pep-hbtn" id="btnAjukan" hidden onclick="doAjukan()">Ajukan</button>
+        <button type="button" class="pep-hbtn ok" id="btnSahkan" hidden onclick="doSahkan()">Sahkan</button>
+        <button type="button" class="pep-hbtn" id="btnRevisi" hidden onclick="doRevisi()">Buat Revisi Baru</button>
+      </div>
+      <div class="pep-hero-body">
+        <div>
+          <div class="pep-kicker">Project Execution Plan · 15 Komponen Wajib</div>
+          <h1 id="pepHeroTitle">—</h1>
+          <p class="pep-hero-sub" id="pepHeroSub">—</p>
+        </div>
+        <div class="pep-hstats">
+          <div class="pep-hstat"><small>Kelengkapan</small><b id="pepStatLen">0 / 15</b></div>
+          <div class="pep-hstat"><small>Peringatan</small><b id="pepStatWarn">0</b></div>
+          <div class="pep-hstat"><small>OCR Kontrak</small><b id="pepStatOcr">0 Dok</b></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="pepLocked" class="pep-layer" hidden style="text-align:center;padding:36px 20px">
+      <h2 style="margin:0 0 8px;color:var(--navy)">PEP Belum Disahkan</h2>
+      <p id="pepLockedMsg" style="margin:0;color:var(--muted)"></p>
+    </div>
+
+    <div id="pepMainViews">
+      <div class="pep-bar">
+        <div class="pep-tabs" role="tablist">
+          <button type="button" class="pep-tab on" id="tOver" onclick="switchView('overview')">Ringkasan &amp; Kesiapan (15 Bab)</button>
+          <button type="button" class="pep-tab" id="tWork" onclick="switchView('workspace')">Detail 15 Bab (3 Lapis)</button>
+        </div>
+        <div class="pep-clbar" id="pepClBar"></div>
+      </div>
+
+      <section id="vOverview"><div class="pep-grid" id="pepGrid"></div></section>
+      <section id="vWorkspace" hidden>
+        <div class="pep-ws">
+          <nav class="pep-toc" id="pepToc" aria-label="Daftar Isi 15 Bab"></nav>
+          <div class="pep-det" id="pepDet"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Container Cetak PDF A4 (15 Bab) -->
+    <section class="pep-print-all" id="pepPrintAll"></section>
+  </div>
+</main>
+
+<!-- Modal Editor Bab -->
+<div class="pep-mb" id="mBab" hidden>
+  <div class="pep-dlg">
+    <div class="pep-dh"><h2 id="mBabTitle">Edit Bab</h2><button type="button" class="pep-btn" onclick="closeM('mBab')">Tutup</button></div>
+    <div class="pep-db">
+      <div class="pep-form">
+        <label class="pep-f full"><span>Ketentuan &amp; Prosedur (Lapis 1)</span><textarea class="pep-inp" id="fBabKet" rows="6"></textarea></label>
+        <label class="pep-f full"><span>Catatan PIC / Penyesuaian Proyek</span><textarea class="pep-inp" id="fBabCat" rows="3"></textarea></label>
+        <label class="pep-f full" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="fBabLen" style="width:16px;height:16px;margin:0">
+          <span style="color:var(--ink);font-size:13px">Tandai bab ini <b>Lengkap</b> (siap diajukan/disahkan)</span>
+        </label>
+      </div>
+    </div>
+    <div class="pep-df">
+      <button type="button" class="pep-btn" onclick="closeM('mBab')">Batal</button>
+      <button type="button" class="pep-btn pri" onclick="submitBab()">Simpan Bab</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Data Kontrak + Usulan OCR Gratis -->
+<div class="pep-mb" id="mKontrak" hidden>
+  <div class="pep-dlg">
+    <div class="pep-dh">
+      <h2>Data Kontrak &amp; Parameter PEP</h2>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="pep-btn pri" id="btnUsulOcr" onclick="usulKontrakOcr()">Usulkan dari Lampiran OCR (Gratis)</button>
+        <button type="button" class="pep-btn" onclick="closeM('mKontrak')">Tutup</button>
+      </div>
+    </div>
+    <div class="pep-db">
+      <div id="kUsulNote" class="pep-al ok" hidden style="margin:0 0 12px"></div>
+      <div class="pep-form">
+        <label class="pep-f"><span>Uang Muka / DP (%)</span><input class="pep-inp" id="kUm" type="number" step="0.01" placeholder="mis. 20"></label>
+        <label class="pep-f"><span>PPh (%)</span><input class="pep-inp" id="kPph" type="number" step="0.01" placeholder="mis. 2.65"></label>
+        <label class="pep-f"><span>Jaminan Pelaksanaan (%)</span><input class="pep-inp" id="kJpel" type="number" step="0.1" placeholder="mis. 5"></label>
+        <label class="pep-f"><span>Jaminan TKDN (%)</span><input class="pep-inp" id="kJtkdn" type="number" step="0.1" placeholder="mis. 5"></label>
+        <label class="pep-f"><span>Batas Review Dokumen (Hari)</span><input class="pep-inp" id="kRevD" type="number" placeholder="mis. 7"></label>
+        <label class="pep-f"><span>Notifikasi Auto-Approved (Hari)</span><input class="pep-inp" id="kRevN" type="number" placeholder="mis. 3"></label>
+        <label class="pep-f"><span>SLA Change Order Pemilik (Hari Kerja)</span><input class="pep-inp" id="kCoOwn" type="number" placeholder="mis. 14"></label>
+        <label class="pep-f"><span>SLA Evaluasi Change Proposal (Hari Kerja)</span><input class="pep-inp" id="kCoEv" type="number" placeholder="mis. 7"></label>
+        <label class="pep-f"><span>Batas Laporan Bulanan (Tanggal)</span><input class="pep-inp" id="kLapTgl" type="number" placeholder="mis. 5"></label>
+        <label class="pep-f"><span>Batas Terbit MoM (Hari Kerja)</span><input class="pep-inp" id="kMomD" type="number" placeholder="mis. 3"></label>
+        <label class="pep-f"><span>Target Performance Test (Ton/Hari)</span><input class="pep-inp" id="kPtTon" type="number" placeholder="mis. 1000"></label>
+        <label class="pep-f"><span>Durasi Uji Kinerja (Hari Berturut)</span><input class="pep-inp" id="kPtDays" type="number" placeholder="mis. 3"></label>
+        <label class="pep-f full"><span>Judul Dokumen Acuan HSE Plan (Bab 10)</span><input class="pep-inp" id="kHseTitle" placeholder="mis. SHE / HSE Plan Rev.0 — Proyek Pupuk Fosfat"></label>
+        <label class="pep-f full"><span>Link Dokumen HSE Plan (Drive / Document Control)</span><input class="pep-inp" id="kHseUrl" placeholder="https://drive.google.com/..."></label>
+      </div>
+    </div>
+    <div class="pep-df">
+      <button type="button" class="pep-btn" onclick="closeM('mKontrak')">Batal</button>
+      <button type="button" class="pep-btn pri" onclick="submitKontrak()">Simpan Data Kontrak</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Impor Termin K & Bobot Q -->
+<div class="pep-mb" id="mImpor" hidden>
+  <div class="pep-dlg">
+    <div class="pep-dh"><h2>Impor Jadwal Termin (Lampiran K) &amp; Bobot (Lampiran Q)</h2><button type="button" class="pep-btn" onclick="closeM('mImpor')">Tutup</button></div>
+    <div class="pep-db">
+      <div class="pep-tabs" style="margin-bottom:12px">
+        <button type="button" class="pep-tab on" id="impTabK" onclick="setImpKind('termin')">Jadwal Termin &amp; Milestone (K)</button>
+        <button type="button" class="pep-tab" id="impTabQ" onclick="setImpKind('bobot')">Bobot Kontrak (Q)</button>
+      </div>
+      <p id="impHint" style="font-size:12px;color:var(--muted);margin:0 0 8px"></p>
+      <div class="pep-form">
+        <label class="pep-f full"><span>Unggah File Excel (.xlsx)</span><input type="file" id="impFile" accept=".xlsx,.xls,.csv" class="pep-inp"></label>
+        <label class="pep-f full"><span>Atau Tempel Tabel (pisahkan kolom dengan Tab atau ;)</span><textarea class="pep-inp" id="impText" rows="7"></textarea></label>
+      </div>
+    </div>
+    <div class="pep-df">
+      <button type="button" class="pep-btn" onclick="closeM('mImpor')">Batal</button>
+      <button type="button" class="pep-btn pri" onclick="submitImpor()">Impor Sekarang</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Register (K3 / RISIKO / INTERFACE / CHANGE / PUNCH) -->
+<div class="pep-mb" id="mReg" hidden>
+  <div class="pep-dlg">
+    <div class="pep-dh"><h2 id="mRegTitle">Tambah Item Register</h2><button type="button" class="pep-btn" onclick="closeM('mReg')">Tutup</button></div>
+    <div class="pep-db">
+      <div class="pep-form">
+        <label class="pep-f"><span>Kode / No</span><input class="pep-inp" id="rNo" placeholder="mis. K3-01 / R-01"></label>
+        <label class="pep-f"><span>Status</span>
+          <select class="pep-inp" id="rStatus"><option value="TERBUKA">TERBUKA</option><option value="PROSES">PROSES</option><option value="TERPENUHI">TERPENUHI</option><option value="SELESAI">SELESAI</option></select>
+        </label>
+        <label class="pep-f full"><span>Judul / Uraian *</span><input class="pep-inp" id="rJudul"></label>
+        <label class="pep-f"><span>PIC / Owner</span><input class="pep-inp" id="rPic"></label>
+        <label class="pep-f"><span>Target Tanggal</span><input class="pep-inp" id="rDue" type="date"></label>
+        <label class="pep-f" id="rWrapL" hidden><span>Likelihood (1–5)</span><input class="pep-inp" id="rLike" type="number" min="1" max="5" value="3"></label>
+        <label class="pep-f" id="rWrapI" hidden><span>Impact (1–5)</span><input class="pep-inp" id="rImp" type="number" min="1" max="5" value="3"></label>
+        <label class="pep-f full"><span>Rencana Mitigasi / Keterangan</span><textarea class="pep-inp" id="rNote" rows="3"></textarea></label>
+      </div>
+    </div>
+    <div class="pep-df">
+      <button type="button" class="pep-btn" onclick="closeM('mReg')">Batal</button>
+      <button type="button" class="pep-btn pri" onclick="submitReg()">Simpan Item</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const appUrl = <?!= JSON.stringify(appUrl || '/app') ?>;
+const initialProjectName = <?!= JSON.stringify(initialProjectName || '') ?>;
+const P = {
+  left: '<path d="M15 6l-6 6 6 6"/>',
+  moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+};
+let PROJS = [], DATA = null, curPid = '', curRev = '', curView = 'overview', curCl = 'ALL', curBab = 1, impKind = 'termin', regJenis = 'K3', regEditId = 0;
+
+function $(id){ return document.getElementById(id); }
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmtRpM(v){ if (v == null || isNaN(v)) return '—'; const m = Math.abs(v) > 1e6 ? v / 1e9 : v / 1e3; return 'Rp ' + m.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' M'; }
+function fmtNum(v, d){ if (v == null || isNaN(v)) return '—'; return Number(v).toLocaleString('id-ID', { maximumFractionDigits: d == null ? 2 : d }); }
+function go(p){ if (typeof window.pmoGoWithProject === 'function' && p !== 'portal') return window.pmoGoWithProject(p); window.top.location.href = (appUrl || '/app') + '?page=' + p; }
+function toast(msg){
+  let t = $('pepToast');
+  if (!t) { t = document.createElement('div'); t.id = 'pepToast'; t.className = 'pep-toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(window.__ptt); window.__ptt = setTimeout(function(){ t.hidden = true; }, 3200);
+}
+function paintIc(){
+  document.querySelectorAll('[data-ic]').forEach(function(el){
+    const k = el.getAttribute('data-ic');
+    if (P[k]) el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + '</svg>';
+  });
+}
+function toggleTheme(){
+  const d = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', d ? 'light' : 'dark');
+  try { localStorage.setItem('pmoExecutiveTheme', d ? 'light' : 'dark'); } catch (e) {}
+  $('themeBtn').innerHTML = '<i class="ic" data-ic="' + (d ? 'moon' : 'sun') + '"></i>';
+  paintIc();
+}
+function api(url, opt){
+  return fetch(url, Object.assign({ credentials: 'same-origin', headers: { 'content-type': 'application/json' } }, opt || {}))
+    .then(function(r){ return r.json().catch(function(){ return { ok: false, error: 'Respons server tidak valid (' + r.status + ').' }; }); })
+    .then(function(j){ if (!j || !j.ok) throw new Error((j && j.error) || 'Permintaan gagal.'); return j.data; });
+}
+function closeM(id){ $(id).hidden = true; }
+
+function init(){
+  paintIc();
+  try {
+    const u = JSON.parse(sessionStorage.getItem('pmoUser') || 'null');
+    if (u && u.name) { $('userAv').textContent = u.name.slice(0,2).toUpperCase(); $('userAv').title = u.name + ' (' + u.role + ')'; }
+  } catch (e) {}
+  api('/api/pep/projects').then(function(list){
+    PROJS = list || [];
+    if (!PROJS.length) { $('pepLoad').textContent = 'Belum ada proyek yang dapat diakses akun ini.'; return; }
+    $('pepProjSel').innerHTML = PROJS.map(function(p){
+      return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' (' + p.lengkapCount + '/15 · ' + esc(p.status) + ')</option>';
+    }).join('');
+    let pick = PROJS[0].id;
+    if (initialProjectName) {
+      const m = PROJS.find(function(x){ return x.id === initialProjectName.toUpperCase() || x.name.toLowerCase() === initialProjectName.toLowerCase(); });
+      if (m) pick = m.id;
+    }
+    $('pepProjSel').value = pick;
+    loadPep(pick, '');
+  }).catch(function(e){
+    $('pepLoad').hidden = true; $('pepErr').hidden = false; $('pepErr').textContent = e.message;
+  });
+}
+
+function loadPep(pid, rev){
+  curPid = pid; curRev = rev;
+  $('pepErr').hidden = true;
+  const q = '/api/pep?projectId=' + encodeURIComponent(pid) + (rev !== '' && rev != null ? '&rev=' + encodeURIComponent(rev) : '');
+  api(q).then(function(d){
+    DATA = d;
+    $('pepLoad').hidden = true;
+    $('pepApp').hidden = false;
+    renderAll();
+  }).catch(function(e){
+    $('pepLoad').hidden = true; $('pepErr').hidden = false; $('pepErr').textContent = e.message;
+  });
+}
+
+function renderAll(){
+  const d = DATA;
+  $('pepHeroTitle').textContent = d.projectName || d.projectId;
+  if (d.lockedDraft) {
+    $('pepLocked').hidden = false;
+    $('pepLockedMsg').textContent = d.message || 'PEP belum disahkan.';
+    $('pepMainViews').hidden = true;
+    $('pepRevSel').hidden = true;
+    $('pepRevPill').textContent = 'BELUM DISAHKAN';
+    $('btnKontrak').hidden = $('btnImpor').hidden = $('btnAjukan').hidden = $('btnSahkan').hidden = $('btnRevisi').hidden = true;
+    return;
+  }
+  $('pepLocked').hidden = true;
+  $('pepMainViews').hidden = false;
+  $('pepRevSel').hidden = false;
+
+  const p = d.live.profile || {};
+  $('pepHeroSub').textContent = [p.contractor || 'Kontraktor belum diisi', p.contract ? 'Kontrak ' + fmtRpM(p.contract) : '', p.startDate && p.finishDate ? p.startDate + ' s.d. ' + p.finishDate : ''].filter(Boolean).join(' · ');
+  $('pepRevSel').innerHTML = d.revs.map(function(r){ return '<option value="' + r.rev + '">Rev ' + r.rev + ' (' + esc(r.status) + ')</option>'; }).join('');
+  $('pepRevSel').value = String(d.doc.rev);
+
+  const pill = $('pepRevPill');
+  pill.textContent = 'Rev ' + d.doc.rev + ' · ' + d.doc.status;
+  pill.className = 'pep-rev-pill' + (d.doc.status === 'DISAHKAN' ? ' ok' : '');
+
+  $('pepStatLen').textContent = d.summary.lengkapCount + ' / 15';
+  $('pepStatWarn').textContent = d.summary.warnCount + ' Poin';
+  $('pepStatOcr').textContent = (d.live.docTextStats.docs || []).length + ' Dok';
+
+  $('btnKontrak').hidden = !d.canEdit;
+  $('btnImpor').hidden = !d.canEdit;
+  $('btnAjukan').hidden = !d.canEdit;
+  $('btnSahkan').hidden = !d.canApprove;
+  $('btnRevisi').hidden = !d.canCreateRevision;
+
+  // Klaster chips
+  $('pepClBar').innerHTML = '<button type="button" class="pep-chip ' + (curCl === 'ALL' ? 'on' : '') + '" onclick="setCl(\'ALL\')">Semua (15)</button>' +
+    d.clusters.map(function(c){
+      return '<button type="button" class="pep-chip ' + (curCl === c.id ? 'on' : '') + '" onclick="setCl(\'' + c.id + '\')">' + esc(c.title.replace(/^\d+\.\s*/, '')) + '</button>';
+    }).join('');
+
+  renderGrid();
+  if (curView === 'workspace') { renderToc(); renderDetail(); }
+}
+
+function setCl(cl){ curCl = cl; renderAll(); }
+function switchView(v){
+  curView = v;
+  $('tOver').classList.toggle('on', v === 'overview');
+  $('tWork').classList.toggle('on', v === 'workspace');
+  $('vOverview').hidden = v !== 'overview';
+  $('vWorkspace').hidden = v !== 'workspace';
+  $('pepClBar').hidden = v !== 'overview';
+  if (v === 'workspace') { renderToc(); renderDetail(); }
+}
+function openBab(no){ curBab = no; switchView('workspace'); }
+
+function renderGrid(){
+  const list = curCl === 'ALL' ? DATA.babs : DATA.babs.filter(function(b){ return b.cl === curCl; });
+  $('pepGrid').innerHTML = list.map(function(b){
+    const badgeCls = b.lengkap ? 'pep-ok' : (b.alertLevel === 'bad' ? 'pep-bad' : 'pep-warn');
+    const badgeTxt = b.lengkap ? 'Lengkap' : (b.alertLevel === 'bad' ? 'Perlu Tindakan' : 'Draf');
+    return '<button type="button" class="pep-c15" onclick="openBab(' + b.no + ')">' +
+      '<div class="pep-c15-top"><span class="pep-no">BAB ' + String(b.no).padStart(2,'0') + '</span><span class="pep-st ' + badgeCls + '">' + badgeTxt + '</span></div>' +
+      '<h3>' + esc(b.title) + '</h3>' +
+      '<p>' + esc(b.ketentuan) + '</p>' +
+      '<div class="pep-c15-ft"><span>' + esc(b.src) + '</span><b>Buka →</b></div>' +
+    '</button>';
+  }).join('');
+}
+
+function renderToc(){
+  $('pepToc').innerHTML = DATA.clusters.map(function(c){
+    const items = DATA.babs.filter(function(b){ return b.cl === c.id; });
+    return '<div class="pep-toc-g"><div class="pep-toc-gh">' + esc(c.title) + '</div>' +
+      items.map(function(b){
+        return '<button type="button" class="pep-toc-b ' + (b.no === curBab ? 'on' : '') + '" onclick="openBab(' + b.no + ')">' +
+          '<span class="pep-no">' + String(b.no).padStart(2,'0') + '</span>' +
+          '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(b.title) + '</span>' +
+          '<span class="pep-dot ' + (b.lengkap ? 'ok' : b.alertLevel) + '"></span></button>';
+      }).join('') + '</div>';
+  }).join('');
+}
+
+function renderRencanaHtml(babNo){
+  const d = DATA, k = d.kontrak || {}, live = d.live, w = live.weekly, p = live.profile;
+  if (babNo === 1) {
+    return '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Item Baseline EPCC</small><b>' + live.epc.totalItems + '</b></div>' +
+      '<div class="pep-kpi"><small>Dokumen Engineering</small><b>' + live.eng.totalDocs + '</b></div>' +
+      '<div class="pep-kpi"><small>Item Tanpa Kode WBS</small><b>' + (live.eng.noWbs + live.epc.noWbs) + '</b></div>' +
+      '</div>';
+  }
+  if (babNo === 2) {
+    const tRows = d.termin.slice(0, 24);
+    let svg = '';
+    if (tRows.length >= 2) {
+      const pts = tRows.map(function(r, i){
+        const x = 40 + (i / (tRows.length - 1)) * 560;
+        const y = 130 - Math.min(100, Math.max(0, Number(r.pct_cum || 0))) * 1.1;
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+      svg = '<svg viewBox="0 0 640 155" style="width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:10px;margin-bottom:10px">' +
+        '<line x1="40" y1="20" x2="40" y2="130" stroke="#94a3b8" stroke-width="1"/><line x1="40" y1="130" x2="610" y2="130" stroke="#94a3b8" stroke-width="1"/>' +
+        '<polyline points="' + pts + '" fill="none" stroke="var(--pri)" stroke-width="2.5"/>' +
+        '<text x="48" y="30" font-size="11" fill="var(--muted)" font-weight="700">Kurva Rencana Kumulatif Lampiran K (' + tRows.length + ' periode)</text></svg>';
+    }
+    return '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Tanggal Mulai</small><b>' + esc(p.startDate || '—') + '</b></div>' +
+      '<div class="pep-kpi"><small>Target Selesai</small><b>' + esc(p.finishDate || '—') + '</b></div>' +
+      '<div class="pep-kpi"><small>Progres Aktual (W' + (w.latestWeek || '-') + ')</small><b>' + (w.actual != null ? fmtNum(w.actual) + '%' : '—') + '</b></div>' +
+      '<div class="pep-kpi"><small>Deviasi</small><b>' + (w.deviation != null ? (w.deviation >= 0 ? '+' : '') + fmtNum(w.deviation) + '%' : '—') + '</b></div>' +
+      '</div>' + svg +
+      (tRows.length ? '<table class="pep-tbl"><thead><tr><th>Bln</th><th>Periode</th><th class="n">Kumulatif</th><th>Milestone Kontrak</th></tr></thead><tbody>' +
+        tRows.map(function(r){ return '<tr><td>' + r.no + '</td><td>' + esc(r.bulan) + '</td><td class="n">' + (r.pct_cum != null ? fmtNum(r.pct_cum) + '%' : '—') + '</td><td>' + esc(r.milestone || '—') + '</td></tr>'; }).join('') +
+        '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">Belum ada data jadwal termin/milestone Lampiran K. Klik <b>Impor K / Q</b> di banner atas.</p>');
+  }
+  if (babNo === 3) {
+    return '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Nilai Kontrak</small><b>' + fmtRpM(p.contract) + '</b></div>' +
+      '<div class="pep-kpi"><small>Nilai Investasi FS</small><b>' + fmtRpM(p.fsTotal) + '</b></div>' +
+      '<div class="pep-kpi"><small>Uang Muka / PPh</small><b>' + esc((k.um_pct || '—') + '% / ' + (k.pph_pct || '—') + '%') + '</b></div>' +
+      '<div class="pep-kpi"><small>Jaminan / Asuransi</small><b>' + live.docs.bonds.length + ' Polis</b></div>' +
+      '</div>' +
+      (live.docs.bonds.length ? '<table class="pep-tbl"><thead><tr><th>Kategori</th><th>Judul</th><th>Berlaku Sampai</th><th class="n">Sisa Hari</th></tr></thead><tbody>' +
+        live.docs.bonds.slice(0, 12).map(function(b){
+          return '<tr><td>' + esc(b.kat) + '</td><td>' + esc(b.judul) + '</td><td>' + esc(b.berlakuSampai || '—') + '</td><td class="n">' + (b.daysLeft != null ? b.daysLeft + ' hr' : '—') + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">Data jaminan &amp; asuransi ditarik otomatis dari Document Control.</p>');
+  }
+  if (babNo === 4) {
+    const kSum = { E: 0, P: 0, C: 0, COM: 0 };
+    d.bobot.forEach(function(x){ if (kSum[x.bidang] !== undefined) kSum[x.bidang] += Number(x.bobot || 0); });
+    const rows = [['E','Engineering'],['P','Procurement'],['C','Construction'],['COM','Commissioning']].map(function(f){
+      const kv = d.bobot.length ? fmtNum(kSum[f[0]]) + '%' : '—';
+      const dv = w.bobot[f[0]] != null ? fmtNum(w.bobot[f[0]]) + '%' : '—';
+      const diff = (d.bobot.length && w.bobot[f[0]] != null) ? (w.bobot[f[0]] - kSum[f[0]]) : null;
+      return '<tr><td><b>' + f[1] + '</b></td><td class="n">' + kv + '</td><td class="n">' + dv + '</td><td class="n">' + (diff != null ? (diff >= 0 ? '+' : '') + fmtNum(diff) + '%' : '—') + '</td></tr>';
+    }).join('');
+    return '<table class="pep-tbl"><thead><tr><th>Bidang</th><th class="n">Bobot Kontrak (Lamp. Q)</th><th class="n">Bobot Dashboard</th><th class="n">Selisih</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  if (babNo === 6) {
+    return '<div class="pep-flow">' +
+      '<div class="pep-fbox"><b>1. Submit IFR/IFA</b><small>Kontraktor</small></div><span class="pep-farr">→</span>' +
+      '<div class="pep-fbox"><b>2. Review Pemilik</b><small>SLA ≤ ' + esc(k.review_days || 7) + ' Hari</small></div><span class="pep-farr">→</span>' +
+      '<div class="pep-fbox"><b>3. Notifikasi</b><small>+' + esc(k.review_notif_days || 3) + ' Hari (Auto-Approved)</small></div><span class="pep-farr">→</span>' +
+      '<div class="pep-fbox"><b>4. IFC</b><small>Siap Konstruksi</small></div></div>' +
+      '<div class="pep-krow"><div class="pep-kpi"><small>Total Dokumen ENG</small><b>' + live.eng.totalDocs + '</b></div><div class="pep-kpi"><small>Sedang Menunggu Review</small><b>' + live.eng.waiting + '</b></div></div>';
+  }
+  if (babNo === 7) return renderRegSection('RISIKO', 'Risk Register (Matriks 5×5)', true);
+  if (babNo === 8) {
+    return '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Item Procurement</small><b>' + live.epc.procCount + '</b></div>' +
+      '<div class="pep-kpi"><small>Pengiriman Tercatat</small><b>' + live.epc.shipCount + '</b></div>' +
+      '<div class="pep-kpi"><small>Jaminan TKDN</small><b>' + esc((k.jaminan_tkdn_pct || 5) + '%') + '</b></div></div>';
+  }
+  if (babNo === 9) {
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Total Punch List</small><b>' + live.epc.punchTotal + '</b></div><div class="pep-kpi"><small>Punch Cat. A Terbuka</small><b>' + live.epc.punchAOpen + '</b></div></div>' + renderRegSection('PUNCH', 'Catatan Mutu / Punch Tambahan', false);
+  }
+  if (babNo === 10) {
+    const hseBox = '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Dokumen Acuan HSE Plan</small><b>' + esc(k.hse_plan_title || 'Belum Diisi') + '</b></div>' +
+      '<div class="pep-kpi"><small>Kumulatif Manhour</small><b>' + fmtNum(w.k3.manhour, 0) + '</b></div>' +
+      '<div class="pep-kpi"><small>Fatality</small><b>' + fmtNum(w.k3.fatality, 0) + '</b></div>' +
+      '<div class="pep-kpi"><small>Safety Talk / SMWT</small><b>' + fmtNum(w.k3.safetyTalk, 0) + ' / ' + fmtNum(w.k3.smwt, 0) + '</b></div>' +
+      '</div>' + (k.hse_plan_url ? '<p style="margin:0 0 10px;font-size:12.5px"><a class="pep-btn" href="' + esc(k.hse_plan_url) + '" target="_blank" rel="noopener">Buka Dokumen HSE Plan ↗</a></p>' : '');
+    return hseBox + renderRegSection('K3', 'Checklist Kepatuhan K3L (HSE Plan & Lampiran O)', false);
+  }
+  if (babNo === 11) return renderRegSection('INTERFACE', 'Interface Register & Battery Limit (Lampiran P)', false);
+  if (babNo === 12) {
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Batas Laporan Bulanan</small><b>Tgl ' + esc(k.monthly_report_day || 5) + '</b></div><div class="pep-kpi"><small>Batas Terbit MoM</small><b>≤ ' + esc(k.mom_days || 3) + ' Hari Kerja</b></div><div class="pep-kpi"><small>Tindak Lanjut MoM Terbuka</small><b>' + live.momOpenActions + '</b></div></div>';
+  }
+  if (babNo === 13) {
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Total Register Dokumen</small><b>' + live.docs.total + '</b></div><div class="pep-kpi"><small>Dokumen Kategori Kontrak</small><b>' + live.docs.kontrakDocs.length + '</b></div><div class="pep-kpi"><small>Terindeks OCR (doc_text)</small><b>' + live.docTextStats.docs.length + '</b></div></div>';
+  }
+  if (babNo === 14) {
+    return '<div class="pep-flow"><div class="pep-fbox"><b>Change Notification</b><small>Owner / Kontraktor</small></div><span class="pep-farr">→</span><div class="pep-fbox"><b>Evaluasi CN</b><small>' + esc(k.co_owner_days || 14) + ' hk (Ktr) / ' + esc(k.co_eval_days || 7) + ' hk</small></div><span class="pep-farr">→</span><div class="pep-fbox"><b>Change Order</b><small>Sah → Rev PEP Baru</small></div></div>' +
+      '<p style="font-size:12.5px;color:var(--muted);margin:0 0 8px">Addendum tercatat di dashboard: <b>' + live.addendaCount + '</b>.</p>' + renderRegSection('CHANGE', 'Change Log (CN / CP / CO)', false);
+  }
+  if (babNo === 15) {
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Status Proyek</small><b>' + esc(p.stage) + '</b></div><div class="pep-kpi"><small>Target Uji Kinerja (PT)</small><b>' + esc((k.pt_min_ton || 1000) + ' ton · ' + (k.pt_days || 3) + ' hari') + '</b></div><div class="pep-kpi"><small>Link BAST</small><b>' + (p.bastUrl ? 'Tersedia' : 'Belum') + '</b></div></div>';
+  }
+  return '<p style="font-size:12.5px;color:var(--muted);margin:0">Data terhubung otomatis ke modul dashboard terkait.</p>';
+}
+
+function renderRegSection(jenis, title, withMatrix){
+  const items = DATA.registers.filter(function(r){ return r.jenis === jenis; });
+  const addBtn = DATA.canEdit ? '<button type="button" class="pep-btn pri" onclick="openRegModal(\'' + jenis + '\',0)">+ Tambah ' + esc(jenis) + '</button>' : '';
+  let mat = '';
+  if (withMatrix) {
+    const cls = function(s){ return s >= 16 ? 'pep-re' : s >= 10 ? 'pep-rh' : s >= 5 ? 'pep-rm' : 'pep-rl'; };
+    let cells = '';
+    for (let l = 5; l >= 1; l--) {
+      cells += '<div style="display:grid;place-items:center;color:var(--muted)">' + l + '</div>';
+      for (let im = 1; im <= 5; im++) {
+        const sc = l * im;
+        const cnt = items.filter(function(r){ return Number((r.data||{}).likelihood) === l && Number((r.data||{}).impact) === im; }).length;
+        cells += '<div class="pep-rc ' + cls(sc) + '">' + (cnt ? sc + ' (' + cnt + ')' : sc) + '</div>';
+      }
+    }
+    mat = '<div style="margin-bottom:12px"><div class="pep-rmat">' + cells + '</div></div>';
+  }
+  const tbl = items.length ? '<table class="pep-tbl"><thead><tr><th>No</th><th>Uraian</th><th>PIC</th><th>Status</th>' + (withMatrix ? '<th class="n">Skor</th>' : '') + (DATA.canEdit ? '<th></th>' : '') + '</tr></thead><tbody>' +
+    items.map(function(r){
+      const sc = Number((r.data||{}).likelihood || 0) * Number((r.data||{}).impact || 0);
+      return '<tr><td><b>' + esc(r.no || '-') + '</b></td><td>' + esc(r.judul) + ((r.data&&r.data.note)?'<br><small style="color:var(--muted)">'+esc(r.data.note)+'</small>':'') + '</td><td>' + esc(r.pic || '—') + '</td><td><span class="pep-st pep-ok">' + esc(r.status) + '</span></td>' +
+        (withMatrix ? '<td class="n"><b>' + (sc || '—') + '</b></td>' : '') +
+        (DATA.canEdit ? '<td style="white-space:nowrap"><button type="button" class="pep-btn bad" onclick="delReg(' + r.id + ')">Hapus</button></td>' : '') + '</tr>';
+    }).join('') + '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">Belum ada item ' + esc(jenis) + ' tercatat.</p>';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><b style="font-size:13px">' + esc(title) + '</b>' + addBtn + '</div>' + mat + tbl;
+}
+
+function renderDetail(){
+  const b = DATA.babs.find(function(x){ return x.no === curBab; }) || DATA.babs[0];
+  const clObj = DATA.clusters.find(function(c){ return c.id === b.cl; });
+  const checksHtml = b.checks.length
+    ? b.checks.map(function(c){ return '<div class="pep-al ' + c.level + '">' + esc(c.text) + '</div>'; }).join('')
+    : '<div class="pep-al ok">Tidak ada peringatan otomatis pada bab ini.</div>';
+
+  $('pepDet').innerHTML =
+    '<div class="pep-det-hd">' +
+      '<div><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
+        '<span class="pep-no">BAB ' + String(b.no).padStart(2,'0') + ' / 15</span>' +
+        '<span class="pep-st ' + (b.lengkap ? 'pep-ok' : 'pep-warn') + '">' + (b.lengkap ? 'Lengkap' : 'Draf') + '</span>' +
+        '<span style="font-size:12px;color:var(--muted)">' + esc(clObj ? clObj.title : '') + '</span></div>' +
+        '<h2>' + esc(b.title) + '</h2><small style="color:var(--muted)">Sumber: ' + esc(b.src) + '</small></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="pep-btn" onclick="go(\'documents\')">Buka Document Control</button>' +
+        (DATA.canEdit ? '<button type="button" class="pep-btn pri" onclick="openBabModal(' + b.no + ')">Edit Bab</button>' : '') +
+      '</div></div>' +
+    '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 1 · Ketentuan &amp; Prosedur</span><span class="pep-lsub">' + (b.updatedBy ? 'Diperbarui oleh ' + esc(b.updatedBy) : 'Teks acuan bawaan') + '</span></div>' +
+      '<p style="margin:0;white-space:pre-line;line-height:1.6">' + esc(b.ketentuan) + '</p>' +
+      (b.catatan ? '<p style="margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)"><b>Catatan PIC:</b> ' + esc(b.catatan) + '</p>' : '') + '</div>' +
+    '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 2 · Data Rencana (' + (DATA.doc.isFrozen ? 'Snapshot Beku Rev ' + DATA.doc.rev : 'Draf Aktif') + ')</span><span class="pep-lsub">Terhubung read-only ke dashboard &amp; tabel pep_*</span></div>' + renderRencanaHtml(b.no) + '</div>' +
+    '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 3 · Pemantauan &amp; Pemeriksaan Otomatis</span><span class="pep-lsub">Dihitung dari data hidup</span></div>' + checksHtml + '</div>';
+}
+
+/* ===== Modals & Actions ===== */
+function openBabModal(no){
+  const b = DATA.babs.find(function(x){ return x.no === no; }); if (!b) return;
+  $('mBabTitle').textContent = 'Edit Bab ' + b.no + ' — ' + b.title;
+  $('fBabKet').value = b.ketentuan || '';
+  $('fBabCat').value = b.catatan || '';
+  $('fBabLen').checked = !!b.lengkap;
+  $('mBab').hidden = false;
+}
+function submitBab(){
+  api('/api/pep/bab', {
+    method: 'PUT',
+    body: JSON.stringify({ projectId: curPid, rev: DATA.doc.rev, bab: curBab, ketentuan: $('fBabKet').value, catatan: $('fBabCat').value, lengkap: $('fBabLen').checked })
+  }).then(function(){ closeM('mBab'); toast('Bab ' + curBab + ' tersimpan.'); loadPep(curPid, DATA.doc.rev); })
+    .catch(function(e){ toast(e.message); });
+}
+
+function openKontrakModal(){
+  const k = DATA.kontrak || {};
+  $('kUm').value = k.um_pct ?? ''; $('kPph').value = k.pph_pct ?? '';
+  $('kJpel').value = k.jaminan_pelaksanaan_pct ?? ''; $('kJtkdn').value = k.jaminan_tkdn_pct ?? '';
+  $('kRevD').value = k.review_days ?? ''; $('kRevN').value = k.review_notif_days ?? '';
+  $('kCoOwn').value = k.co_owner_days ?? ''; $('kCoEv').value = k.co_eval_days ?? '';
+  $('kLapTgl').value = k.monthly_report_day ?? ''; $('kMomD').value = k.mom_days ?? '';
+  $('kPtTon').value = k.pt_min_ton ?? ''; $('kPtDays').value = k.pt_days ?? '';
+  $('kHseTitle').value = k.hse_plan_title || ''; $('kHseUrl').value = k.hse_plan_url || '';
+  $('kUsulNote').hidden = true;
+  $('mKontrak').hidden = false;
+}
+function usulKontrakOcr(){
+  const btn = $('btnUsulOcr'); btn.disabled = true; btn.textContent = 'Memindai doc_text…';
+  api('/api/pep/kontrak/usul', { method: 'POST', body: JSON.stringify({ projectId: curPid }) }).then(function(r){
+    btn.disabled = false; btn.textContent = 'Usulkan dari Lampiran OCR (Gratis)';
+    const s = r.suggestions || {};
+    if (s.um_pct != null) $('kUm').value = s.um_pct;
+    if (s.pph_pct != null) $('kPph').value = s.pph_pct;
+    if (s.jaminan_pelaksanaan_pct != null) $('kJpel').value = s.jaminan_pelaksanaan_pct;
+    if (s.jaminan_tkdn_pct != null) $('kJtkdn').value = s.jaminan_tkdn_pct;
+    if (s.review_days != null) $('kRevD').value = s.review_days;
+    if (s.review_notif_days != null) $('kRevN').value = s.review_notif_days;
+    if (s.co_owner_days != null) $('kCoOwn').value = s.co_owner_days;
+    if (s.co_eval_days != null) $('kCoEv').value = s.co_eval_days;
+    if (s.monthly_report_day != null) $('kLapTgl').value = s.monthly_report_day;
+    if (s.mom_days != null) $('kMomD').value = s.mom_days;
+    if (s.pt_min_ton != null) $('kPtTon').value = s.pt_min_ton;
+    if (s.pt_days != null) $('kPtDays').value = s.pt_days;
+    $('kUsulNote').hidden = false;
+    $('kUsulNote').className = 'pep-al ' + (r.found ? 'ok' : 'warn');
+    $('kUsulNote').textContent = r.note;
+  }).catch(function(e){ btn.disabled = false; btn.textContent = 'Usulkan dari Lampiran OCR (Gratis)'; toast(e.message); });
+}
+function submitKontrak(){
+  const n = (id) => $(id).value === '' ? null : Number($(id).value);
+  const data = Object.assign({}, DATA.kontrak || {}, {
+    um_pct: n('kUm'), pph_pct: n('kPph'), jaminan_pelaksanaan_pct: n('kJpel'), jaminan_tkdn_pct: n('kJtkdn'),
+    review_days: n('kRevD'), review_notif_days: n('kRevN'), co_owner_days: n('kCoOwn'), co_eval_days: n('kCoEv'),
+    monthly_report_day: n('kLapTgl'), mom_days: n('kMomD'), pt_min_ton: n('kPtTon'), pt_days: n('kPtDays'),
+    hse_plan_title: $('kHseTitle').value.trim(), hse_plan_url: $('kHseUrl').value.trim()
+  });
+  api('/api/pep/kontrak', { method: 'PUT', body: JSON.stringify({ projectId: curPid, data: data }) })
+    .then(function(){ closeM('mKontrak'); toast('Data Kontrak tersimpan.'); loadPep(curPid, DATA.doc.rev); })
+    .catch(function(e){ toast(e.message); });
+}
+
+function openImporModal(){ setImpKind('termin'); $('impText').value = ''; $('impFile').value = ''; $('mImpor').hidden = false; }
+function setImpKind(k){
+  impKind = k;
+  $('impTabK').classList.toggle('on', k === 'termin');
+  $('impTabQ').classList.toggle('on', k === 'bobot');
+  $('impHint').textContent = k === 'termin'
+    ? 'Header yang dikenali: no, bulan, pct_cum, pct, nilai, um_potong, pph, bersih, milestone, catatan'
+    : 'Header yang dikenali: bidang (E/P/C/COM), disiplin, tahap, bobot, sumber';
+}
+function submitImpor(){
+  const f = $('impFile').files && $('impFile').files[0];
+  const ep = impKind === 'termin' ? '/api/pep/termin/impor' : '/api/pep/bobot/impor';
+  const send = function(payload){
+    api(ep, { method: 'POST', body: JSON.stringify(payload) })
+      .then(function(r){ closeM('mImpor'); toast('Berhasil mengimpor ' + r.count + ' baris.'); loadPep(curPid, DATA.doc.rev); })
+      .catch(function(e){ toast(e.message); });
+  };
+  if (f) {
+    const rd = new FileReader();
+    rd.onload = function(){ send({ projectId: curPid, xlsxBase64: String(rd.result || '') }); };
+    rd.readAsDataURL(f);
+  } else {
+    send({ projectId: curPid, text: $('impText').value });
+  }
+}
+
+function openRegModal(jenis, id){
+  regJenis = jenis; regEditId = id || 0;
+  $('mRegTitle').textContent = 'Tambah Item ' + jenis;
+  $('rNo').value = ''; $('rJudul').value = ''; $('rPic').value = ''; $('rDue').value = ''; $('rNote').value = '';
+  $('rWrapL').hidden = jenis !== 'RISIKO'; $('rWrapI').hidden = jenis !== 'RISIKO';
+  $('mReg').hidden = false;
+}
+function submitReg(){
+  const data = { note: $('rNote').value.trim() };
+  if (regJenis === 'RISIKO') { data.likelihood = Number($('rLike').value) || 3; data.impact = Number($('rImp').value) || 3; }
+  api('/api/pep/register', {
+    method: 'POST',
+    body: JSON.stringify({ id: regEditId || undefined, projectId: curPid, jenis: regJenis, no: $('rNo').value.trim(), judul: $('rJudul').value.trim(), status: $('rStatus').value, pic: $('rPic').value.trim(), due: $('rDue').value, data: data })
+  }).then(function(){ closeM('mReg'); toast('Item ' + regJenis + ' tersimpan.'); loadPep(curPid, DATA.doc.rev); })
+    .catch(function(e){ toast(e.message); });
+}
+function delReg(id){
+  if (!confirm('Hapus item register ini?')) return;
+  api('/api/pep/register/' + id + '/delete', { method: 'POST', body: JSON.stringify({ projectId: curPid }) })
+    .then(function(){ toast('Item dihapus.'); loadPep(curPid, DATA.doc.rev); })
+    .catch(function(e){ toast(e.message); });
+}
+
+function doAjukan(){
+  if (!confirm('Ajukan PEP Rev ' + DATA.doc.rev + ' untuk pengesahan Admin?')) return;
+  api('/api/pep/ajukan', { method: 'POST', body: JSON.stringify({ projectId: curPid, rev: DATA.doc.rev }) })
+    .then(function(){ toast('PEP diajukan.'); loadPep(curPid, DATA.doc.rev); }).catch(function(e){ toast(e.message); });
+}
+function doSahkan(){
+  if (!confirm('Sahkan PEP Rev ' + DATA.doc.rev + '? Data rencana akan dibekukan sebagai snapshot.')) return;
+  api('/api/pep/sahkan', { method: 'POST', body: JSON.stringify({ projectId: curPid, rev: DATA.doc.rev }) })
+    .then(function(){ toast('PEP Rev ' + DATA.doc.rev + ' DISAHKAN.'); loadPep(curPid, DATA.doc.rev); }).catch(function(e){ toast(e.message); });
+}
+function doRevisi(){
+  const alasan = prompt('Alasan revisi baru (mis. Change Order / Addendum / Rebaseline):', 'Change Order');
+  if (alasan === null) return;
+  api('/api/pep/revisi', { method: 'POST', body: JSON.stringify({ projectId: curPid, alasan: alasan }) })
+    .then(function(r){ toast('Draf Rev ' + r.rev + ' dibuat.'); loadPep(curPid, r.rev); }).catch(function(e){ toast(e.message); });
+}
+
+function printPep(){
+  if (!DATA || DATA.lockedDraft) return;
+  $('pepPrintAll').innerHTML = DATA.babs.map(function(b){
+    return '<div class="pep-pbab"><h3 style="margin:0 0 6px">Bab ' + b.no + ' — ' + esc(b.title) + '</h3>' +
+      '<p style="margin:0 0 8px;white-space:pre-line;font-size:12.5px">' + esc(b.ketentuan) + '</p>' +
+      renderRencanaHtml(b.no) + '</div>';
+  }).join('');
+  window.print();
+}
+
+$('pepProjSel').addEventListener('change', function(e){ loadPep(e.target.value, ''); });
+$('pepRevSel').addEventListener('change', function(e){ loadPep(curPid, e.target.value); });
+window.pmoPep = { reload: function(){ if (curPid) loadPep(curPid, curRev); } };
+init();
+</script>
+<script>window.pmoAiPage='pep';</script>
+<?!= include('AccountMenu') ?>
+<?!= include('AiWidget') ?>
+</body>
+</html>

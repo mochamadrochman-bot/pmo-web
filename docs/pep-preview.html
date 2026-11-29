@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="id" data-accent="blue" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview Konsep — Menu Project Execution Plan (PEP) · PMO Dashboard</title>
+<style>
+  /* ===== Token Warna 4 Tema (Selaras nav-theme.js pmo-web) ===== */
+  :root {
+    --pep-bg: #f1f5f9;
+    --pep-card: #ffffff;
+    --pep-tint: #f8fafc;
+    --pep-soft: #e6f0fa;
+    --pep-ink: #0f253a;
+    --pep-muted: #52677c;
+    --pep-line: #dce5ef;
+    --pep-pri: #1e6fc0;
+    --pep-pri-dark: #0b3a66;
+    --pep-side: #0b3a66;
+    --pep-side-act: #1e6fc0;
+    --pep-side-ink: #e6f0fa;
+    --pep-side-mut: #9db9d6;
+    --pep-hero-a: rgba(8, 30, 51, 0.96);
+    --pep-hero-b: rgba(11, 58, 102, 0.84);
+    --pep-hero-c: rgba(30, 111, 192, 0.72);
+    --pep-ok: #0e7a56;
+    --pep-ok-bg: #dcf5ec;
+    --pep-warn: #9a5b00;
+    --pep-warn-bg: #fef3c7;
+    --pep-bad: #b42318;
+    --pep-bad-bg: #fee4e2;
+    --pep-shadow: 0 1px 2px rgba(15, 37, 58, 0.05), 0 8px 22px rgba(15, 37, 58, 0.06);
+  }
+  html[data-accent="sage"]:not([data-theme="dark"]) {
+    --pep-bg: #f3f7ec;
+    --pep-tint: #f7faf2;
+    --pep-soft: #e3eed4;
+    --pep-ink: #0f2a1d;
+    --pep-muted: #4f6b52;
+    --pep-line: #d3dfcc;
+    --pep-pri: #375534;
+    --pep-pri-dark: #0f2a1d;
+    --pep-side: #0f2a1d;
+    --pep-side-act: #375534;
+    --pep-side-ink: #e3eed4;
+    --pep-side-mut: #aec3b0;
+    --pep-hero-a: rgba(15, 42, 29, 0.96);
+    --pep-hero-b: rgba(31, 58, 38, 0.86);
+    --pep-hero-c: rgba(55, 85, 52, 0.74);
+  }
+  html[data-accent="mocha"]:not([data-theme="dark"]) {
+    --pep-bg: #fff9f0;
+    --pep-tint: #fffcf7;
+    --pep-soft: #ede3d4;
+    --pep-ink: #3b2a1f;
+    --pep-muted: #7a5c46;
+    --pep-line: #e5d8c5;
+    --pep-pri: #6f4e37;
+    --pep-pri-dark: #3b2a1f;
+    --pep-side: #3b2a1f;
+    --pep-side-act: #6f4e37;
+    --pep-side-ink: #ede3d4;
+    --pep-side-mut: #d4b996;
+    --pep-hero-a: rgba(59, 42, 31, 0.96);
+    --pep-hero-b: rgba(84, 60, 43, 0.86);
+    --pep-hero-c: rgba(111, 78, 55, 0.76);
+  }
+  html[data-theme="dark"] {
+    --pep-bg: #0b1220;
+    --pep-card: #111b2e;
+    --pep-tint: #162238;
+    --pep-soft: #1b2d4a;
+    --pep-ink: #e6eef8;
+    --pep-muted: #93a7be;
+    --pep-line: #23334d;
+    --pep-pri: #3b82f6;
+    --pep-pri-dark: #1d4ed8;
+    --pep-side: #080e1a;
+    --pep-side-act: #2563eb;
+    --pep-side-ink: #e2eaf5;
+    --pep-side-mut: #7f95b0;
+    --pep-hero-a: rgba(9, 14, 24, 0.98);
+    --pep-hero-b: rgba(15, 23, 42, 0.90);
+    --pep-hero-c: rgba(30, 58, 138, 0.65);
+    --pep-ok: #34d399;
+    --pep-ok-bg: rgba(16, 185, 129, 0.16);
+    --pep-warn: #fbbf24;
+    --pep-warn-bg: rgba(245, 158, 11, 0.16);
+    --pep-bad: #f87171;
+    --pep-bad-bg: rgba(239, 68, 68, 0.16);
+    --pep-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--pep-bg); color: var(--pep-ink);
+    font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input { font-family: inherit; }
+  button { cursor: pointer; }
+
+  /* ===== Layout Shell (Sidebar M1 + Main) ===== */
+  .pep-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+  .pep-side {
+    background: var(--pep-side); color: var(--pep-side-ink);
+    padding: 16px 12px; display: flex; flex-direction: column; gap: 14px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .pep-brand {
+    background: #fff; color: #0b3a66; border-radius: 10px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .pep-brand-mark {
+    width: 34px; height: 34px; border-radius: 8px; background: #0b3a66; color: #fff;
+    display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: 0.02em; flex: none;
+  }
+  .pep-brand b { display: block; font-size: 12.5px; line-height: 1.2; }
+  .pep-brand small { display: block; font-size: 10.5px; color: #52677c; }
+  .pep-nav-grp { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
+  .pep-nav-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; color: var(--pep-side-mut);
+    padding: 4px 8px 6px; letter-spacing: 0.03em;
+  }
+  .pep-tag {
+    font-size: 10px; padding: 1px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.1); color: #7dd3fc; font-weight: 700;
+  }
+  .pep-nav-item {
+    width: 100%; text-align: left; border: 0; background: transparent;
+    color: var(--pep-side-ink); padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px;
+    margin-bottom: 2px; transition: background 0.15s;
+  }
+  .pep-nav-item:hover { background: rgba(255,255,255,0.09); }
+  .pep-nav-item.active {
+    background: var(--pep-side-act); color: #fff; font-weight: 700;
+    box-shadow: inset 3px 0 0 rgba(255,255,255,0.85);
+  }
+  .pep-nav-pill {
+    margin-left: auto; font-size: 10px; font-weight: 700; padding: 1px 6px;
+    border-radius: 99px; background: rgba(255,255,255,0.22); color: #fff;
+  }
+  .pep-side-note {
+    margin-top: auto; padding: 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.07); font-size: 11.5px; color: var(--pep-side-mut); line-height: 1.45;
+  }
+  .pep-side-note b { color: #fff; display: block; margin-bottom: 3px; }
+
+  /* ===== Main Workspace ===== */
+  .pep-main { padding: 16px 22px 48px; min-width: 0; max-width: 1420px; width: 100%; margin: 0 auto; }
+
+  /* Preview Banner Strip (untuk demo role & tema) */
+  .pep-demo-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; margin-bottom: 12px; border-radius: 10px;
+    background: var(--pep-card); border: 1px solid var(--pep-line); font-size: 12px;
+  }
+  .pep-demo-bar .pep-demo-lbl { display: flex; align-items: center; gap: 8px; color: var(--pep-muted); }
+  .pep-demo-badge {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+    background: var(--pep-soft); color: var(--pep-pri); letter-spacing: 0.03em;
+  }
+  .pep-demo-ctrls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pep-seg {
+    display: inline-flex; background: var(--pep-bg); border: 1px solid var(--pep-line);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .pep-seg button {
+    border: 0; background: transparent; color: var(--pep-muted);
+    font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 6px;
+  }
+  .pep-seg button.on { background: var(--pep-card); color: var(--pep-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+  /* ===== Unified Hero Banner (Selaras ex-hero-hdr) ===== */
+  .pep-hero {
+    position: relative; border-radius: 16px; padding: 16px 22px 20px; color: #fff;
+    background: linear-gradient(100deg, var(--pep-hero-a) 0%, var(--pep-hero-b) 56%, var(--pep-hero-c) 100%);
+    box-shadow: 0 12px 28px rgba(8, 24, 42, 0.16);
+    margin-bottom: 16px;
+  }
+  .pep-hero-top {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.16);
+  }
+  .pep-proj-sel {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+    color: #fff; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+  }
+  .pep-proj-sel option { color: #0f253a; background: #fff; }
+  .pep-rev-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 99px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24);
+  }
+  .pep-rev-chip.approved { background: rgba(16, 185, 129, 0.28); border-color: rgba(110, 231, 183, 0.55); }
+  .pep-hero-sp { flex: 1; }
+  .pep-hbtn {
+    height: 36px; padding: 0 13px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.13); color: #fff;
+    display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s;
+  }
+  .pep-hbtn:hover { background: rgba(255,255,255,0.22); }
+  .pep-hbtn.pri { background: #fff; color: #0b3a66; border-color: #fff; font-weight: 700; }
+  .pep-hbtn.pri:hover { background: #f1f5f9; }
+  .pep-hbtn.ok { background: #10b981; border-color: #10b981; color: #fff; }
+  .pep-hbtn.ok:hover { background: #059669; }
+  .pep-hero-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  .pep-hero-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; font-weight: 700; margin-bottom: 4px; }
+  .pep-hero h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .pep-hero-sub { font-size: 12.5px; opacity: 0.88; margin: 0; }
+  .pep-hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pep-hstat {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px; padding: 8px 14px; min-width: 128px;
+  }
+  .pep-hstat small { display: block; font-size: 10.5px; opacity: 0.82; text-transform: uppercase; letter-spacing: 0.04em; }
+  .pep-hstat b { display: block; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+  /* ===== View Switcher Tabs ===== */
+  .pep-tabs {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .pep-tab-list {
+    display: inline-flex; background: var(--pep-card); border: 1px solid var(--pep-line);
+    border-radius: 10px; padding: 3px; gap: 3px;
+  }
+  .pep-tab-btn {
+    border: 0; background: transparent; color: var(--pep-muted);
+    padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+  }
+  .pep-tab-btn.active { background: var(--pep-pri); color: #fff; }
+  .pep-cluster-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pep-chip {
+    border: 1px solid var(--pep-line); background: var(--pep-card); color: var(--pep-muted);
+    padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  }
+  .pep-chip.active { background: var(--pep-soft); border-color: var(--pep-pri); color: var(--pep-pri); }
+
+  /* ===== Control Tower 15 Kartu ===== */
+  .pep-grid15 {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px;
+  }
+  .pep-card15 {
+    background: var(--pep-card); border: 1px solid var(--pep-line); border-radius: 12px;
+    padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 8px;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .pep-card15:hover { border-color: var(--pep-pri); transform: translateY(-1px); }
+  .pep-card15-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pep-no {
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+    background: var(--pep-soft); color: var(--pep-pri); font-variant-numeric: tabular-nums;
+  }
+  .pep-st {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pep-ok { background: var(--pep-ok-bg); color: var(--pep-ok); }
+  .pep-warn { background: var(--pep-warn-bg); color: var(--pep-warn); }
+  .pep-bad { background: var(--pep-bad-bg); color: var(--pep-bad); }
+  .pep-card15 h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--pep-ink); line-height: 1.3; }
+  .pep-card15 p { margin: 0; font-size: 12px; color: var(--pep-muted); line-height: 1.45; flex: 1; }
+  .pep-card15-ft {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding-top: 8px; border-top: 1px dashed var(--pep-line); font-size: 11px; color: var(--pep-muted);
+  }
+  .pep-src-tag { font-weight: 600; color: var(--pep-ink); }
+
+  /* ===== Workspace 15 Bab (Kiri TOC 5 Klaster + Kanan 3 Lapis) ===== */
+  .pep-ws { display: grid; grid-template-columns: 295px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pep-toc {
+    background: var(--pep-card); border: 1px solid var(--pep-line); border-radius: 12px;
+    padding: 10px; position: sticky; top: 14px; max-height: calc(100vh - 30px); overflow-y: auto;
+  }
+  .pep-toc-grp { margin-bottom: 10px; }
+  .pep-toc-grp:last-child { margin-bottom: 0; }
+  .pep-toc-ghd {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--pep-muted); padding: 4px 8px;
+  }
+  .pep-toc-btn {
+    width: 100%; border: 0; background: transparent; color: var(--pep-ink);
+    text-align: left; padding: 7px 8px; border-radius: 8px; font-size: 12.5px;
+    display: flex; align-items: center; gap: 8px; margin-bottom: 2px;
+  }
+  .pep-toc-btn:hover { background: var(--pep-tint); }
+  .pep-toc-btn.active { background: var(--pep-soft); color: var(--pep-pri); font-weight: 700; }
+  .pep-toc-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; margin-left: auto; }
+  .pep-toc-dot.ok { background: var(--pep-ok); }
+  .pep-toc-dot.warn { background: var(--pep-warn); }
+  .pep-toc-dot.bad { background: var(--pep-bad); }
+
+  .pep-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .pep-detail-hd {
+    background: var(--pep-card); border: 1px solid var(--pep-line); border-radius: 12px;
+    padding: 16px 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .pep-detail-hd h2 { margin: 2px 0 4px; font-size: 18px; font-weight: 800; }
+  .pep-detail-hd small { color: var(--pep-muted); font-size: 12.5px; }
+  .pep-btn {
+    height: 34px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--pep-line); background: var(--pep-card); color: var(--pep-ink);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pep-btn:hover { border-color: var(--pep-pri); color: var(--pep-pri); }
+  .pep-btn.pri { background: var(--pep-pri); border-color: var(--pep-pri); color: #fff; }
+
+  /* 3 Lapis Box */
+  .pep-layer {
+    background: var(--pep-card); border: 1px solid var(--pep-line); border-radius: 12px; padding: 16px 18px;
+  }
+  .pep-layer-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--pep-line);
+  }
+  .pep-layer-tag {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--pep-pri);
+  }
+  .pep-layer-sub { font-size: 11.5px; color: var(--pep-muted); }
+
+  /* Tables & Visuals inside Detail */
+  .pep-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .pep-tbl th {
+    text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--pep-muted); background: var(--pep-tint);
+    border-bottom: 1px solid var(--pep-line);
+  }
+  .pep-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--pep-line); vertical-align: top; }
+  .pep-tbl td.n, .pep-tbl th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .pep-tbl tr:last-child td { border-bottom: 0; }
+  .pep-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .pep-kpi {
+    background: var(--pep-tint); border: 1px solid var(--pep-line); border-radius: 10px; padding: 10px 12px;
+  }
+  .pep-kpi small { display: block; font-size: 11px; color: var(--pep-muted); }
+  .pep-kpi b { display: block; font-size: 17px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .pep-alert {
+    padding: 10px 12px; border-radius: 9px; font-size: 12.5px; display: flex; gap: 10px; align-items: flex-start;
+    margin-top: 8px;
+  }
+  .pep-alert.warn { background: var(--pep-warn-bg); color: var(--pep-warn); }
+  .pep-alert.ok { background: var(--pep-ok-bg); color: var(--pep-ok); }
+  .pep-alert.bad { background: var(--pep-bad-bg); color: var(--pep-bad); }
+
+  /* Risk Matrix 5x5 */
+  .pep-rmat { display: grid; grid-template-columns: 28px repeat(5, 1fr); gap: 4px; max-width: 360px; font-size: 11px; font-weight: 700; }
+  .pep-rmat-cell {
+    height: 36px; border-radius: 6px; display: grid; place-items: center; position: relative;
+  }
+  .pep-r-low { background: #dcfce7; color: #166534; }
+  .pep-r-med { background: #fef9c3; color: #854d0e; }
+  .pep-r-hi  { background: #fed7aa; color: #9a3412; }
+  .pep-r-ext { background: #fecaca; color: #991b1b; }
+  .pep-rmat-pin {
+    background: #0f253a; color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 99px;
+  }
+
+  /* Flow Diagram (SLA Review & Change Order) */
+  .pep-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .pep-fbox {
+    background: var(--pep-tint); border: 1px solid var(--pep-line); border-radius: 9px;
+    padding: 8px 12px; font-size: 12px;
+  }
+  .pep-fbox b { display: block; font-size: 12.5px; color: var(--pep-ink); }
+  .pep-fbox small { color: var(--pep-muted); }
+  .pep-farr { font-weight: 800; color: var(--pep-pri); }
+
+  /* ===== Modal Siapkan Presentasi (Selaras pres-prep.js) ===== */
+  .pep-modal-bg {
+    position: fixed; inset: 0; z-index: 200; background: rgba(7, 16, 30, 0.72);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .pep-modal-bg.open { display: flex; }
+  .pep-prep {
+    width: min(1140px, 100%); height: min(760px, 92vh); background: var(--pep-card);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.45);
+  }
+  .pep-prep-hd {
+    background: var(--pep-side); color: #fff; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .pep-prep-hd b { font-size: 15.5px; display: block; }
+  .pep-prep-hd small { color: var(--pep-side-mut); font-size: 12px; }
+  .pep-prep-body { flex: 1; display: grid; grid-template-columns: 1fr 1.15fr; min-height: 0; }
+  .pep-prep-l { border-right: 1px solid var(--pep-line); display: flex; flex-direction: column; min-height: 0; }
+  .pep-preset-bar { padding: 10px 14px; border-bottom: 1px solid var(--pep-line); display: flex; gap: 6px; flex-wrap: wrap; background: var(--pep-tint); }
+  .pep-slide-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .pep-srow {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border: 1px solid var(--pep-line); border-radius: 9px; background: var(--pep-card);
+    font-size: 12.5px; cursor: pointer;
+  }
+  .pep-srow.sel { border-color: var(--pep-pri); background: var(--pep-soft); }
+  .pep-srow.off { opacity: 0.48; text-decoration: line-through; }
+  .pep-prep-r { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .pep-prev-stage {
+    width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(125deg, #0b3a66 0%, #102a46 100%); color: #fff;
+    padding: 20px 24px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .pep-prep-ft {
+    padding: 12px 20px; border-top: 1px solid var(--pep-line); display: flex;
+    align-items: center; justify-content: space-between; gap: 10px; background: var(--pep-card);
+  }
+
+  /* ===== Fullscreen Presentation Mode ===== */
+  .pep-fs {
+    position: fixed; inset: 0; z-index: 300; background: #071321; color: #fff;
+    display: none; flex-direction: column;
+  }
+  .pep-fs.open { display: flex; }
+  .pep-fs-top {
+    padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12.5px;
+  }
+  .pep-fs-stage {
+    flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 32px; min-height: 0;
+  }
+  .pep-fs-card {
+    width: min(1160px, 100%); height: min(650px, 100%); background: #ffffff; color: #0f253a;
+    border-radius: 16px; padding: 28px 34px; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 28px 80px rgba(0,0,0,0.55);
+  }
+  .pep-fs-card.cover {
+    background: linear-gradient(115deg, #0b3a66 0%, #164e85 55%, #0a2542 100%); color: #fff;
+    justify-content: center;
+  }
+  .pep-fs-bot {
+    padding: 10px 20px; background: rgba(255,255,255,0.05); border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .pep-jump-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pep-jbtn {
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.07); color: #dbeafe;
+    font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; font-variant-numeric: tabular-nums;
+  }
+  .pep-jbtn.on { background: #1e6fc0; border-color: #60a5fa; color: #fff; }
+
+  /* Toast */
+  .pep-toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 400;
+    background: #0f253a; color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 12px 28px rgba(0,0,0,0.25);
+    display: none;
+  }
+  .pep-toast.show { display: block; }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .pep-shell { grid-template-columns: 1fr; }
+    .pep-side { display: none; }
+    .pep-ws { grid-template-columns: 1fr; }
+    .pep-toc { position: static; max-height: none; }
+    .pep-prep-body { grid-template-columns: 1fr; }
+    .pep-prep-l { border-right: 0; border-bottom: 1px solid var(--pep-line); max-height: 40vh; }
+  }
+  @media print {
+    .pep-side, .pep-demo-bar, .pep-tabs, .pep-toc, .pep-hbtn, .pep-modal-bg, .pep-fs { display: none !important; }
+    .pep-shell, .pep-ws { display: block !important; }
+    .pep-main { padding: 0 !important; }
+    .pep-hero { color: #000 !important; background: #fff !important; border: 1px solid #ccc; box-shadow: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="pep-shell">
+  <!-- Sidebar M1 (Menunjukkan posisi menu PEP di bawah Master Schedule) -->
+  <aside class="pep-side">
+    <div class="pep-brand">
+      <div class="pep-brand-mark">PMO</div>
+      <div>
+        <b>PMO Infrastruktur</b>
+        <small>PT Petrokimia Gresik</small>
+      </div>
+    </div>
+
+    <div class="pep-nav-grp">
+      <div class="pep-nav-hd"><span>Dashboard Proyek</span><span class="pep-tag">M1</span></div>
+      <button class="pep-nav-item" type="button" onclick="toast('Buka Portal Proyek')">Portal</button>
+      <button class="pep-nav-item" type="button" onclick="toast('Buka Monthly Executive Review')">Monthly Executive Review</button>
+      <button class="pep-nav-item" type="button" onclick="toast('Buka Master Schedule')">Master Schedule</button>
+      <button class="pep-nav-item active" type="button">
+        Project Execution Plan
+        <span class="pep-nav-pill">R8</span>
+      </button>
+      <button class="pep-nav-item" type="button" onclick="toast('Buka Weekly Progress')">Weekly Progress</button>
+    </div>
+
+    <div class="pep-nav-grp">
+      <div class="pep-nav-hd"><span>EPCC Control</span><span class="pep-tag">M3</span></div>
+      <button class="pep-nav-item" type="button" onclick="toast('Terhubung ke Bab 1, 4, 6 PEP')">Engineering</button>
+      <button class="pep-nav-item" type="button" onclick="toast('Terhubung ke Bab 4, 8 PEP')">Procurement</button>
+      <button class="pep-nav-item" type="button" onclick="toast('Terhubung ke Bab 2, 4 PEP')">Construction</button>
+      <button class="pep-nav-item" type="button" onclick="toast('Terhubung ke Bab 9, 15 PEP')">Commissioning</button>
+    </div>
+
+    <div class="pep-nav-grp">
+      <div class="pep-nav-hd"><span>Dokumen &amp; Lapangan</span><span class="pep-tag">M2</span></div>
+      <button class="pep-nav-item" type="button" onclick="toast('Sumber Lampiran Kontrak B–Q + OCR doc_text')">Document Control</button>
+      <button class="pep-nav-item" type="button" onclick="toast('Pedoman & SOP Perusahaan')">Library &amp; Knowledge</button>
+    </div>
+
+    <div class="pep-side-note">
+      <b>Posisi Menu (Keputusan §10.1)</b>
+      Ditempatkan di grup M1 agar Direksi/Viewer tetap bisa membaca PEP (Viewer tidak punya akses M3).
+    </div>
+  </aside>
+
+  <!-- Konten Utama -->
+  <main class="pep-main">
+    <!-- Bar Simulasi Preview (Tema & Role) -->
+    <div class="pep-demo-bar">
+      <div class="pep-demo-lbl">
+        <span class="pep-demo-badge">PREVIEW KONSEP FINAL R8</span>
+        <span>Data sampel nyata: <b>Proyek Pupuk Fosfat</b> (Kontrak 23/10/2026 · Lampiran B–Q)</span>
+      </div>
+      <div class="pep-demo-ctrls">
+        <span style="color:var(--pep-muted);font-weight:600">Role:</span>
+        <div class="pep-seg" id="roleSeg">
+          <button type="button" class="on" data-role="admin">Admin</button>
+          <button type="button" data-role="pic">PIC</button>
+          <button type="button" data-role="viewer">Viewer</button>
+          <button type="button" data-role="kontraktor">Kontraktor</button>
+        </div>
+        <span style="color:var(--pep-muted);font-weight:600">Tema:</span>
+        <div class="pep-seg" id="themeSeg">
+          <button type="button" class="on" data-t="blue">Biru</button>
+          <button type="button" data-t="sage">Sage</button>
+          <button type="button" data-t="mocha">Mocha</button>
+          <button type="button" data-t="dark">Gelap</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unified Hero Banner -->
+    <section class="pep-hero">
+      <div class="pep-hero-top">
+        <select class="pep-proj-sel" id="projSel" aria-label="Pilih Proyek">
+          <option value="fosfat">Proyek Pupuk Fosfat (Job 109-Non RKAP-2025)</option>
+          <option value="soda">Proyek Pabrik Soda Ash (Contoh Proyek Lain)</option>
+        </select>
+        <span class="pep-rev-chip" id="revChip">Rev 0 · DRAF</span>
+        <div class="pep-hero-sp"></div>
+        <button type="button" class="pep-hbtn" id="btnPrint" onclick="window.print()">Cetak PDF (15 Bab)</button>
+        <button type="button" class="pep-hbtn" id="btnAjukan" onclick="ajukanPep()">Ajukan</button>
+        <button type="button" class="pep-hbtn ok" id="btnSahkan" onclick="sahkanPep()">Sahkan Rev 0</button>
+        <button type="button" class="pep-hbtn pri" onclick="openPrep()">▶ Presentasi PEP</button>
+      </div>
+      <div class="pep-hero-body">
+        <div>
+          <div class="pep-hero-kicker">Project Execution Plan · 15 Komponen Wajib</div>
+          <h1 id="heroTitle">Proyek Pembangunan Pabrik Pupuk Fosfat</h1>
+          <p class="pep-hero-sub" id="heroSub">PT Petrokimia Gresik × PT Nindya Karya · Kontrak Rp 161,6 M · Periode Nov 2026 – Okt 2028 (24 Bulan)</p>
+        </div>
+        <div class="pep-hero-stats">
+          <div class="pep-hstat">
+            <small>Kelengkapan</small>
+            <b>13 / 15 Bab</b>
+          </div>
+          <div class="pep-hstat">
+            <small>Peringatan Aktif</small>
+            <b style="color:#fde68a">4 Poin</b>
+          </div>
+          <div class="pep-hstat">
+            <small>Sumber OCR</small>
+            <b>12 Lampiran</b>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Utama + Filter Klaster -->
+    <div class="pep-tabs">
+      <div class="pep-tab-list" role="tablist">
+        <button type="button" class="pep-tab-btn active" id="tabOverview" onclick="switchView('overview')">Ringkasan &amp; Kesiapan (15 Bab)</button>
+        <button type="button" class="pep-tab-btn" id="tabWorkspace" onclick="switchView('workspace')">Detail 15 Bab (3 Lapis)</button>
+      </div>
+      <div class="pep-cluster-bar" id="clusterBar">
+        <button type="button" class="pep-chip active" data-cl="ALL">Semua (15)</button>
+        <button type="button" class="pep-chip" data-cl="C1">Baseline (1–4)</button>
+        <button type="button" class="pep-chip" data-cl="C2">Organisasi &amp; Dok (5–6, 13)</button>
+        <button type="button" class="pep-chip" data-cl="C3">Risiko, Vendor, Mutu, K3 (7–10)</button>
+        <button type="button" class="pep-chip" data-cl="C4">Interface &amp; Lapor (11–12)</button>
+        <button type="button" class="pep-chip" data-cl="C5">Change &amp; Close-Out (14–15)</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: CONTROL TOWER 15 KARTU -->
+    <section id="viewOverview">
+      <div class="pep-grid15" id="grid15"></div>
+    </section>
+
+    <!-- VIEW 2: WORKSPACE 15 BAB (3 LAPIS) -->
+    <section id="viewWorkspace" style="display:none">
+      <div class="pep-ws">
+        <nav class="pep-toc" id="tocNav" aria-label="Daftar Isi 15 Bab PEP"></nav>
+        <div class="pep-detail" id="babDetail"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL: SIAPKAN PRESENTASI PEP (Selaras pres-prep.js) -->
+<div class="pep-modal-bg" id="prepModal" role="dialog" aria-modal="true" aria-label="Siapkan Presentasi PEP">
+  <div class="pep-prep">
+    <div class="pep-prep-hd">
+      <div>
+        <b>Siapkan Presentasi PEP — Proyek Pupuk Fosfat</b>
+        <small>Susunan disimpan di <code>pres_sets</code> (key: <code>pep:PUPUK_FOSFAT</code>) · Mendukung sisip PDF Lampiran &amp; animasi</small>
+      </div>
+      <button type="button" class="pep-hbtn" onclick="closePrep()">Tutup ×</button>
+    </div>
+    <div class="pep-prep-body">
+      <div class="pep-prep-l">
+        <div class="pep-preset-bar">
+          <button type="button" class="pep-chip active" data-preset="kickoff" onclick="applyPreset('kickoff', this)">Kick-Off (12 Slide)</button>
+          <button type="button" class="pep-chip" data-preset="exec" onclick="applyPreset('exec', this)">Executive Summary (7 Slide)</button>
+          <button type="button" class="pep-chip" data-preset="full" onclick="applyPreset('full', this)">Full 15 Bab (15 Slide)</button>
+        </div>
+        <div class="pep-slide-list" id="prepList"></div>
+      </div>
+      <div class="pep-prep-r">
+        <div style="font-size:12px;color:var(--pep-muted)">Pratinjau Slide Terpilih (16:9)</div>
+        <div class="pep-prev-stage" id="prepPreview"></div>
+        <div style="font-size:12px;color:var(--pep-muted);line-height:1.5">
+          <b>Info Integrasi:</b> Halaman scan Lampiran Kontrak (misal Bagan Organisasi Lampiran C atau Jadwal Pembayaran Lampiran K yang bertanda tangan) dapat disisipkan lewat <b>Pustaka PDF</b> seperti di Presentasi Executive/Weekly.
+        </div>
+      </div>
+    </div>
+    <div class="pep-prep-ft">
+      <span style="font-size:12.5px;color:var(--pep-muted)" id="prepCount">12 slide aktif</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="pep-btn" onclick="toast('Susunan disimpan ke pres_sets (pep:PUPUK_FOSFAT)')">Simpan Susunan</button>
+        <button type="button" class="pep-btn pri" onclick="startFs()">▶ Mulai Presentasi Fullscreen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN MODE PRESENTASI PEP -->
+<div class="pep-fs" id="fsOverlay">
+  <div class="pep-fs-top">
+    <div><b>MODE PRESENTASI PEP</b> · Proyek Pupuk Fosfat (<span id="fsRevLabel">Rev 0 · DRAF</span>)</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="fsCounter">1 / 12</span>
+      <button type="button" class="pep-hbtn" onclick="prevSlide()">← Sebelumnya</button>
+      <button type="button" class="pep-hbtn" onclick="nextSlide()">Berikutnya →</button>
+      <button type="button" class="pep-hbtn" onclick="closeFs()">Keluar (Esc)</button>
+    </div>
+  </div>
+  <div class="pep-fs-stage">
+    <div class="pep-fs-card" id="fsCard"></div>
+  </div>
+  <div class="pep-fs-bot">
+    <span style="font-size:11.5px;color:#93c5fd">Lompat Cepat Slide / Bab:</span>
+    <div class="pep-jump-bar" id="fsJump"></div>
+  </div>
+</div>
+
+<div class="pep-toast" id="toastEl"></div>
+
+<script>
+const CLUSTERS = {
+  C1: '1. Baseline (Lingkup, Jadwal, Biaya, Progres)',
+  C2: '2. Organisasi & Tata Kelola Dokumen',
+  C3: '3. Risiko, Pengadaan, Mutu & K3L',
+  C4: '4. Interface & Pelaporan',
+  C5: '5. Perubahan & Penutupan Proyek'
+};
+
+const BABS = [
+  {
+    no: 1, cl: 'C1', title: 'Work Breakdown Structure (WBS)', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran Q, J · EPCC',
+    brief: 'Pembagian area 0200 (Raw Material) & 0300 (Granulasi & Bagging), kode item CIV/PIPE/MECH/ELEC/INST.',
+    ketentuan: 'Mengacu Lampiran Q (Prosedur Perhitungan Progress & Penomoran Dokumen G-87-44-0300-90-01): penguraian berjenjang Disiplin → Fasilitas → Kategori → Jenis Pekerjaan. Kode lokasi pabrik ditetapkan: 0200 Unit Raw Material dan 0300 Unit Granulasi & Bagging.',
+    lampiran: 'Lampiran Q (90-01 hal. 4) & Lampiran J',
+    rencanaHtml: `
+      <div class="pep-kpi-row">
+        <div class="pep-kpi"><small>Kode Proyek</small><b>44</b></div>
+        <div class="pep-kpi"><small>Area 0200</small><b>Raw Material</b></div>
+        <div class="pep-kpi"><small>Area 0300</small><b>Granulasi &amp; Bagging</b></div>
+        <div class="pep-kpi"><small>Paket Disiplin</small><b>5 Disiplin</b></div>
+      </div>
+      <table class="pep-tbl">
+        <thead><tr><th>Kode Paket</th><th>Lingkup Pekerjaan</th><th>Sumber</th><th class="n">Item Baseline</th></tr></thead>
+        <tbody>
+          <tr><td><b>CIV-*</b></td><td>Pekerjaan Persiapan, Tanah, Pondasi Borepile, Beton, Baja Struktur</td><td>Lampiran J / CONS</td><td class="n">38 item</td></tr>
+          <tr><td><b>MECH-*</b></td><td>Granulator, Rotary Cooler, Scrubber Tower, Hopper, Conveyor</td><td>Lampiran J / PROC</td><td class="n">24 item</td></tr>
+          <tr><td><b>PIPE-*</b></td><td>Perpipaan Proses HDPE/CS, Fitting, Valve &amp; Insulasi</td><td>Lampiran J / Q</td><td class="n">19 item</td></tr>
+          <tr><td><b>ELEC / INST</b></td><td>Panel Distribusi, Kabel, Sistem Instrumentasi &amp; Kontrol</td><td>Lampiran J / ENG</td><td class="n">16 item</td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Sesuai:</b> Seluruh item baseline EPCC sudah terpetakan ke kode WBS level 1–4. Tidak ada item tanpa kode area.</div>`
+  },
+  {
+    no: 2, cl: 'C1', title: 'Jadwal Proyek (Project Schedule)', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran K, L, M · CPM',
+    brief: '24 bulan (Nov 2026 – Okt 2028), 24 milestone bulanan, prosedur PT diajukan H-6 bulan.',
+    ketentuan: 'Mengacu Lampiran K (hal. 3) memuat 24 milestone bulanan mulai Survey Topografi (Bln 1) hingga Performance Test (Bln 24). Mengacu Lampiran L & M, prosedur uji kinerja diajukan paling lambat 6 bulan sebelum tes dan disetujui 30 hari sebelum pelaksanaan.',
+    lampiran: 'Lampiran K (hal. 3), Lampiran L & M',
+    rencanaHtml: `
+      <svg viewBox="0 0 640 165" style="width:100%;height:auto;background:var(--pep-tint);border:1px solid var(--pep-line);border-radius:10px;margin-bottom:10px">
+        <line x1="45" y1="20" x2="45" y2="135" stroke="#94a3b8" stroke-width="1"/>
+        <line x1="45" y1="135" x2="615" y2="135" stroke="#94a3b8" stroke-width="1"/>
+        <polyline points="45,135 115,127 185,116 255,98 325,75 395,52 465,34 535,24 605,20" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4"/>
+        <polyline points="45,135 115,129 185,118 255,101" fill="none" stroke="#1e6fc0" stroke-width="3"/>
+        <circle cx="255" cy="101" r="4.5" fill="#1e6fc0"/>
+        <text x="52" y="32" font-size="11" fill="#64748b" font-weight="700">--- Kurva Rencana Lampiran K (24 Bln)</text>
+        <text x="270" y="32" font-size="11" fill="#1e6fc0" font-weight="700">── Realisasi Aktual Dashboard</text>
+        <text x="45" y="152" font-size="10" fill="#64748b">Nov 26 (B1)</text>
+        <text x="225" y="152" font-size="10" fill="#64748b">Mei 27 (DED 100%)</text>
+        <text x="415" y="152" font-size="10" fill="#64748b">Feb 28 (Fabrikasi)</text>
+        <text x="545" y="152" font-size="10" fill="#64748b">Okt 28 (PT)</text>
+      </svg>
+      <table class="pep-tbl">
+        <thead><tr><th>Bln</th><th>Periode</th><th>Milestone Kontrak (Lampiran K)</th><th>Status Dashboard</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Nov 2026</td><td>Survey topografi selesai &amp; BA Survei Lokasi</td><td><span class="pep-st pep-ok">Tercapai</span></td></tr>
+          <tr><td>7</td><td>Mei 2027</td><td>Penyelesaian dokumen DED 100%</td><td><span class="pep-st pep-ok">On Track</span></td></tr>
+          <tr><td>23</td><td>Sep 2028</td><td>Mechanical Completion (MC) selesai</td><td><span class="pep-st pep-ok">Rencana</span></td></tr>
+          <tr><td>24</td><td>Okt 2028</td><td>Performance Test (Uji Kinerja) selesai</td><td><span class="pep-st pep-ok">Rencana</span></td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Sinkron CPM:</b> Kurva rencana Lampiran K konsisten dengan baseline Master Schedule Dual-Track.</div>`
+  },
+  {
+    no: 3, cl: 'C1', title: 'Pengendalian Biaya & Anggaran', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran K, N, G, Q · FX',
+    brief: 'Kontrak Rp 161,6 M · UM 20% (Rp 32,32 M) · PPh 2,65% · Bersih Rp 124,9976 M · Jaminan 5%.',
+    ketentuan: 'Mengacu Lampiran K (hal. 2) & Lampiran Q (Invoicing 90-06): pembayaran progres bulanan, amortisasi UM 20% proporsional, PPh 2,65%, dibayar ≤ 30 hari setelah dokumen lengkap (SPB, Invoice, Kwitansi, BAHPB, BAPP, SKF). Jaminan Pelaksanaan & TKDN masing-masing 5% (Lampiran N).',
+    lampiran: 'Lampiran K (hal. 2), N, G & Q (90-06)',
+    rencanaHtml: `
+      <div class="pep-kpi-row">
+        <div class="pep-kpi"><small>Nilai Kontrak</small><b>Rp 161,6 M</b></div>
+        <div class="pep-kpi"><small>Uang Muka (20%)</small><b>Rp 32,32 M</b></div>
+        <div class="pep-kpi"><small>Total PPh (2,65%)</small><b>Rp 4,2824 M</b></div>
+        <div class="pep-kpi"><small>Pembayaran Bersih</small><b>Rp 125,0 M</b></div>
+      </div>
+      <table class="pep-tbl">
+        <thead><tr><th>Jenis Jaminan / Polis</th><th>Nilai</th><th>Masa Berlaku Kontrak</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Jaminan Pelaksanaan (N-1)</td><td>5% Biaya Pekerjaan</td><td>Effective Date s.d. +50 hari setelah PHO</td><td><span class="pep-st pep-ok">Aktif</span></td></tr>
+          <tr><td>Jaminan TKDN (N)</td><td>5% Biaya Pekerjaan</td><td>s.d. +50 hari setelah PHO</td><td><span class="pep-st pep-ok">Aktif</span></td></tr>
+          <tr><td>Asuransi CAR / EAR &amp; TPL (G)</td><td>Nilai Penuh Kontrak</td><td>Konstruksi s.d. PHO / Masa Garansi</td><td><span class="pep-st pep-ok">Aktif</span></td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Konsisten:</b> Nilai kontrak Rp 161,6 M di DATA BULANAN / contract_fx cocok dengan Lampiran K. Tidak ada jaminan habis ≤ 30 hari.</div>`
+  },
+  {
+    no: 4, cl: 'C1', title: 'Metode Pengukuran Kemajuan', st: 'warn', stLbl: '1 Peringatan',
+    src: 'Lampiran Q (90-05) · EPCC',
+    brief: 'Kontrak: E 10% · P 43% · C 40% · Com 7%. Perbandingan berdampingan vs bobot dashboard.',
+    ketentuan: 'Mengacu Lampiran Q (Prosedur Perhitungan Progress G-87-44-0300-90-05): Engineering IFR 40 / IFA 40 / IFC 20; Procurement Impor (Mfg 20 / FAT 20 / FOB 30 / On Site & Cert 30) & Lokal (Mfg 20 / On Site 80); Construction 95 + 5 dok; Commissioning 95 + 5 dok akhir. Cut-off Jumat minggu terakhir.',
+    lampiran: 'Lampiran Q (90-05 Appendix 1–4)',
+    rencanaHtml: `
+      <table class="pep-tbl">
+        <thead><tr><th>Disiplin</th><th class="n">Eng (Kontrak)</th><th class="n">Proc (Kontrak)</th><th class="n">Cons (Kontrak)</th><th class="n">Dashboard</th></tr></thead>
+        <tbody>
+          <tr><td>Mechanical</td><td class="n">5,204%</td><td class="n">24,591%</td><td class="n">22,875%</td><td class="n">Sesuai</td></tr>
+          <tr><td>Civil</td><td class="n">2,580%</td><td class="n">11,093%</td><td class="n">10,319%</td><td class="n">Sesuai</td></tr>
+          <tr><td>Electrical</td><td class="n">1,069%</td><td class="n">4,596%</td><td class="n">4,275%</td><td class="n">Sesuai</td></tr>
+          <tr><td>Instrument</td><td class="n">0,633%</td><td class="n">2,721%</td><td class="n">2,531%</td><td class="n">Sesuai</td></tr>
+          <tr><td>Process</td><td class="n">0,515%</td><td class="n">0,000%</td><td class="n">0,000%</td><td class="n">Sesuai</td></tr>
+          <tr><td><b>Total Bidang (+ Com 7%)</b></td><td class="n"><b>10,00%</b></td><td class="n"><b>43,00%</b></td><td class="n"><b>40,00%</b></td><td class="n"><b>100,00%</b></td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert warn"><b>Peringatan Selisih (Keputusan §10.5):</b> Profil tahap Construction di dashboard memakai 10 disiplin rinci sedangkan Lampiran Q memakai 5 disiplin (95/5). Rumus sheet lama tidak diubah paksa; selisih dicatat untuk audit.</div>`
+  },
+  {
+    no: 5, cl: 'C2', title: 'Penetapan Tim Pelaksana Proyek', st: 'warn', stLbl: 'Ada TBA',
+    src: 'Lampiran B, C, E, O',
+    brief: 'Organisasi korporat (B), lokasi proyek (C), tim Start-Up (E), & minimal personel K3 (O).',
+    ketentuan: 'Mengacu Lampiran B, C, E dan Lampiran O: Kontraktor menempatkan SVP, Manajer Proyek (Dhany Firmansyah), Manajer QA/QC, HSSE, Engineering, Project Control, Konstruksi, Procurement, dan Keuangan. Minimal K3: 2 Safety Officer (AK3 Umum), 2 Safety Man, 1 Ahli K3 Konstruksi.',
+    lampiran: 'Lampiran B, C, E & O (hal. 2)',
+    rencanaHtml: `
+      <table class="pep-tbl">
+        <thead><tr><th>Jabatan Kunci</th><th>Personel Kontraktor (Lamp. C/E)</th><th>Counterpart Pemilik</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Manajer Proyek</td><td>Dhany Firmansyah</td><td>PM Proyek Fosfat (PKG)</td><td><span class="pep-st pep-ok">Terisi</span></td></tr>
+          <tr><td>Manajer Engineering</td><td>Tedi Sutopo</td><td>Yudhi Irawan (Eng &amp; Com)</td><td><span class="pep-st pep-ok">Terisi</span></td></tr>
+          <tr><td>Manajer Konstruksi</td><td>Agung Sukoyo</td><td>Lead Konstruksi (PKG)</td><td><span class="pep-st pep-ok">Terisi</span></td></tr>
+          <tr><td>Manajer HSSE / QA-QC</td><td>Muh. Erwin Shah / Susoe Endang H.</td><td>Dept. K3 &amp; Inspeksi PKG</td><td><span class="pep-st pep-ok">Terisi</span></td></tr>
+          <tr><td>Personil Commissioning</td><td>TBA (Lampiran E)</td><td>TBA (Lampiran E)</td><td><span class="pep-st pep-warn">Perlu Diisi</span></td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert warn"><b>Peringatan:</b> Posisi Personil Commissioning (Lampiran E) masih berstatus TBA. Jumlah Safety Officer &amp; Safety Man di Lampiran C perlu diverifikasi minimal 2 orang sesuai Lampiran O.</div>`
+  },
+  {
+    no: 6, cl: 'C2', title: 'Review & Approval Dokumen', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran Q (90-04) · ENG',
+    brief: 'Alur IFR → IFA → IFC dengan SLA 7 hari kalender + notifikasi 3 hari (auto-approved).',
+    ketentuan: 'Mengacu Lampiran Q (Prosedur Review & Approval G-87-44-0300-90-04): Dokumen kategori A (Approval) ditelaah Pemilik maksimal 7 hari kalender. Bila melewati 7 hari, diterbitkan notifikasi 3 hari; bila tetap tanpa komentar, dokumen otomatis dianggap disetujui menuju IFC.',
+    lampiran: 'Lampiran Q (90-04 hal. 2 & 7)',
+    rencanaHtml: `
+      <div class="pep-flow">
+        <div class="pep-fbox"><b>1. Submit Kontraktor</b><small>IFR / IFA (Format A3)</small></div>
+        <span class="pep-farr">→</span>
+        <div class="pep-fbox"><b>2. Review Pemilik</b><small>SLA ≤ 7 Hari Kalender</small></div>
+        <span class="pep-farr">→</span>
+        <div class="pep-fbox"><b>3. Notifikasi</b><small>+3 Hari (Auto-Approved)</small></div>
+        <span class="pep-farr">→</span>
+        <div class="pep-fbox"><b>4. Terbit IFC</b><small>Siap Konstruksi</small></div>
+      </div>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Terhubung ke Engineering:</b> Hitung mundur 7 + 3 hari otomatis memantau seluruh dokumen berstatus Menunggu di ENG_REALISASI.</div>`
+  },
+  {
+    no: 7, cl: 'C3', title: 'Manajemen Risiko (Matriks 5×5)', st: 'bad', stLbl: 'Perlu Input',
+    src: 'pep_register (RISIKO) · Weekly',
+    brief: 'Risk Register formal matriks 5×5 ERM (risiko tie-in, TKDN, PT 1.000 ton/hari, termin).',
+    ketentuan: 'Belum ada di lampiran kontrak. Menggunakan Matriks Risiko 5×5 (Likelihood 1–5 × Impact 1–5) sesuai Keputusan §10.4. Usulan risiko awal ditarik dari klausul kritis kontrak dan isu mingguan dashboard.',
+    lampiran: 'Lampiran G (Asuransi) & Input PIC',
+    rencanaHtml: `
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start">
+        <div class="pep-rmat" aria-label="Matriks Risiko 5x5">
+          <div style="display:grid;place-items:center;color:var(--pep-muted)">5</div>
+          <div class="pep-rmat-cell pep-r-med">5</div><div class="pep-rmat-cell pep-r-hi">10</div><div class="pep-rmat-cell pep-r-hi">15</div><div class="pep-rmat-cell pep-r-ext">20<span class="pep-rmat-pin">R1</span></div><div class="pep-rmat-cell pep-r-ext">25</div>
+          <div style="display:grid;place-items:center;color:var(--pep-muted)">4</div>
+          <div class="pep-rmat-cell pep-r-low">4</div><div class="pep-rmat-cell pep-r-med">8</div><div class="pep-rmat-cell pep-r-hi">12<span class="pep-rmat-pin">R2</span></div><div class="pep-rmat-cell pep-r-ext">16</div><div class="pep-rmat-cell pep-rmat-cell pep-r-ext">20</div>
+          <div style="display:grid;place-items:center;color:var(--pep-muted)">3</div>
+          <div class="pep-rmat-cell pep-r-low">3</div><div class="pep-rmat-cell pep-r-med">6</div><div class="pep-rmat-cell pep-r-med">9<span class="pep-rmat-pin">R3</span></div><div class="pep-rmat-cell pep-r-hi">12</div><div class="pep-rmat-cell pep-r-hi">15</div>
+          <div style="display:grid;place-items:center;color:var(--pep-muted)">2</div>
+          <div class="pep-rmat-cell pep-r-low">2</div><div class="pep-rmat-cell pep-r-low">4</div><div class="pep-rmat-cell pep-r-med">6</div><div class="pep-rmat-cell pep-r-med">8</div><div class="pep-rmat-cell pep-r-hi">10</div>
+          <div style="display:grid;place-items:center;color:var(--pep-muted)">1</div>
+          <div class="pep-rmat-cell pep-r-low">1</div><div class="pep-rmat-cell pep-r-low">2</div><div class="pep-rmat-cell pep-r-low">3</div><div class="pep-rmat-cell pep-r-low">4</div><div class="pep-rmat-cell pep-r-med">5</div>
+        </div>
+        <table class="pep-tbl">
+          <thead><tr><th>ID</th><th>Risiko Utama</th><th>Owner</th><th>Skor</th></tr></thead>
+          <tbody>
+            <tr><td><b>R1</b></td><td>Gangguan tie-in ke pabrik eksisting saat uji utilitas (Lamp. P)</td><td>Lead Interface</td><td><span class="pep-st pep-bad">20 · Ekstrem</span></td></tr>
+            <tr><td><b>R2</b></td><td>Capaian TKDN di bawah komitmen (Jaminan TKDN 5%)</td><td>Proc Lead</td><td><span class="pep-st pep-warn">12 · Tinggi</span></td></tr>
+            <tr><td><b>R3</b></td><td>Kegagalan Performance Test 1.000 ton/hari × 3 hari</td><td>Com Lead</td><td><span class="pep-st pep-warn">9 · Sedang</span></td></tr>
+          </tbody>
+        </table>
+      </div>`,
+    monitorHtml: `<div class="pep-alert bad"><b>Tindakan PIC:</b> Risk Register formal baru berisi 3 usulan awal dari kontrak. Lengkapi Risk Owner &amp; mitigasi sebelum pengesahan Rev 0.</div>`
+  },
+  {
+    no: 8, cl: 'C3', title: 'Pengadaan & Pemasok (Vendor)', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran J, N · PROC',
+    brief: 'Daftar pemasok & % TKDN (Varia Usaha Beton, Krakatau Steel, UNILON, dll) + Jaminan TKDN 5%.',
+    ketentuan: 'Mengacu Lampiran J (Barang yang Dipasok dari Sumber Indonesia) & Lampiran N (Jaminan TKDN 5%). Pengadaan dipantau per item lokal/impor (FAT/FOB/ETA/MOS) di modul Procurement.',
+    lampiran: 'Lampiran J (16 hal) & Lampiran N',
+    rencanaHtml: `
+      <table class="pep-tbl">
+        <thead><tr><th>Kode</th><th>Material Utama</th><th>Pemasok / Negara Asal</th><th class="n">TKDN</th></tr></thead>
+        <tbody>
+          <tr><td>CIV-CON-002</td><td>Beton Fc' 35 MPa Semen Tipe V (1.759,9 m³)</td><td>PT Varia Usaha Beton</td><td class="n">95,91%</td></tr>
+          <tr><td>CIV-STL-001</td><td>Baja Kolom, Beam, Rafter (252.212 kg)</td><td>PT Krakatau Steel (KS)</td><td class="n">58,59%</td></tr>
+          <tr><td>PIPE-WSC-003</td><td>Pipe 10IN-PN10-PE100-HDPE</td><td>UNILON</td><td class="n">48,90%</td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Terhubung ke Procurement:</b> Tracking FAT/FOB/MOS dan pengiriman impor tersinkron dari EPC_ITEM &amp; EPC_PENGIRIMAN.</div>`
+  },
+  {
+    no: 9, cl: 'C3', title: 'Manajemen Mutu (QA/QC)', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran L, Q · Punch List',
+    brief: '5 tahap pengujian berurutan (MC → Pre-Com → Com → Start-Up → PT) & Punch List Cat. A.',
+    ketentuan: 'Mengacu Lampiran Q (Koordinasi Sec. III.C) & Lampiran L: seluruh inspeksi dan hasil uji hanya berlaku setelah disetujui Pemilik. Seluruh Punch List Kategori A wajib CLOSED sebelum Mechanical Completion (MC).',
+    lampiran: 'Lampiran L (hal. 2) & Q (90-02)',
+    rencanaHtml: `<div class="pep-flow"><div class="pep-fbox"><b>1. MC</b><small>Punch Cat. A = 0</small></div><span class="pep-farr">→</span><div class="pep-fbox"><b>2. Pre-Com</b><small>Flushing/Test</small></div><span class="pep-farr">→</span><div class="pep-fbox"><b>3. Com</b><small>Uji Fungsi</small></div><span class="pep-farr">→</span><div class="pep-fbox"><b>4. Start-Up</b><small>Readiness</small></div><span class="pep-farr">→</span><div class="pep-fbox"><b>5. Perf. Test</b><small>Jaminan Kinerja</small></div></div>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Terhubung ke Commissioning:</b> Status Punch List A/B/C dipantau langsung dari EPC_PUNCH.</div>`
+  },
+  {
+    no: 10, cl: 'C3', title: 'K3 & Lingkungan (HSE Plan)', st: 'ok', stLbl: 'Acuan HSE Plan',
+    src: 'Lampiran O · HSE Plan · ktr_weekly',
+    brief: 'Acuan HSE Plan awal proyek + syarat Lampiran O (PQ High, HAZOP, PSSR, 2 SO, 2 SM, 1 AK3K).',
+    ketentuan: 'Mengacu Lampiran O (19 hal) dan dokumen HSE Plan awal proyek (disimpan di pep_register jenis K3 sesuai Keputusan §10.7): Kontraktor wajib PQ risiko Tinggi, SHE Plan, JSA/HIRADC, tindak lanjut HAZOP-HAZID, PSSR, P2K3 Disnaker, serta laporan lingkungan ≥ 1×/semester.',
+    lampiran: 'Lampiran O & Dokumen HSE Plan Awal Proyek',
+    rencanaHtml: `
+      <div class="pep-kpi-row">
+        <div class="pep-kpi"><small>Dokumen Acuan</small><b>HSE Plan Rev.0</b></div>
+        <div class="pep-kpi"><small>Target LTI / Fatality</small><b>0 (Zero)</b></div>
+        <div class="pep-kpi"><small>Personel K3 Wajib</small><b>2 SO · 2 SM · 1 AK3K</b></div>
+        <div class="pep-kpi"><small>Realisasi Manhour</small><b>Tarik ktr_weekly</b></div>
+      </div>
+      <table class="pep-tbl">
+        <thead><tr><th>Item Kepatuhan HSE Plan &amp; Lampiran O</th><th>Target / Acuan</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Sertifikat PQ K3 Tingkat Risiko Tinggi (High)</td><td>Aktif sebelum mobilisasi</td><td><span class="pep-st pep-ok">Terpenuhi</span></td></tr>
+          <tr><td>Penyusunan SHE / HSE Plan + JSA / HIRADC</td><td>Diserahkan ke Dept. K3 PKG</td><td><span class="pep-st pep-ok">Terunggah</span></td></tr>
+          <tr><td>Tindak Lanjut HAZOP-HAZID &amp; Prosedur PSSR</td><td>Sebelum Start-Up</td><td><span class="pep-st pep-warn">Terjadwal</span></td></tr>
+          <tr><td>Laporan Pengelolaan Lingkungan</td><td>Minimal 1× per semester</td><td><span class="pep-st pep-ok">Rutin</span></td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Terhubung ke Input Mingguan:</b> Angka Manhour, Fatality, Safety Talk, dan SMWT ditarik otomatis dari <code>ktr_weekly.hse</code> tanpa input dobel.</div>`
+  },
+  {
+    no: 11, cl: 'C4', title: 'Interface & Koordinasi', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran P, Q · MoM',
+    brief: 'Lingkup penyediaan Pemilik (SP-36, listrik, air, gas, steam, plant air, laydown) & proteksi pabrik eksisting.',
+    ketentuan: 'Mengacu Lampiran P: Pemilik menyediakan lokasi kantor/laydown (as is) serta bahan baku SP-36, listrik, air, natural gas, steam, dan instrument/plant air khusus untuk pengujian mekanis & kinerja. Kontraktor wajib menginformasikan kebutuhan agar operasi pabrik eksisting tidak terganggu.',
+    lampiran: 'Lampiran P (hal. 2) & Q (90-02, 90-03)',
+    rencanaHtml: `
+      <table class="pep-tbl">
+        <thead><tr><th>Titik Interface / Battery Limit</th><th>Pihak Penyedia</th><th>Kebutuhan Koordinasi</th></tr></thead>
+        <tbody>
+          <tr><td>Lokasi Kantor Proyek &amp; Area Laydown</td><td>Pemilik (as is)</td><td>Serah terima area awal konstruksi</td></tr>
+          <tr><td>Bahan Baku SP-36 &amp; Utilitas Uji (Listrik, Air, Gas, Steam, Plant Air)</td><td>Pemilik</td><td>Pemberitahuan tertulis sebelum uji mekanis/kinerja</td></tr>
+          <tr><td>Tie-in &amp; Proteksi Operasi Pabrik Eksisting</td><td>Owner ↔ Kontraktor</td><td>Izin kerja khusus &amp; rapat koordinasi rutin (MoM)</td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Terhubung ke Document Control:</b> Risalah rapat koordinasi (RR) dan tindak lanjut antar-pihak dipantau melalui <code>doc_actions</code>.</div>`
+  },
+  {
+    no: 12, cl: 'C4', title: 'Pelaporan Proyek', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran Q · 5 Modul Laporan',
+    brief: 'Laporan mingguan & bulanan (maks tanggal 5), MoM ≤ 3 hari kerja, rapat manajemen 3 bulanan.',
+    ketentuan: 'Mengacu Lampiran Q: Laporan kemajuan bulanan diserahkan paling lambat tanggal 5 bulan berikutnya (1 asli + 3 salinan) mencakup status EPCC, milestone, look ahead, invoice, kurva S, safety record, dan change log. Risalah rapat (MoM) diterbitkan ≤ 3 hari kerja.',
+    lampiran: 'Lampiran Q (Koordinasi & Pelaporan)',
+    rencanaHtml: `<div class="pep-kpi-row"><div class="pep-kpi"><small>Laporan Mingguan</small><b>Tiap Jumat</b></div><div class="pep-kpi"><small>Laporan Bulanan</small><b>Maks Tgl 5</b></div><div class="pep-kpi"><small>Terbit MoM</small><b>≤ 3 Hari Kerja</b></div><div class="pep-kpi"><small>Output Dashboard</small><b>5 Modul Aktif</b></div></div>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Otomatis:</b> Weekly, Monthly Executive Review (rilis tgl 7), Weekly Print, Monthly Doc, dan Management Report sudah aktif.</div>`
+  },
+  {
+    no: 13, cl: 'C2', title: 'Dokumentasi & Manajemen Data', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran Q (90-01, 90-03) · DocControl',
+    brief: 'Format nomor dokumen G-87-44-…, equipment, pipa, ukuran A1–A4, kode surat L/X/T/M & RR.',
+    ketentuan: 'Mengacu Lampiran Q (90-01 & 90-03): Format standar nomor dokumen X-XX-XX-XXXX-XX, kode proyek 44, kode korespondensi Letter (L), Email (X), Transmittal (T), Memo (M), dan Risalah Rapat (RR). Arsip tersimpan di Google Drive tim proyek & terindeks OCR gratis di server.',
+    lampiran: 'Lampiran Q (90-01 hal. 2–5 & 90-03 hal. 3)',
+    rencanaHtml: `<div class="pep-kpi-row"><div class="pep-kpi"><small>Format Dokumen</small><b>G-87-44-0300-…</b></div><div class="pep-kpi"><small>Ukuran Gambar</small><b>A1 · A2 · A3 · A4</b></div><div class="pep-kpi"><small>Kode Surat</small><b>L · X · T · M · RR</b></div><div class="pep-kpi"><small>Indeks OCR</small><b>Gratis (Tesseract)</b></div></div>`,
+    monitorHtml: `<div class="pep-alert warn"><b>Catatan Teknis Unggah:</b> Lampiran Q (76,6 MB), O (32,8 MB), dan J (26,9 MB) perlu dipecah per prosedur / dikompres &lt; 20 MB sebelum diunggah ke Document Control agar terindeks penuh ke <code>doc_text</code>.</div>`
+  },
+  {
+    no: 14, cl: 'C5', title: 'Manajemen Perubahan (CCB / CO)', st: 'ok', stLbl: 'Lengkap',
+    src: 'Lampiran Q (90-06) · Addendum',
+    brief: 'Alur CN → CP → CO (Pemilik 14+7 hk; Kontraktor 7+7+7+7 hk), Change Log bulanan, tanpa UM.',
+    ketentuan: 'Mengacu Lampiran Q (Prosedure Change Order G-87-44-0300-90-06): Tidak boleh ada pekerjaan perubahan sebelum Change Order sah ditandatangani. Perubahan dibayar terpisah tanpa uang muka; harga satuan mengacu Lampiran J / H. Kontraktor wajib memelihara Change Log bulanan.',
+    lampiran: 'Lampiran Q (90-06 hal. 3–6)',
+    rencanaHtml: `
+      <div class="pep-flow">
+        <div class="pep-fbox"><b>Change Notification</b><small>Pemilik / Kontraktor</small></div>
+        <span class="pep-farr">→</span>
+        <div class="pep-fbox"><b>Evaluasi CN</b><small>14 hk (Ktr) / 7 hk (Owner)</small></div>
+        <span class="pep-farr">→</span>
+        <div class="pep-fbox"><b>Change Proposal</b><small>Dampak Biaya &amp; Jadwal</small></div>
+        <span class="pep-farr">→</span>
+        <div class="pep-fbox"><b>Change Order Sah</b><small>Evaluasi ≤ 7 hk → Rev PEP</small></div>
+      </div>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Terhubung ke Lifecycle:</b> Saat CO disahkan menjadi Addendum, sistem otomatis menyiapkan draf Rev PEP berikutnya.</div>`
+  },
+  {
+    no: 15, cl: 'C5', title: 'Handover & Penutupan Proyek', st: 'warn', stLbl: 'Checklist',
+    src: 'Lampiran L, M, N · Lifecycle',
+    brief: 'Uji kinerja ≥ 1.000 ton/hari × 3 hari, PHO → Jaminan Pemeliharaan ≤ 14 hari → FHO & Lessons Learned.',
+    ketentuan: 'Mengacu Lampiran L, M, N: Performance Test membuktikan produksi minimal 1.000 ton selama 3 hari berturut-turut sesuai kualitas SP-36 (operator oleh Pemilik, biaya uji oleh Kontraktor). Setelah PHO, Kontraktor menyerahkan Jaminan Pemeliharaan ≤ 14 hari hingga FHO.',
+    lampiran: 'Lampiran L, M (hal. 2) & N',
+    rencanaHtml: `
+      <table class="pep-tbl">
+        <thead><tr><th>Gerbang Serah Terima</th><th>Syarat Kontrak</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Mechanical Completion (MC)</td><td>Punch list kategori A = 0</td><td><span class="pep-st pep-ok">Terjadwal Sep 2028</span></td></tr>
+          <tr><td>Performance Test (PT)</td><td>Prosedur diajukan H-6 bln; ≥ 1.000 ton / 3 hari</td><td><span class="pep-st pep-ok">Terjadwal Okt 2028</span></td></tr>
+          <tr><td>PHO → Masa Pemeliharaan → FHO</td><td>BA_PA, As-Built, Jaminan Pemeliharaan ≤ 14 hr, BA_PAK</td><td><span class="pep-st pep-ok">Terhubung DocControl</span></td></tr>
+          <tr><td>Close-Out Report &amp; Lessons Learned</td><td>Form rekap akhir proyek di PEP</td><td><span class="pep-st pep-warn">Siap di Tahap 3</span></td></tr>
+        </tbody>
+      </table>`,
+    monitorHtml: `<div class="pep-alert ok"><b>Pengingat Otomatis:</b> Sistem akan memberi peringatan pada H-6 bulan sebelum jadwal PT (April 2028) bila prosedur uji belum diajukan.</div>`
+  }
+];
+
+const SLIDES = [
+  { id: 's0', bab: '00', title: 'Sampul — Project Execution Plan', preset: ['kickoff','exec','full'], cover: true,
+    html: `<div style="max-width:760px"><div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#93c5fd;font-weight:700;margin-bottom:10px">PT Petrokimia Gresik · PMO Infrastruktur &amp; Process Plant</div><h1 style="font-size:38px;margin:0 0 12px;line-height:1.15">Project Execution Plan (PEP)</h1><div style="font-size:20px;color:#dbeafe;margin-bottom:24px">Proyek Pembangunan Pabrik Pupuk Fosfat</div><div style="display:flex;gap:22px;flex-wrap:wrap;font-size:13.5px;color:#bfdbfe;border-top:1px solid rgba(255,255,255,.2);padding-top:16px"><span><b>Kontraktor:</b> PT Nindya Karya</span><span><b>Nilai Kontrak:</b> Rp 161,6 M</span><span><b>Durasi:</b> Nov 2026 – Okt 2028</span><span><b>Status:</b> Rev 0</span></div></div>` },
+  { id: 's1', bab: '01', title: 'Ringkasan Status & Kesiapan 15 Bab PEP', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 12px">Ringkasan Kesiapan PEP · Proyek Pupuk Fosfat</h2><div class="pep-kpi-row"><div class="pep-kpi"><small>Bab Lengkap</small><b>13 / 15 Bab</b></div><div class="pep-kpi"><small>Lampiran Terindeks</small><b>12 PDF (OCR)</b></div><div class="pep-kpi"><small>Nilai Kontrak</small><b>Rp 161,6 M</b></div><div class="pep-kpi"><small>Peringatan Aktif</small><b style="color:#9a5b00">4 Poin</b></div></div><p style="font-size:13.5px;color:#334155">Fokus penyelesaian sebelum pengesahan Rev 0: melengkapi Risk Register 5×5 (Bab 7), konfirmasi personel Commissioning TBA (Bab 5), dan pemecahan PDF Lampiran Q/O/J &lt; 20 MB untuk indeks penuh.</p>` },
+  { id: 's2', bab: '05', title: 'Struktur Organisasi Proyek & Start-Up (Bab 5)', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 10px">Organisasi Proyek &amp; Personil Start-Up</h2><p style="font-size:13px;color:#475569;margin:0 0 12px">Sumber: Lampiran B (Korporat), Lampiran C (Lokasi Proyek), Lampiran E (Start-Up), Lampiran O (Minimal K3).</p>` + BABS[4].rencanaHtml },
+  { id: 's3', bab: '04', title: 'WBS & Bobot Progres Kontrak vs Dashboard (Bab 1 & 4)', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 10px">WBS &amp; Bobot Kontrak (E 10 · P 43 · C 40 · Com 7)</h2>` + BABS[3].rencanaHtml + BABS[3].monitorHtml },
+  { id: 's4', bab: '02', title: 'Master Schedule, Kurva S Lampiran K & Milestone (Bab 2)', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 10px">Jadwal Proyek &amp; Milestone Kunci (24 Bulan)</h2>` + BABS[1].rencanaHtml },
+  { id: 's5', bab: '03', title: 'Jadwal Pembayaran, Jaminan & Asuransi (Bab 3)', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 10px">Pengendalian Biaya, Jaminan (Lamp. N) &amp; Asuransi (Lamp. G)</h2>` + BABS[2].rencanaHtml },
+  { id: 's6', bab: '08', title: 'Pengadaan, Pemasok & Komitmen TKDN (Bab 8)', preset: ['kickoff','full'],
+    html: `<h2 style="margin:0 0 10px">Pengendalian Pengadaan &amp; Pemasok (Lampiran J)</h2>` + BABS[7].rencanaHtml },
+  { id: 's7', bab: '06', title: 'Review Dokumen (7+3 Hari) & Change Order (Bab 6 & 14)', preset: ['kickoff','full'],
+    html: `<h2 style="margin:0 0 8px">Tata Kelola Review Dokumen &amp; Change Order (Lampiran Q)</h2><b style="font-size:12.5px">Alur IFR → IFA → IFC (SLA 7 + 3 Hari)</b>` + BABS[5].rencanaHtml + `<b style="font-size:12.5px">Alur Change Order (14 / 7 Hari Kerja)</b>` + BABS[13].rencanaHtml },
+  { id: 's8', bab: '07', title: 'Matriks Risiko 5×5 & Interface Pemilik (Bab 7 & 11)', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 10px">Top Risk Register (Matriks 5×5) &amp; Interface Lampiran P</h2>` + BABS[6].rencanaHtml },
+  { id: 's9', bab: '10', title: 'HSE Plan, K3L Lampiran O & Manajemen Mutu (Bab 9 & 10)', preset: ['kickoff','exec','full'],
+    html: `<h2 style="margin:0 0 10px">Acuan HSE Plan Awal Proyek &amp; Kepatuhan K3L</h2>` + BABS[9].rencanaHtml },
+  { id: 's10', bab: '12', title: 'Pelaporan Proyek & Standar Penomoran (Bab 12 & 13)', preset: ['kickoff','full'],
+    html: `<h2 style="margin:0 0 10px">Pelaporan &amp; Dokumentasi (Lampiran Q 90-01 / 90-03)</h2>` + BABS[11].rencanaHtml + BABS[12].rencanaHtml },
+  { id: 's11', bab: '15', title: 'Handover, Performance Test & Close-Out (Bab 15)', preset: ['kickoff','full'],
+    html: `<h2 style="margin:0 0 10px">Rencana Handover, Uji Kinerja &amp; Penutupan Proyek</h2>` + BABS[14].rencanaHtml }
+];
+
+let state = {
+  view: 'overview',
+  cluster: 'ALL',
+  babNo: 4,
+  role: 'admin',
+  revStatus: 'DRAF',
+  selectedSlides: SLIDES.map(s => s.id),
+  prepSel: 's0',
+  fsIdx: 0
+};
+
+function toast(msg) {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function renderGrid() {
+  const box = document.getElementById('grid15');
+  const list = state.cluster === 'ALL' ? BABS : BABS.filter(b => b.cl === state.cluster);
+  box.innerHTML = list.map(b => `
+    <button type="button" class="pep-card15" onclick="openBab(${b.no})">
+      <div class="pep-card15-top">
+        <span class="pep-no">BAB ${String(b.no).padStart(2,'0')}</span>
+        <span class="pep-st pep-${b.st}">${b.stLbl}</span>
+      </div>
+      <h3>${b.title}</h3>
+      <p>${b.brief}</p>
+      <div class="pep-card15-ft">
+        <span class="pep-src-tag">${b.src}</span>
+        <span>Buka →</span>
+      </div>
+    </button>
+  `).join('');
+}
+
+function renderToc() {
+  const nav = document.getElementById('tocNav');
+  nav.innerHTML = Object.keys(CLUSTERS).map(cl => {
+    const items = BABS.filter(b => b.cl === cl);
+    return `<div class="pep-toc-grp">
+      <div class="pep-toc-ghd">${CLUSTERS[cl]}</div>
+      ${items.map(b => `
+        <button type="button" class="pep-toc-btn ${b.no === state.babNo ? 'active' : ''}" onclick="openBab(${b.no})">
+          <span class="pep-no">${String(b.no).padStart(2,'0')}</span>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.title}</span>
+          <span class="pep-toc-dot ${b.st}"></span>
+        </button>
+      `).join('')}
+    </div>`;
+  }).join('');
+}
+
+function renderDetail() {
+  const b = BABS.find(x => x.no === state.babNo) || BABS[0];
+  const canEdit = (state.role === 'admin' || state.role === 'pic') && state.revStatus !== 'DISAHKAN';
+  const box = document.getElementById('babDetail');
+  box.innerHTML = `
+    <div class="pep-detail-hd">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <span class="pep-no">BAB ${String(b.no).padStart(2,'0')} / 15</span>
+          <span class="pep-st pep-${b.st}">${b.stLbl}</span>
+          <span style="font-size:12px;color:var(--pep-muted)">${CLUSTERS[b.cl]}</span>
+        </div>
+        <h2>${b.title}</h2>
+        <small>Sumber utama: ${b.src}</small>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="pep-btn" onclick="toast('Membuka pratinjau PDF ${b.lampiran} di Document Control')">Lihat di Lampiran</button>
+        ${canEdit ? `<button type="button" class="pep-btn pri" onclick="toast('Editor Bab ${b.no} dibuka (Admin/PIC)')">Edit Ketentuan / Data</button>` : `<span class="pep-st pep-ok">Mode Baca (${state.role.toUpperCase()})</span>`}
+      </div>
+    </div>
+
+    <div class="pep-layer">
+      <div class="pep-layer-hd">
+        <span class="pep-layer-tag">Lapis 1 · Ketentuan &amp; Prosedur Kontrak</span>
+        <span class="pep-layer-sub">Acuan: ${b.lampiran}</span>
+      </div>
+      <p style="margin:0;font-size:13.5px;line-height:1.6">${b.ketentuan}</p>
+    </div>
+
+    <div class="pep-layer">
+      <div class="pep-layer-hd">
+        <span class="pep-layer-tag">Lapis 2 · Data Rencana (${state.revStatus === 'DISAHKAN' ? 'Snapshot Beku Rev 0' : 'Draf Aktif'})</span>
+        <span class="pep-layer-sub">${state.revStatus === 'DISAHKAN' ? 'Terkunci saat pengesahan' : 'Tarik dari dashboard + impor lampiran'}</span>
+      </div>
+      ${b.rencanaHtml}
+    </div>
+
+    <div class="pep-layer">
+      <div class="pep-layer-hd">
+        <span class="pep-layer-tag">Lapis 3 · Pemantauan &amp; Pemeriksaan Otomatis</span>
+        <span class="pep-layer-sub">Dihitung otomatis dari data hidup dashboard</span>
+      </div>
+      ${b.monitorHtml}
+    </div>
+  `;
+}
+
+function switchView(v) {
+  state.view = v;
+  document.getElementById('tabOverview').classList.toggle('active', v === 'overview');
+  document.getElementById('tabWorkspace').classList.toggle('active', v === 'workspace');
+  document.getElementById('viewOverview').style.display = v === 'overview' ? '' : 'none';
+  document.getElementById('viewWorkspace').style.display = v === 'workspace' ? '' : 'none';
+  document.getElementById('clusterBar').style.display = v === 'overview' ? 'flex' : 'none';
+  if (v === 'workspace') { renderToc(); renderDetail(); }
+}
+
+function openBab(no) {
+  state.babNo = no;
+  switchView('workspace');
+}
+
+function updateRoleUi() {
+  const r = state.role;
+  const isApproved = state.revStatus === 'DISAHKAN';
+  document.getElementById('btnAjukan').style.display = (r === 'admin' || r === 'pic') && !isApproved ? '' : 'none';
+  document.getElementById('btnSahkan').style.display = (r === 'admin') && !isApproved ? '' : 'none';
+  const chip = document.getElementById('revChip');
+  chip.textContent = `Rev 0 · ${state.revStatus}`;
+  chip.classList.toggle('approved', isApproved);
+  document.getElementById('fsRevLabel').textContent = `Rev 0 · ${state.revStatus}`;
+  if (state.view === 'workspace') renderDetail();
+}
+
+function ajukanPep() {
+  state.revStatus = 'DIAJUKAN';
+  updateRoleUi();
+  toast('PEP Rev 0 diajukan ke Admin untuk pengesahan.');
+}
+
+function sahkanPep() {
+  state.revStatus = 'DISAHKAN';
+  updateRoleUi();
+  toast('PEP Rev 0 DISAHKAN! Snapshot 15 bab dibekukan (opsional unggah PDF bertanda tangan).');
+}
+
+/* ===== Presentasi Prep & Fullscreen ===== */
+function openPrep() {
+  document.getElementById('prepModal').classList.add('open');
+  renderPrepList();
+  renderPrepPreview();
+}
+function closePrep() { document.getElementById('prepModal').classList.remove('open'); }
+
+function applyPreset(name, btn) {
+  document.querySelectorAll('#prepModal .pep-preset-bar .pep-chip').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  state.selectedSlides = SLIDES.filter(s => s.preset.includes(name)).map(s => s.id);
+  state.prepSel = state.selectedSlides[0] || 's0';
+  renderPrepList();
+  renderPrepPreview();
+}
+
+function renderPrepList() {
+  const list = document.getElementById('prepList');
+  list.innerHTML = SLIDES.map(s => {
+    const on = state.selectedSlides.includes(s.id);
+    return `<div class="pep-srow ${state.prepSel === s.id ? 'sel' : ''} ${on ? '' : 'off'}" onclick="selectPrepSlide('${s.id}')">
+      <input type="checkbox" ${on ? 'checked' : ''} onclick="event.stopPropagation();toggleSlide('${s.id}')" aria-label="Aktifkan slide ${s.title}"/>
+      <span class="pep-no">${s.bab}</span>
+      <span style="flex:1;font-weight:600">${s.title}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('prepCount').textContent = `${state.selectedSlides.length} slide aktif`;
+}
+
+function toggleSlide(id) {
+  if (state.selectedSlides.includes(id)) {
+    if (state.selectedSlides.length > 1) state.selectedSlides = state.selectedSlides.filter(x => x !== id);
+  } else {
+    state.selectedSlides.push(id);
+  }
+  renderPrepList();
+}
+
+function selectPrepSlide(id) {
+  state.prepSel = id;
+  renderPrepList();
+  renderPrepPreview();
+}
+
+function renderPrepPreview() {
+  const s = SLIDES.find(x => x.id === state.prepSel) || SLIDES[0];
+  document.getElementById('prepPreview').innerHTML = `
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#93c5fd;font-weight:700">Slide Bab ${s.bab} · Pratinjau 16:9</div>
+    <div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:6px">${s.title}</div>
+      <div style="font-size:12.5px;color:#dbeafe;line-height:1.5">Data diambil langsung dari PEP Proyek Pupuk Fosfat (${state.revStatus === 'DISAHKAN' ? 'Snapshot Rev 0' : 'Draf Aktif'}) dengan animasi Presentasi Bergerak.</div>
+    </div>
+    <div style="font-size:11px;color:#93c5fd">PMO Infrastruktur &amp; Process Plant · PT Petrokimia Gresik</div>
+  `;
+}
+
+function activeSlides() {
+  return SLIDES.filter(s => state.selectedSlides.includes(s.id));
+}
+
+function startFs() {
+  closePrep();
+  state.fsIdx = 0;
+  document.getElementById('fsOverlay').classList.add('open');
+  renderFs();
+}
+function closeFs() { document.getElementById('fsOverlay').classList.remove('open'); }
+function nextSlide() { const a = activeSlides(); state.fsIdx = Math.min(a.length - 1, state.fsIdx + 1); renderFs(); }
+function prevSlide() { state.fsIdx = Math.max(0, state.fsIdx - 1); renderFs(); }
+function jumpSlide(i) { state.fsIdx = i; renderFs(); }
+
+function renderFs() {
+  const a = activeSlides();
+  const s = a[state.fsIdx] || a[0];
+  document.getElementById('fsCounter').textContent = `${state.fsIdx + 1} / ${a.length}`;
+  const card = document.getElementById('fsCard');
+  card.className = 'pep-fs-card' + (s.cover ? ' cover' : '');
+  card.innerHTML = s.html;
+  document.getElementById('fsJump').innerHTML = a.map((x, i) => `
+    <button type="button" class="pep-jbtn ${i === state.fsIdx ? 'on' : ''}" onclick="jumpSlide(${i})">${x.bab === '00' ? 'Sampul' : 'Bab ' + x.bab}</button>
+  `).join('');
+}
+
+/* Events */
+document.getElementById('projSel').addEventListener('change', e => {
+  const v = e.target.value;
+  if (v === 'soda') {
+    document.getElementById('heroTitle').textContent = 'Proyek Pembangunan Pabrik Soda Ash';
+    document.getElementById('heroSub').textContent = 'PT Petrokimia Gresik · Contoh Proyek Pengembangan · Data PEP siap diisi';
+    toast('Beralih ke proyek: Pabrik Soda Ash');
+  } else {
+    document.getElementById('heroTitle').textContent = 'Proyek Pembangunan Pabrik Pupuk Fosfat';
+    document.getElementById('heroSub').textContent = 'PT Petrokimia Gresik × PT Nindya Karya · Kontrak Rp 161,6 M · Periode Nov 2026 – Okt 2028 (24 Bulan)';
+    toast('Beralih ke proyek: Pabrik Pupuk Fosfat');
+  }
+});
+
+document.getElementById('clusterBar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cl]');
+  if (!b) return;
+  document.querySelectorAll('#clusterBar .pep-chip').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  state.cluster = b.dataset.cl;
+  renderGrid();
+});
+
+document.getElementById('roleSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-role]');
+  if (!b) return;
+  document.querySelectorAll('#roleSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  state.role = b.dataset.role;
+  updateRoleUi();
+  toast(`Simulasi role: ${state.role.toUpperCase()}`);
+});
+
+document.getElementById('themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]');
+  if (!b) return;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const t = b.dataset.t;
+  if (t === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.documentElement.setAttribute('data-accent', t);
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('fsOverlay').classList.contains('open')) return;
+  if (e.key === 'Escape') closeFs();
+  if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+renderGrid();
+updateRoleUi();
+</script>
+</body>
+</html>
