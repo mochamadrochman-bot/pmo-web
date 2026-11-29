@@ -8,6 +8,8 @@
  *   PUT  /api/pep/bab               Simpan ketentuan/catatan/kelengkapan 1 bab
  *   PUT  /api/pep/kontrak           Simpan parameter Data Kontrak (pep_kontrak)
  *   POST /api/pep/kontrak/usul      Usulan parameter kontrak dari doc_text (regex gratis)
+ *   GET  /api/pep/wbs?projectId=&rev=      WBS 7 level dari baseline EPCC (Bab 1)
+ *   GET  /api/pep/wbs.xlsx?projectId=&rev= Ekspor WBS ke Excel
  *   POST /api/pep/termin/impor      Impor jadwal bayar & milestone (Lampiran K)
  *   POST /api/pep/bobot/impor       Impor bobot kontrak (Lampiran Q)
  *   POST /api/pep/register          Tambah/ubah item pep_register (RISIKO/INTERFACE/CHANGE/PUNCH/K3)
@@ -34,6 +36,19 @@ const wrap = (fn) => async (req, res) => {
 router.get('/api/pep/projects', requireUser, wrap((req) => pep.listProjects(req.user)));
 
 router.get('/api/pep', requireUser, wrap((req) => pep.getPepData(req.user, req.query.projectId, req.query.rev)));
+
+router.get('/api/pep/wbs', requireUser, wrap((req) => pep.getWbs(req.user, req.query.projectId, req.query.rev)));
+
+router.get('/api/pep/wbs.xlsx', requireUser, async (req, res) => {
+  try {
+    const r = await pep.getWbsXlsx(req.user, req.query.projectId, req.query.rev);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${r.fileName.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
+    res.send(r.buffer);
+  } catch (e) {
+    res.status(e.status && e.status < 500 ? e.status : 500).type('text/plain').send(e.message || 'Ekspor WBS gagal.');
+  }
+});
 
 router.put('/api/pep/bab', requireUser, wrap(async (req) => {
   const r = await pep.saveBab(req.user, req.body || {});

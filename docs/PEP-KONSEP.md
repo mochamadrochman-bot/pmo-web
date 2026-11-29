@@ -306,11 +306,9 @@ Bab 1 menampilkan WBS 7 level seperti WBS kontraktor Tangki Asam Sulfat (Nindya 
 - **Bobot Engineering:** bobot dokumen relatif (total 100) × bobot fase Engineering kontrak.
 - **Bobot P/C/Com:** sudah absolut di baseline (total = bobot fase); bobot grup = jumlah anaknya.
 
-### 12.3 Kendala data dan solusinya
+### 12.3 Sumber nama grup (diperbarui saat implementasi)
 
-`EPC_ITEM` hanya menyimpan baris ITEM beserta grup induk langsungnya (`GRUP_KODE`/`GRUP`). Nama grup di atasnya (disiplin, area) **tidak tersimpan**. Solusi:
-- Tabel baru **`pep_wbs_label`** (`proyek_id`, `kode`, `nama`, `level`, `sumber`), diisi saat unggah ulang baseline (baris GRUP ikut ditangkap dan disimpan ke tabel ini, **bukan** `gas_sheets`) atau dari impor Excel WBS kontraktor.
-- Bila label belum ada, tampilkan kode saja dengan tanda "nama belum tersedia" dan tombol impor label.
+`EPC_ITEM` hanya menyimpan grup induk langsung, tetapi daftar grup lengkap (kode, nama, level, bobot, posisi) **sudah tersimpan** di `EPC_REVISI.PARAMETER_JSON.groups` setiap kali baseline diunggah. WBS memakai data itu, jadi **tidak perlu tabel baru**. Baseline lama yang tidak menyimpan daftar grup disusun dari DISIPLIN + GRUP item, dengan pesan agar baseline diunggah ulang dari template.
 
 ### 12.4 Pemeriksaan otomatis
 
@@ -327,9 +325,12 @@ Bab 1 menampilkan WBS 7 level seperti WBS kontraktor Tangki Asam Sulfat (Nindya 
 - **PDF:** A3 landscape, header proyek + nomor revisi PEP, memakai engine cetak PEP yang ada.
 - Saat PEP disahkan, WBS dibekukan di snapshot revisi PEP (perubahan baseline berikutnya tidak mengubah PEP yang sudah sah).
 
-### 12.6 Rencana teknis singkat
+### 12.6 Implementasi (30 Nov 2026)
 
-- `src/lib/pep-wbs.js`: `buildWbs(pid)` merakit pohon dari `EPC_ITEM` + `ENG_BASELINE` + `pep_wbs_label` + `pep_bobot`; `checkWbs(tree)`.
-- API: `GET /api/pep/:pid/wbs`, `GET /api/pep/:pid/wbs.xlsx`, `POST /api/pep/:pid/wbs-label` (impor label).
-- Migrasi baru (nomor berikutnya setelah `018`) untuk `pep_wbs_label`.
-- UI di `src/gas/pep.html` Bab 1, prefiks CSS `pep-wbs-`.
+- `src/lib/pep-wbs.js`: `buildWbs(book, pid, {name, phaseW})` merakit pohon dari revisi baseline aktif (`ENG_PENGATURAN`/`EPC_PENGATURAN`), `toXlsx()` untuk ekspor.
+- Langkah L7 mengikuti parameter baseline aktif: pola Engineering (`ENG_REVISI.PARAMETER_JSON.pola`), milestone Procurement LN/LK (skema 3+1 atau 4+2), profil tahap Construction (seragam atau per disiplin), tahap Commissioning UJI/DOK. Pola P1 Engineering yang tidak 40/30/30 diberi peringatan.
+- Bobot fase: `pep_bobot` (Lampiran Q), cadangan bobot weekly.
+- `src/lib/pep.js`: `getWbs`, `getWbsXlsx`; `sahkan` menyimpan `snapshot.wbs`, sehingga PEP yang sudah sah menampilkan WBS beku.
+- API: `GET /api/pep/wbs?projectId=&rev=`, `GET /api/pep/wbs.xlsx?projectId=&rev=`.
+- UI `src/gas/pep.html` Bab 1 (prefiks CSS `pep-wbs-`): pohon L2–L7 bisa dilipat, cari, filter fase, kedalaman, tombol Unduh Excel dan Cetak PDF (A3 landscape, jendela cetak terpisah).
+- Tanpa migrasi baru.

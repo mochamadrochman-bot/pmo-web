@@ -170,6 +170,34 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .pep-tbl th{text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--tint);border-bottom:1px solid var(--line)}
 .pep-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+/* Bab 1 · WBS dari baseline EPCC */
+.pep-wbs{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.pep-wbs-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--tint)}
+.pep-wbs-hd h4{margin:0 auto 0 0;font-size:14px}
+.pep-wbs-hd small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:2px}
+.pep-wbs-in{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:12.5px;background:var(--card);color:var(--ink)}
+.pep-wbs-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pep-wbs-sum div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pep-wbs-sum small{display:block;font-size:11px;color:var(--muted)}
+.pep-wbs-sum b{font-size:15px;font-variant-numeric:tabular-nums}
+.pep-wbs-ck{padding:10px 14px 0}
+.pep-wbs-ck .pep-al{margin-bottom:6px}
+.pep-wbs-scroll{max-height:620px;overflow:auto}
+.pep-wbs-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.pep-wbs-t th{position:sticky;top:0;z-index:1;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--tint);border-bottom:1px solid var(--line)}
+.pep-wbs-t td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pep-wbs-t td.n,.pep-wbs-t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pep-wbs-t td.c{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+.pep-wbs-t tr.l2 td{background:var(--tint);font-weight:700}
+.pep-wbs-t tr.l3 td,.pep-wbs-t tr.l4 td{font-weight:600}
+.pep-wbs-tg{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:4px;border:0;border-radius:4px;background:none;color:var(--muted);cursor:pointer;font-size:10px;vertical-align:middle}
+.pep-wbs-tg:hover{background:var(--tint);color:var(--ink)}
+.pep-wbs-sp{display:inline-block;width:22px}
+.pep-wbs-lv{display:inline-block;min-width:22px;margin-right:6px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);text-align:center}
+.pep-wbs-st{display:inline-block;margin:0 4px 2px 0;padding:1px 6px;border-radius:999px;font-size:11px;background:var(--tint);border:1px solid var(--line);white-space:nowrap}
+.pep-wbs-auto{font-size:10.5px;color:var(--muted);font-weight:400;margin-left:6px}
+.pep-wbs-empty{padding:18px 14px;color:var(--muted);font-size:12.5px}
+.pep-wbs mark{background:var(--pep-warn-bg);color:inherit;border-radius:3px}
 .pep-tbl td.n,.pep-tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
 .pep-tbl tr:last-child td{border-bottom:0}
 
@@ -698,7 +726,8 @@ function renderRencanaHtml(babNo){
       '<tr><td>Procurement (EPC_ITEM)</td><td class="n">' + (live.epc.procCount || 0) + ' item</td></tr>' +
       '<tr><td>Construction (EPC_ITEM)</td><td class="n">' + (live.epc.consCount || 0) + ' item</td></tr>' +
       '<tr><td>Commissioning (EPC_ITEM)</td><td class="n">' + (live.epc.comCount || 0) + ' item</td></tr>' +
-      '</tbody></table>';
+      '</tbody></table>' +
+      '<div class="pep-wbs pep-noprint" id="pepWbsBox"><div class="pep-wbs-empty">Memuat WBS dari baseline EPCC…</div></div>';
   }
   if (babNo === 2) {
     const tRows = d.termin.slice(0, 24);
@@ -934,6 +963,7 @@ function renderDetail(){
       (b.catatan ? '<p style="margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)"><b>Catatan PIC:</b> ' + esc(b.catatan) + '</p>' : '') + '</div>' +
     '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 2 · Data Rencana (' + (DATA.doc.isFrozen ? 'Snapshot Beku Rev ' + DATA.doc.rev : 'Draf Aktif') + ')</span><span class="pep-lsub">Terhubung read-only ke dashboard &amp; tabel pep_*</span></div>' + renderRencanaHtml(b.no) + '</div>' +
     '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 3 · Pemantauan &amp; Pemeriksaan Otomatis</span><span class="pep-lsub">Dihitung dari data hidup</span></div>' + checksHtml + '</div>';
+  if (b.no === 1) wbsMount();
 }
 
 /* ===== Modals & Actions ===== */
@@ -1140,6 +1170,139 @@ function doRevisi(){
   if (alasan === null) return;
   api('/api/pep/revisi', { method: 'POST', body: JSON.stringify({ projectId: curPid, alasan: alasan }) })
     .then(function(r){ toast('Draf Rev ' + r.rev + ' dibuat.'); loadPep(curPid, r.rev); }).catch(function(e){ toast(e.message); });
+}
+
+/* ===== Bab 1 · WBS 7 level dari baseline EPCC (PEP-KONSEP §12) ===== */
+let WBS = null, WBS_KEY = '', WBS_OPEN = {}, WBS_DEPTH = 5, WBS_Q = '', WBS_PH = '', WBS_BUSY = false;
+function wbsKey(){ return curPid + '|' + (DATA && DATA.doc ? DATA.doc.rev : ''); }
+function wbsPct(v, d){ return v == null || isNaN(v) ? '—' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d == null ? 3 : d, maximumFractionDigits: d == null ? 3 : d }); }
+function wbsIndex(n, path){
+  n.id = path; n.kids.forEach(function(k, i){ k.pid = path; wbsIndex(k, path + '.' + i); });
+}
+function wbsMount(){
+  const box = $('pepWbsBox'); if (!box) return;
+  const key = wbsKey();
+  if (WBS && WBS_KEY === key) { wbsRender(); return; }
+  if (WBS_BUSY) return;
+  WBS_BUSY = true;
+  api('/api/pep/wbs?projectId=' + encodeURIComponent(curPid) + '&rev=' + encodeURIComponent(DATA.doc.rev)).then(function(w){
+    WBS = w; WBS_KEY = key; WBS_OPEN = {}; WBS_BUSY = false;
+    wbsIndex(WBS.root, 'r');
+    wbsRender();
+  }).catch(function(e){
+    WBS_BUSY = false;
+    const b = $('pepWbsBox'); if (b) b.innerHTML = '<div class="pep-wbs-empty">WBS gagal dimuat: ' + esc(e.message) + '</div>';
+  });
+}
+function wbsIsOpen(n){ return Object.prototype.hasOwnProperty.call(WBS_OPEN, n.id) ? WBS_OPEN[n.id] : n.lv < WBS_DEPTH; }
+function wbsToggle(id){
+  const find = function(n){ if (n.id === id) return n; for (let i = 0; i < n.kids.length; i++) { const f = find(n.kids[i]); if (f) return f; } return null; };
+  const n = find(WBS.root); if (!n) return;
+  WBS_OPEN[id] = !wbsIsOpen(n); wbsRenderBody();
+}
+function wbsSetDepth(v){ WBS_DEPTH = Number(v) || 5; WBS_OPEN = {}; wbsRenderBody(); }
+function wbsSetPh(v){ WBS_PH = v; wbsRenderBody(); }
+function wbsSearch(v){ WBS_Q = String(v || '').trim().toLowerCase(); wbsRenderBody(); }
+function wbsHl(t){
+  const s = esc(t); if (!WBS_Q) return s;
+  const i = String(t).toLowerCase().indexOf(WBS_Q); if (i < 0) return s;
+  return esc(String(t).slice(0, i)) + '<mark>' + esc(String(t).slice(i, i + WBS_Q.length)) + '</mark>' + esc(String(t).slice(i + WBS_Q.length));
+}
+function wbsMatch(n){
+  if (n._m !== undefined) return n._m;
+  const self = (n.code + ' ' + n.name + ' ' + (n.docNo || '')).toLowerCase().indexOf(WBS_Q) >= 0;
+  let kid = false; n.kids.forEach(function(k){ if (wbsMatch(k)) kid = true; });
+  n._self = self; n._m = self || kid; return n._m;
+}
+function wbsClearMatch(n){ delete n._m; delete n._self; n.kids.forEach(wbsClearMatch); }
+function wbsRows(){
+  const out = [];
+  if (WBS_Q) { wbsClearMatch(WBS.root); wbsMatch(WBS.root); }
+  const walk = function(n){
+    if (n.lv === 2 && WBS_PH && n.phase !== WBS_PH) return;
+    if (WBS_Q && !n._m) return;
+    if (n.lv > 1) {
+      const has = n.kids.length > 0, open = WBS_Q ? true : wbsIsOpen(n);
+      const pad = (n.lv - 2) * 16;
+      const tog = has ? '<button type="button" class="pep-wbs-tg" onclick="wbsToggle(\'' + n.id + '\')" aria-label="' + (open ? 'Tutup' : 'Buka') + ' ' + esc(n.code) + '">' + (open ? '▼' : '▶') + '</button>' : '<span class="pep-wbs-sp"></span>';
+      const steps = n.lv === 6 && n.steps && n.steps.length ? n.steps.map(function(s){ return '<span class="pep-wbs-st">' + esc(s.n) + ' ' + fmtNum(s.p, 2) + '%</span>'; }).join('') : '';
+      const extra = n.lv === 6 && n.docNo ? '<div style="font-size:11px;color:var(--muted)">' + wbsHl(n.docNo) + (n.pola ? ' · pola ' + esc(n.pola) : '') + '</div>'
+        : (n.lv === 6 && n.sat ? '<div style="font-size:11px;color:var(--muted)">' + (n.vol != null ? fmtNum(n.vol, 2) + ' ' : '') + esc(n.sat) + (n.type ? ' · ' + esc(n.type) : '') + '</div>' : '');
+      out.push('<tr class="l' + n.lv + '"><td class="c">' + wbsHl(n.code) + '</td>' +
+        '<td><div style="padding-left:' + pad + 'px;display:flex;align-items:flex-start">' + tog + '<span class="pep-wbs-lv">L' + n.lv + '</span><div>' + wbsHl(n.name) +
+        (n.auto ? '<span class="pep-wbs-auto">otomatis</span>' : '') + (n.lv === 2 && n.baselineRev != null ? '<span class="pep-wbs-auto">baseline Rev ' + n.baselineRev + '</span>' : '') + extra + '</div></div></td>' +
+        '<td class="n">' + wbsPct(n.w) + '</td>' +
+        '<td class="n">' + (n.lv === 2 ? (n.contractW != null ? wbsPct(n.contractW, 2) : '—') : '') + '</td>' +
+        '<td>' + steps + '</td></tr>');
+      if (!open) return;
+    }
+    n.kids.forEach(walk);
+  };
+  walk(WBS.root);
+  return out;
+}
+function wbsRenderBody(){
+  const tb = $('pepWbsBody'); if (!tb) return;
+  const rows = wbsRows();
+  tb.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="5" class="pep-wbs-empty">Tidak ada node WBS yang cocok.</td></tr>';
+}
+function wbsRender(){
+  const box = $('pepWbsBox'); if (!box || !WBS) return;
+  const r = WBS.root, ph = r.kids;
+  const cnt = { 3: 0, 4: 0, 5: 0, 6: 0 };
+  const count = function(n){ if (cnt[n.lv] !== undefined) cnt[n.lv]++; n.kids.forEach(count); }; count(r);
+  const src = WBS.source === 'SNAPSHOT' ? 'Snapshot beku PEP Rev ' + WBS.meta.rev : 'Dirakit langsung dari baseline aktif';
+  box.innerHTML =
+    '<div class="pep-wbs-hd"><h4>Work Breakdown Structure (WBS) · 7 level<small>' + esc(src) + ' · bobot = Weight Factor (% terhadap proyek)</small></h4>' +
+      '<input class="pep-wbs-in" type="search" placeholder="Cari kode / uraian" value="' + esc(WBS_Q) + '" oninput="wbsSearch(this.value)" aria-label="Cari WBS">' +
+      '<select class="pep-wbs-in" onchange="wbsSetPh(this.value)" aria-label="Filter fase"><option value="">Semua fase</option>' +
+        ph.map(function(p){ return '<option value="' + esc(p.phase) + '"' + (WBS_PH === p.phase ? ' selected' : '') + '>' + esc(p.code + ' ' + p.name) + '</option>'; }).join('') + '</select>' +
+      '<select class="pep-wbs-in" onchange="wbsSetDepth(this.value)" aria-label="Kedalaman"><option value="2">Buka sampai L2</option><option value="3">Buka sampai L3</option><option value="4">Buka sampai L4</option><option value="5">Buka sampai L5</option><option value="6">Buka sampai L6</option></select>' +
+      '<button type="button" class="pep-btn" onclick="wbsExcel()">Unduh Excel</button>' +
+      '<button type="button" class="pep-btn" onclick="wbsPdf()">Cetak PDF (A3)</button></div>' +
+    '<div class="pep-wbs-sum">' +
+      ph.map(function(p){ return '<div><small>' + esc(p.code + ' ' + p.name) + '</small><b>' + wbsPct(p.w, 2) + '%</b>' + (p.contractW != null ? '<small>kontrak ' + wbsPct(p.contractW, 2) + '%</small>' : '') + '</div>'; }).join('') +
+      '<div><small>Total WBS</small><b>' + wbsPct(r.w, 2) + '%</b><small>' + cnt[6] + ' item · ' + (cnt[3] + cnt[4] + cnt[5]) + ' grup</small></div></div>' +
+    '<div class="pep-wbs-ck">' + (WBS.checks || []).map(function(c){ return '<div class="pep-al ' + (c.level === 'info' ? 'ok' : c.level) + '">' + esc(c.text) + '</div>'; }).join('') + '</div>' +
+    '<div class="pep-wbs-scroll"><table class="pep-wbs-t"><thead><tr><th style="width:130px">Kode</th><th>Uraian</th><th class="n" style="width:110px">Bobot (%)</th><th class="n" style="width:100px">Kontrak (%)</th><th style="width:300px">Langkah kerja (L7)</th></tr></thead><tbody id="pepWbsBody"></tbody></table></div>';
+  const ds = box.querySelectorAll('select')[1]; if (ds) ds.value = String(WBS_DEPTH);
+  wbsRenderBody();
+}
+function wbsExcel(){
+  window.location.href = '/api/pep/wbs.xlsx?projectId=' + encodeURIComponent(curPid) + '&rev=' + encodeURIComponent(DATA.doc.rev);
+}
+function wbsPdf(){
+  if (!WBS) return;
+  const W = window.open('', '_blank');
+  if (!W) { toast('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini.'); return; }
+  const rows = [];
+  const walk = function(n){
+    {
+      const wf = []; for (let i = 1; i <= 7; i++) wf.push('<td class="n">' + (i === n.lv ? wbsPct(n.w, 4) : '') + '</td>');
+      rows.push('<tr class="l' + n.lv + '"><td class="c">' + esc(n.code) + '</td><td style="padding-left:' + (6 + (n.lv - 1) * 12) + 'px">' + esc(n.name) + '</td>' + wf.join('') + '<td></td></tr>');
+      if (n.lv === 6 && n.steps) n.steps.forEach(function(s){
+        const wf7 = []; for (let i = 1; i <= 7; i++) wf7.push('<td class="n">' + (i === 7 ? wbsPct(n.w * s.p / 100, 4) : '') + '</td>');
+        rows.push('<tr class="l7"><td></td><td style="padding-left:' + (6 + 6 * 12) + 'px">' + esc(s.n) + '</td>' + wf7.join('') + '<td class="n">' + fmtNum(s.p, 2) + '%</td></tr>');
+      });
+    }
+    n.kids.forEach(walk);
+  };
+  walk(WBS.root);
+  const m = WBS.meta || {};
+  W.document.write('<!doctype html><html><head><meta charset="utf-8"><title>WBS ' + esc(m.projectId) + ' PEP Rev ' + esc(m.rev) + '</title><style>' +
+    '@page{size:A3 landscape;margin:10mm}body{font:10px/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0}' +
+    'h1{font-size:15px;margin:0 0 2px}.sub{color:#555;margin-bottom:8px}' +
+    'table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:2px 4px;vertical-align:top}' +
+    'th{background:#e5e7eb;font-size:9.5px;text-transform:uppercase}thead{display:table-header-group}tr{page-break-inside:avoid}' +
+    'td.n{text-align:right;white-space:nowrap}td.c{white-space:nowrap}' +
+    'tr.l1 td{background:#1f2937;color:#fff;font-weight:700}tr.l2 td{background:#d1d5db;font-weight:700}tr.l3 td{background:#e5e7eb;font-weight:700}tr.l4 td{background:#f3f4f6;font-weight:600}tr.l5 td{font-weight:600}tr.l7 td{color:#444;font-size:9.5px}' +
+    '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' +
+    '<h1>WORK BREAKDOWN STRUCTURE (WBS)</h1><div class="sub">' + esc(m.projectName || '') + ' · PEP Rev ' + esc(m.rev) + ' (' + esc(m.status || '') + ') · ' +
+      (WBS.source === 'SNAPSHOT' ? 'snapshot beku' : 'dari baseline aktif') + ' · dicetak ' + esc(new Date().toLocaleString('id-ID')) + '</div>' +
+    '<table><thead><tr><th style="width:90px">Kode</th><th>Uraian</th><th>WF 1</th><th>WF 2</th><th>WF 3</th><th>WF 4</th><th>WF 5</th><th>WF 6</th><th>WF 7</th><th>Langkah %</th></tr></thead><tbody>' +
+    rows.join('') + '</tbody></table></body></html>');
+  W.document.close();
+  setTimeout(function(){ try { W.focus(); W.print(); } catch (e) {} }, 400);
 }
 
 function printPep(){

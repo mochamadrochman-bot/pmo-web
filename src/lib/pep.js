@@ -17,6 +17,7 @@ const fx = require('./fx');
 const access = require('./access');
 const groups = require('./groups');
 const arsip = require('../arsip/service');
+const pepWbs = require('./pep-wbs');
 
 const CLUSTERS = [
   { id: 'C1', title: '1. Baseline (Lingkup, Jadwal, Biaya, Progres)', babs: [1, 2, 3, 4] },
@@ -1252,6 +1253,37 @@ async function ajukan(user, body) {
   return { ok: true, status: 'DIAJUKAN' };
 }
 
+// ===== Bab 1 · WBS lengkap dari baseline EPCC (PEP-KONSEP §12) =====
+
+function phaseWeights(bobot) {
+  const out = {};
+  ['E', 'P', 'C', 'COM'].forEach((k) => {
+    const rows = (bobot || []).filter((r) => r.bidang === k);
+    if (!rows.length) return;
+    const total = rows.find((r) => !String(r.disiplin || '').trim() || /^(engineering|procurement|construction|commissioning|total)$/i.test(String(r.disiplin).trim()));
+    out[k] = Number((total ? Number(total.bobot) : rows.reduce((a, r) => a + Number(r.bobot || 0), 0)).toFixed(4));
+  });
+  return out;
+}
+
+async function getWbs(user, projectId, reqRev) {
+  const d = await getPepData(user, projectId, reqRev);
+  if (d.lockedDraft) throw err(d.message, 403);
+  const meta = { projectId: d.projectId, projectName: d.projectName, rev: d.doc.rev, status: d.doc.status, frozen: d.doc.isFrozen };
+  if (d.doc.isFrozen) {
+    const q = await db.query('select snapshot from pep_docs where project_id = $1 and rev = $2', [d.projectId, d.doc.rev]);
+    const snap = q.rows[0] && q.rows[0].snapshot;
+    if (snap && snap.wbs) return Object.assign({ meta, source: 'SNAPSHOT' }, snap.wbs);
+  }
+  const wbs = pepWbs.buildWbs(store.book(), d.projectId, { name: d.projectName, phaseW: phaseWeights(d.bobot) });
+  return Object.assign({ meta, source: 'LIVE' }, wbs);
+}
+
+async function getWbsXlsx(user, projectId, reqRev) {
+  const w = await getWbs(user, projectId, reqRev);
+  return { buffer: pepWbs.toXlsx(XLSX, w, w.meta), fileName: `WBS_${w.meta.projectId}_PEP-Rev${w.meta.rev}.xlsx` };
+}
+
 async function sahkan(user, body) {
   const pid = normKey(body.projectId);
   const rev = Number(body.rev || 0);
@@ -1271,6 +1303,7 @@ async function sahkan(user, body) {
     bobot: cur.bobot,
     profile: cur.live.profile,
     weeklyBobot: cur.live.weekly.bobot,
+    wbs: pepWbs.buildWbs(store.book(), pid, { name: cur.projectName, phaseW: phaseWeights(cur.bobot) }),
   };
   await db.query(
     `update pep_docs set status = 'DIGANTI', updated_at = now()
@@ -1322,4 +1355,5 @@ module.exports = {
   importTermin, importBobot,
   saveRegister, deleteRegister,
   ajukan, sahkan, buatRevisi,
+  getWbs, getWbsXlsx,
 };
