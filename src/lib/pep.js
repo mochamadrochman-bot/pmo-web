@@ -30,8 +30,8 @@ const BAB_META = [
   { no: 1, cl: 'C1', title: 'Work Breakdown Structure (WBS)', src: 'Lampiran Q, J · EPCC · Master Schedule', def: 'Struktur hierarkis penguraian lingkup pekerjaan proyek menjadi paket-paket kerja terkelola (Disiplin → Fasilitas → Kategori → Jenis Pekerjaan).' },
   { no: 2, cl: 'C1', title: 'Jadwal Proyek (Project Schedule)', src: 'Lampiran K, L, M · Master Schedule', def: 'Rencana lini masa proyek terintegrasi yang memuat jalur kritis (critical path), kurva S rencana, dan tonggak capaian (milestone) kontrak.' },
   { no: 3, cl: 'C1', title: 'Pengendalian Biaya & Anggaran', src: 'Lampiran K, N, G, Q · FX', def: 'Kerangka alokasi anggaran, jadwal pembayaran/termin, amortisasi uang muka, pajak, serta pemantauan jaminan dan asuransi proyek.' },
-  { no: 4, cl: 'C1', title: 'Metode Pengukuran Kemajuan', src: 'Lampiran Q (90-05) · EPCC', def: 'Prosedur objektif perhitungan progres fisik per bidang (Engineering, Procurement, Construction, Commissioning), bobot disiplin, dan batas cut-off.' },
-  { no: 5, cl: 'C2', title: 'Penetapan Tim Pelaksana Proyek', src: 'Lampiran B, C, E, O · Tim Akun', def: 'Susunan struktur organisasi proyek (Pemilik & Kontraktor), penetapan pejabat kunci, personil start-up, dan komposisi minimal personel K3.' },
+  { no: 4, cl: 'C1', title: 'Metode Pengukuran Kemajuan', src: 'Dashboard Mingguan · EPCC (Opsional Lampiran Q)', def: 'Prosedur objektif perhitungan progres fisik per bidang (Engineering, Procurement, Construction, Commissioning), bobot disiplin, dan batas cut-off.' },
+  { no: 5, cl: 'C2', title: 'Penetapan Tim Pelaksana Proyek', src: 'Struktur Organisasi Proyek · Lampiran B, C, E, O', def: 'Susunan struktur organisasi proyek (Pemilik & Kontraktor), penetapan pejabat kunci, personil start-up, dan komposisi minimal personel K3.' },
   { no: 6, cl: 'C2', title: 'Review & Approval Dokumen', src: 'Lampiran Q (90-04) · Engineering', def: 'Tata cara penelaahan dan persetujuan dokumen teknis/enjiniring (IFR, IFA, IFC/IFU) beserta SLA waktu review dan mekanisme notifikasi.' },
   { no: 7, cl: 'C3', title: 'Manajemen Risiko', src: 'pep_register (RISIKO) · Weekly · Isu', def: 'Kerangka pengelolaan risiko proyek menggunakan Matriks 5×5 (Likelihood × Impact), identifikasi Risk Register, Risk Owner, dan rencana mitigasi.' },
   { no: 8, cl: 'C3', title: 'Pengendalian Pengadaan & Pemasok', src: 'Lampiran J, N · Procurement', def: 'Strategi pengadaan barang/jasa lokal & impor (FAT/FOB/MOS), daftar pemasok utama, serta pengendalian komitmen dan jaminan TKDN.' },
@@ -48,6 +48,39 @@ const MONTHS_ID = {
   JAN: 0, FEB: 1, MAR: 2, APR: 3, MEI: 4, MAY: 4, JUN: 5,
   JUL: 6, AGU: 7, AUG: 7, SEP: 8, OKT: 9, OCT: 9, NOV: 10, DES: 11, DEC: 11,
 };
+
+const ORG_PRESET_MANAGERS = [
+  'Engineering Manager',
+  'Procurement Manager',
+  'Construction Manager',
+  'Commissioning / Start-up Manager',
+  'Project Control / Admin Manager',
+  'QA / QC Manager',
+  'HSE / K3L Manager',
+];
+
+function sanitizeOrgSide(raw, defaultPmRole) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const pmRaw = s.pm && typeof s.pm === 'object' ? s.pm : {};
+  const pm = {
+    jabatan: String(pmRaw.jabatan || defaultPmRole).trim().slice(0, 80) || defaultPmRole,
+    nama: String(pmRaw.nama || '').trim().slice(0, 120),
+  };
+  const inMgrs = Array.isArray(s.managers) ? s.managers : [];
+  const managers = inMgrs.slice(0, 12).map((m, idx) => ({
+    jabatan: String((m && m.jabatan) || ORG_PRESET_MANAGERS[idx] || 'Manager').trim().slice(0, 80),
+    nama: String((m && m.nama) || '').trim().slice(0, 120),
+  })).filter((m) => m.jabatan && m.nama);
+  return { pm, managers };
+}
+
+function sanitizeOrg(raw) {
+  const o = raw && typeof raw === 'object' ? raw : {};
+  return {
+    owner: sanitizeOrgSide(o.owner, 'PM Proyek'),
+    contractor: sanitizeOrgSide(o.contractor, 'Project Manager Kontraktor'),
+  };
+}
 
 // ===== Hak Akses (§10.2) =====
 
@@ -667,12 +700,13 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
     add(3, 'warn', 'Belum ada catatan Jaminan atau Polis Asuransi di Document Control.');
   }
 
-  // Bab 4: Perbandingan Bobot Kontrak vs Dashboard (§10.5)
+  // Bab 4: Perbandingan Bobot Kontrak vs Dashboard (default selaras otomatis)
   const kBobot = { E: 0, P: 0, C: 0, COM: 0 };
   bobot.forEach((b) => { if (kBobot[b.bidang] !== undefined) kBobot[b.bidang] += Number(b.bobot || 0); });
   if (!bobot.length) {
-    add(4, 'warn', 'Bobot kontrak (Lampiran Q) belum diimpor untuk dibandingkan dengan bobot dashboard.');
+    add(4, 'warn', 'Bobot 4 bidang EPCC belum tersedia di dashboard maupun Lampiran Q.');
   } else {
+    const isAutoSynced = bobot.every((b) => b.sumber === 'Dashboard');
     const diffs = [];
     [['E', 'Engineering'], ['P', 'Procurement'], ['C', 'Construction'], ['COM', 'Commissioning']].forEach(([k, lbl]) => {
       const dVal = live.weekly.bobot[k];
@@ -682,14 +716,28 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
       }
     });
     if (diffs.length) add(4, 'warn', `Selisih bobot kontrak vs dashboard (rumus lama tetap dipertahankan): ${diffs.join('; ')}.`);
-    else add(4, 'ok', 'Bobot 4 bidang kontrak sesuai dengan bobot di dashboard.');
+    else add(4, 'ok', isAutoSynced ? 'Bobot 4 bidang kontrak diselaraskan otomatis dengan bobot di dashboard.' : 'Bobot 4 bidang kontrak sesuai dengan bobot di dashboard.');
   }
 
-  // Bab 5: Tim Pelaksana
-  if (live.profile.contractor || live.teamUsers.length) {
-    add(5, 'ok', `Kontraktor pelaksana: ${live.profile.contractor || '—'} · ${live.teamUsers.length} personel tim internal terdaftar di akses proyek.`);
+  // Bab 5: Tim Pelaksana (Struktur Organisasi Manual Opsi A: Tim Pemilik + Tim Kontraktor)
+  const org = kontrak.org || {};
+  const ownerOrg = org.owner || {};
+  const ownPmName = String((ownerOrg.pm && ownerOrg.pm.nama) || '').trim();
+  const ownMgrs = (Array.isArray(ownerOrg.managers) ? ownerOrg.managers : []).filter((m) => String(m.nama || '').trim());
+  const ctrOrg = org.contractor || {};
+  const ctrPmName = String((ctrOrg.pm && ctrOrg.pm.nama) || '').trim();
+  const ctrMgrs = (Array.isArray(ctrOrg.managers) ? ctrOrg.managers : []).filter((m) => String(m.nama || '').trim());
+
+  if (ownPmName && ownMgrs.length > 0) {
+    const ktrInfo = live.profile.contractor
+      ? ` · Kontraktor: ${live.profile.contractor}` + (ctrPmName ? ` (PM: ${ctrPmName}, ${ctrMgrs.length} Manager)` : '')
+      : (ctrPmName ? ` · PM Kontraktor: ${ctrPmName} (${ctrMgrs.length} Manager)` : '');
+    add(5, 'ok', `Struktur Tim Pemilik lengkap: PM Proyek ${ownPmName} dengan ${ownMgrs.length} Manager${ktrInfo}.`);
   } else {
-    add(5, 'warn', 'Nama kontraktor dan personel kunci proyek belum dilengkapi.');
+    const missing = [];
+    if (!ownPmName) missing.push('PM Proyek (Pemilik)');
+    if (!ownMgrs.length) missing.push('minimal 1 Manager di bawah PM Proyek');
+    add(5, 'warn', `Struktur organisasi proyek belum lengkap: isi ${missing.join(' & ')} pada Bab 05.`);
   }
 
   // Bab 6: Review Dokumen
@@ -797,7 +845,19 @@ async function getPepData(user, projectId, reqRev) {
     pph: r.pph != null ? Number(r.pph) : null,
     bersih: r.bersih != null ? Number(r.bersih) : null,
   }));
-  const bobot = snap ? (snap.bobot || []) : bobotQ.rows.map((r) => ({ ...r, bobot: Number(r.bobot || 0) }));
+  let bobot = snap ? (snap.bobot || []) : bobotQ.rows.map((r) => ({ ...r, bobot: Number(r.bobot || 0) }));
+  if (!bobot.length && live.weekly && live.weekly.bobot) {
+    bobot = [['E', 'Engineering'], ['P', 'Procurement'], ['C', 'Construction'], ['COM', 'Commissioning']]
+      .filter(([k]) => live.weekly.bobot[k] !== null && live.weekly.bobot[k] !== undefined)
+      .map(([k, lbl]) => ({
+        id: null,
+        bidang: k,
+        disiplin: lbl,
+        tahap: '',
+        bobot: Number(live.weekly.bobot[k]),
+        sumber: 'Dashboard',
+      }));
+  }
   const registers = regQ.rows;
   const checks = buildChecks(live, kontrak, termin, bobot, registers);
 
@@ -846,6 +906,7 @@ async function getPepData(user, projectId, reqRev) {
     })),
     summary: { lengkapCount, totalBabs: 15, warnCount },
     clusters: CLUSTERS,
+    orgPresets: ORG_PRESET_MANAGERS,
     babs,
     kontrak,
     termin,
@@ -890,7 +951,10 @@ async function saveBab(user, body) {
 async function saveKontrak(user, body) {
   const pid = normKey(body.projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak mengubah Data Kontrak proyek ini.', 403);
-  const data = body.data && typeof body.data === 'object' ? body.data : {};
+  const prevQ = await db.query('select data from pep_kontrak where project_id = $1', [pid]);
+  const prevData = (prevQ.rows[0] && prevQ.rows[0].data) || {};
+  const data = Object.assign({}, body.data && typeof body.data === 'object' ? body.data : {});
+  if (data.org === undefined && prevData.org) data.org = prevData.org;
   await db.query(
     `insert into pep_kontrak (project_id, data, updated_by, updated_at)
      values ($1, $2::jsonb, $3, now())
@@ -898,6 +962,22 @@ async function saveKontrak(user, body) {
     [pid, JSON.stringify(data), user.username]
   );
   return { ok: true, projectId: pid, data };
+}
+
+async function saveOrg(user, body) {
+  const pid = normKey(body.projectId);
+  if (!canEdit(user, pid)) throw err('Anda tidak berhak mengubah Struktur Organisasi proyek ini.', 403);
+  const prevQ = await db.query('select data from pep_kontrak where project_id = $1', [pid]);
+  const prevData = (prevQ.rows[0] && prevQ.rows[0].data) || {};
+  const org = sanitizeOrg(body.org);
+  const nextData = Object.assign({}, prevData, { org });
+  await db.query(
+    `insert into pep_kontrak (project_id, data, updated_by, updated_at)
+     values ($1, $2::jsonb, $3, now())
+     on conflict (project_id) do update set data = excluded.data, updated_by = excluded.updated_by, updated_at = now()`,
+    [pid, JSON.stringify(nextData), user.username]
+  );
+  return { ok: true, projectId: pid, org };
 }
 
 async function suggestKontrakFromDocText(user, projectId) {
@@ -1160,10 +1240,10 @@ async function buatRevisi(user, body) {
 }
 
 module.exports = {
-  CLUSTERS, BAB_META,
+  CLUSTERS, BAB_META, ORG_PRESET_MANAGERS,
   canView, canEdit, canApprove,
   listProjects, getPepData,
-  saveBab, saveKontrak, suggestKontrakFromDocText,
+  saveBab, saveKontrak, saveOrg, suggestKontrakFromDocText,
   importTermin, importBobot,
   saveRegister, deleteRegister,
   ajukan, sahkan, buatRevisi,

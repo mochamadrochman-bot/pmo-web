@@ -47,6 +47,12 @@ router.put('/api/pep/kontrak', requireUser, wrap(async (req) => {
   return r;
 }));
 
+router.put('/api/pep/org', requireUser, wrap(async (req) => {
+  const r = await pep.saveOrg(req.user, req.body || {});
+  await audit(req.user, 'pep_save_org', 'pep', r.projectId, {}).catch(() => {});
+  return r;
+}));
+
 router.post('/api/pep/kontrak/usul', requireUser, wrap((req) => pep.suggestKontrakFromDocText(req.user, (req.body || {}).projectId)));
 
 router.post('/api/pep/termin/impor', requireUser, wrap(async (req) => {

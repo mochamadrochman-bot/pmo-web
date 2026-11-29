@@ -187,6 +187,22 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-rc{height:34px;border-radius:6px;display:grid;place-items:center}
 .pep-rl{background:#dcfce7;color:#166534}.pep-rm{background:#fef9c3;color:#854d0e}.pep-rh{background:#fed7aa;color:#9a3412}.pep-re{background:#fecaca;color:#991b1b}
 
+/* Org Chart Bab 05 */
+.pep-org-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.pep-org-box{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pep-org-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.pep-org-tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pri)}
+.pep-org-pm{background:var(--card);border:1.5px solid var(--pri);border-radius:10px;padding:10px 14px;text-align:center;max-width:320px;margin:0 auto}
+.pep-org-pm small{display:block;font-size:11px;font-weight:700;color:var(--pri);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.pep-org-pm b{display:block;font-size:14px;color:var(--navy)}
+.pep-org-stem{width:2px;height:14px;background:var(--line);margin:0 auto}
+.pep-org-mgrs{border-top:2px solid var(--line);padding-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.pep-org-card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.pep-org-card small{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.pep-org-card b{display:block;font-size:13px;color:var(--ink)}
+.pep-org-rows{display:grid;gap:8px;margin-top:6px}
+.pep-org-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+
 /* Modal */
 .pep-mb{position:fixed;inset:0;z-index:90;background:rgba(7,20,36,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
 .pep-dlg{width:min(720px,100%);background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.4);overflow:hidden}
@@ -210,7 +226,7 @@ textarea.pep-inp{min-height:92px;resize:vertical}
   .pep-form{grid-template-columns:1fr}
 }
 @media print{
-  .top,aside.side,.pep-bar,.pep-toc,.pep-hbtn,.pep-mb,.pep-toast,#pepMainViews{display:none!important}
+  .top,aside.side,.pep-bar,.pep-toc,.pep-hbtn,.pep-mb,.pep-toast,.pep-noprint,#pepMainViews{display:none!important}
   .pep-wrap{padding:0!important;max-width:none!important}
   .pep-hero{color:#000!important;background:#fff!important;border:1px solid #cbd5e1;box-shadow:none!important}
   .pep-hero::before{display:none!important}
@@ -435,6 +451,32 @@ textarea.pep-inp{min-height:92px;resize:vertical}
   </div>
 </div>
 
+<!-- Modal Struktur Organisasi Proyek (Bab 05 · Opsi A) -->
+<div class="pep-mb" id="mOrg" hidden>
+  <div class="pep-dlg">
+    <div class="pep-dh"><h2>Struktur Organisasi Proyek</h2><button type="button" class="pep-btn" onclick="closeM('mOrg')">Tutup</button></div>
+    <div class="pep-db">
+      <div class="pep-tabs" style="margin-bottom:14px">
+        <button type="button" class="pep-tab on" id="orgTabOwn" onclick="setOrgTab('owner')">Tim Pemilik (PMO)</button>
+        <button type="button" class="pep-tab" id="orgTabCtr" onclick="setOrgTab('contractor')">Tim Kontraktor Pelaksana</button>
+      </div>
+      <div class="pep-form" style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)">
+        <label class="pep-f"><span>Jabatan Pimpinan</span><input class="pep-inp" id="orgPmRole" placeholder="mis. PM Proyek"></label>
+        <label class="pep-f"><span>Nama PM Proyek</span><input class="pep-inp" id="orgPmName" placeholder="Nama lengkap PM Proyek"></label>
+      </div>
+      <div class="pep-org-row" style="margin-bottom:4px">
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">Jabatan Manager di Bawah PM</span>
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">Nama Pejabat</span>
+      </div>
+      <div class="pep-org-rows" id="orgMgrRows"></div>
+    </div>
+    <div class="pep-df">
+      <button type="button" class="pep-btn" onclick="closeM('mOrg')">Batal</button>
+      <button type="button" class="pep-btn pri" onclick="submitOrg()">Simpan Struktur Tim</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const appUrl = <?!= JSON.stringify(appUrl || '/app') ?>;
 const initialProjectName = <?!= JSON.stringify(initialProjectName || '') ?>;
@@ -458,7 +500,7 @@ const P = {
   moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
 };
-let PROJS = [], DATA = null, curPid = '', curRev = '', curView = 'overview', curCl = 'ALL', curBab = 1, impKind = 'termin', regJenis = 'K3', regEditId = 0;
+let PROJS = [], DATA = null, curPid = '', curRev = '', curView = 'overview', curCl = 'ALL', curBab = 1, impKind = 'termin', regJenis = 'K3', regEditId = 0, orgTab = 'owner', orgDraft = null;
 
 function $(id){ return document.getElementById(id); }
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -722,25 +764,53 @@ function renderRencanaHtml(babNo){
   if (babNo === 4) {
     const kSum = { E: 0, P: 0, C: 0, COM: 0 };
     d.bobot.forEach(function(x){ if (kSum[x.bidang] !== undefined) kSum[x.bidang] += Number(x.bobot || 0); });
+    const isAutoSynced = !d.bobot.length || d.bobot.every(function(x){ return x.sumber === 'Dashboard'; });
     const flds = w.fields || {};
     const rows = [['E','Engineering'],['P','Procurement'],['C','Construction'],['COM','Commissioning']].map(function(f){
-      const kv = d.bobot.length ? fmtNum(kSum[f[0]]) + '%' : '—';
-      const dv = w.bobot[f[0]] != null ? fmtNum(w.bobot[f[0]]) + '%' : '—';
-      const diff = (d.bobot.length && w.bobot[f[0]] != null) ? (w.bobot[f[0]] - kSum[f[0]]) : null;
+      const dNum = w.bobot[f[0]] != null ? Number(w.bobot[f[0]]) : null;
+      const kNum = d.bobot.length ? kSum[f[0]] : dNum;
+      const kv = kNum != null ? fmtNum(kNum) + '%' : '—';
+      const dv = dNum != null ? fmtNum(dNum) + '%' : '—';
+      const diff = (kNum != null && dNum != null) ? Number((dNum - kNum).toFixed(2)) : null;
       const fd = flds[f[0]] || {};
-      return '<tr><td><b>' + f[1] + '</b></td><td class="n">' + kv + '</td><td class="n">' + dv + '</td><td class="n">' + (diff != null ? (diff >= 0 ? '+' : '') + fmtNum(diff) + '%' : '—') + '</td><td class="n">' + (fd.plan != null ? fmtNum(fd.plan) + '%' : '—') + '</td><td class="n">' + (fd.actual != null ? fmtNum(fd.actual) + '%' : '—') + '</td></tr>';
+      return '<tr><td><b>' + f[1] + '</b></td><td class="n">' + kv + '</td><td class="n">' + dv + '</td><td class="n">' + (diff != null ? (diff > 0 ? '+' : '') + fmtNum(diff) + '%' : '—') + '</td><td class="n">' + (fd.plan != null ? fmtNum(fd.plan) + '%' : '—') + '</td><td class="n">' + (fd.actual != null ? fmtNum(fd.actual) + '%' : '—') + '</td></tr>';
     }).join('');
-    return '<table class="pep-tbl"><thead><tr><th>Bidang</th><th class="n">Bobot Kontrak (Q)</th><th class="n">Bobot Dashboard</th><th class="n">Selisih</th><th class="n">Plan W' + (w.latestWeek || '-') + '</th><th class="n">Aktual W' + (w.latestWeek || '-') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    return '<table class="pep-tbl"><thead><tr><th>Bidang</th><th class="n">Bobot Kontrak</th><th class="n">Bobot Dashboard</th><th class="n">Selisih</th><th class="n">Plan W' + (w.latestWeek || '-') + '</th><th class="n">Aktual W' + (w.latestWeek || '-') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      (isAutoSynced ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Bobot kontrak diselaraskan otomatis dengan bobot dashboard (tidak perlu impor dari kontrak luar).</p>' : '');
   }
   if (babNo === 5) {
-    const us = live.teamUsers || [];
+    const org = k.org || {};
+    const own = org.owner || {};
+    const ctr = org.contractor || {};
+    const ownPm = own.pm || {};
+    const ctrPm = ctr.pm || {};
+    const ownMgrs = (Array.isArray(own.managers) ? own.managers : []).filter(function(m){ return String(m.nama || '').trim(); });
+    const ctrMgrs = (Array.isArray(ctr.managers) ? ctr.managers : []).filter(function(m){ return String(m.nama || '').trim(); });
+    const renderOrgBox = function(badge, side, fallbackRole, emptyMsg){
+      const pm = (side && side.pm) || {};
+      const pmName = String(pm.nama || '').trim();
+      const mgrs = (Array.isArray(side && side.managers) ? side.managers : []).filter(function(m){ return String(m.nama || '').trim(); });
+      const body = (pmName || mgrs.length)
+        ? '<div class="pep-org-pm"><small>' + esc(pm.jabatan || fallbackRole) + '</small><b>' + esc(pmName || 'Belum diisi') + '</b></div>' +
+          (mgrs.length ? '<div class="pep-org-stem"></div><div class="pep-org-mgrs">' + mgrs.map(function(m){
+            return '<div class="pep-org-card"><small>' + esc(m.jabatan) + '</small><b>' + esc(m.nama) + '</b></div>';
+          }).join('') + '</div>' : '')
+        : '<p style="font-size:12.5px;color:var(--muted);margin:0">' + esc(emptyMsg) + '</p>';
+      return '<div class="pep-org-box"><div class="pep-org-hd"><span class="pep-org-tag">' + esc(badge) + '</span><small style="color:var(--muted)">' + mgrs.length + ' Manager</small></div>' + body + '</div>';
+    };
+    const topBar = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+      '<b style="font-size:13px">Struktur Organisasi Proyek (Pemilik &amp; Kontraktor)</b>' +
+      (DATA.canEdit ? '<button type="button" class="pep-btn pri pep-noprint" onclick="openOrgModal()">Atur Struktur Tim</button>' : '') +
+      '</div>';
     return '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>Kontraktor Pelaksana</small><b>' + esc(p.contractor || 'Belum diisi') + '</b></div>' +
-      '<div class="pep-kpi"><small>Tim Proyek Internal</small><b>' + esc(p.team || '—') + '</b></div>' +
-      '<div class="pep-kpi"><small>Akun Terdaftar di Proyek</small><b>' + us.length + ' Personel</b></div></div>' +
-      (us.length ? '<table class="pep-tbl"><thead><tr><th>Nama Personel</th><th>Peran Sistem</th><th>Tim</th></tr></thead><tbody>' +
-        us.map(function(u){ return '<tr><td><b>' + esc(u.name) + '</b></td><td>' + esc(u.role) + '</td><td>' + esc(u.team || '—') + '</td></tr>'; }).join('') +
-        '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">Lengkapi nama pejabat kunci proyek dari Lampiran B/C/E pada ketentuan bab.</p>');
+      '<div class="pep-kpi"><small>PM Proyek (Pemilik)</small><b>' + esc((ownPm.nama || '').trim() || 'Belum diisi') + '</b></div>' +
+      '<div class="pep-kpi"><small>Manager Tim Pemilik</small><b>' + ownMgrs.length + ' Jabatan</b></div>' +
+      '<div class="pep-kpi"><small>Tim Kontraktor</small><b>' + ((ctrPm.nama || '').trim() || ctrMgrs.length ? (ctrPm.nama ? 'PM + ' : '') + ctrMgrs.length + ' Manager' : 'Belum diisi') + '</b></div>' +
+      '</div>' + topBar + '<div class="pep-org-grid">' +
+      renderOrgBox('Tim Pemilik (PMO)', own, 'PM Proyek', 'Belum diisi — klik Atur Struktur Tim untuk mengisi PM Proyek dan Manager di bawahnya.') +
+      renderOrgBox('Tim Kontraktor Pelaksana', ctr, 'Project Manager Kontraktor', 'Opsional — isi bila struktur PM dan Manager Kontraktor sudah ditetapkan.') +
+      '</div>';
   }
   if (babNo === 6) {
     return '<div class="pep-flow">' +
@@ -935,7 +1005,7 @@ function setImpKind(k){
   $('impTabQ').classList.toggle('on', k === 'bobot');
   $('impHint').textContent = k === 'termin'
     ? 'Header yang dikenali: no, bulan, pct_cum, pct, nilai, um_potong, pph, bersih, milestone, catatan'
-    : 'Header yang dikenali: bidang (E/P/C/COM), disiplin, tahap, bobot, sumber';
+    : 'Opsional — default bobot kontrak sudah otomatis disamakan dengan bobot dashboard. Header: bidang (E/P/C/COM), disiplin, tahap, bobot, sumber';
 }
 function submitImpor(){
   const f = $('impFile').files && $('impFile').files[0];
@@ -974,6 +1044,69 @@ function delReg(id){
   if (!confirm('Hapus item register ini?')) return;
   api('/api/pep/register/' + id + '/delete', { method: 'POST', body: JSON.stringify({ projectId: curPid }) })
     .then(function(){ toast('Item dihapus.'); loadPep(curPid, DATA.doc.rev); })
+    .catch(function(e){ toast(e.message); });
+}
+
+function buildOrgSideDraft(saved, defaultPmRole){
+  const presets = (DATA && DATA.orgPresets) || ['Engineering Manager','Procurement Manager','Construction Manager','Commissioning / Start-up Manager','Project Control / Admin Manager','QA / QC Manager','HSE / K3L Manager'];
+  const s = saved && typeof saved === 'object' ? saved : {};
+  const pm = s.pm || {};
+  const savedMgrs = Array.isArray(s.managers) ? s.managers : [];
+  const used = {};
+  const managers = presets.map(function(role){
+    const hitIdx = savedMgrs.findIndex(function(m, i){ return !used[i] && String(m.jabatan || '').trim().toLowerCase() === role.toLowerCase(); });
+    if (hitIdx >= 0) { used[hitIdx] = true; return { jabatan: savedMgrs[hitIdx].jabatan || role, nama: savedMgrs[hitIdx].nama || '' }; }
+    return { jabatan: role, nama: '' };
+  });
+  savedMgrs.forEach(function(m, i){
+    if (!used[i] && (m.jabatan || m.nama)) managers.push({ jabatan: m.jabatan || '', nama: m.nama || '' });
+  });
+  return { pm: { jabatan: pm.jabatan || defaultPmRole, nama: pm.nama || '' }, managers: managers };
+}
+function flushOrgSide(){
+  if (!orgDraft) return;
+  const rows = [];
+  document.querySelectorAll('#orgMgrRows .pep-org-row').forEach(function(r){
+    const inps = r.querySelectorAll('input');
+    rows.push({ jabatan: (inps[0] && inps[0].value || '').trim(), nama: (inps[1] && inps[1].value || '').trim() });
+  });
+  orgDraft[orgTab] = {
+    pm: { jabatan: $('orgPmRole').value.trim(), nama: $('orgPmName').value.trim() },
+    managers: rows
+  };
+}
+function renderOrgTab(){
+  const side = (orgDraft && orgDraft[orgTab]) || buildOrgSideDraft(null, orgTab === 'owner' ? 'PM Proyek' : 'Project Manager Kontraktor');
+  $('orgTabOwn').classList.toggle('on', orgTab === 'owner');
+  $('orgTabCtr').classList.toggle('on', orgTab === 'contractor');
+  $('orgPmRole').value = side.pm.jabatan || '';
+  $('orgPmName').value = side.pm.nama || '';
+  $('orgMgrRows').innerHTML = side.managers.map(function(m){
+    return '<div class="pep-org-row">' +
+      '<input class="pep-inp" value="' + esc(m.jabatan) + '" placeholder="Jabatan">' +
+      '<input class="pep-inp" value="' + esc(m.nama) + '" placeholder="Nama pejabat">' +
+      '</div>';
+  }).join('');
+}
+function setOrgTab(tab){
+  flushOrgSide();
+  orgTab = tab;
+  renderOrgTab();
+}
+function openOrgModal(){
+  const org = (DATA && DATA.kontrak && DATA.kontrak.org) || {};
+  orgDraft = {
+    owner: buildOrgSideDraft(org.owner, 'PM Proyek'),
+    contractor: buildOrgSideDraft(org.contractor, 'Project Manager Kontraktor')
+  };
+  orgTab = 'owner';
+  renderOrgTab();
+  $('mOrg').hidden = false;
+}
+function submitOrg(){
+  flushOrgSide();
+  api('/api/pep/org', { method: 'PUT', body: JSON.stringify({ projectId: curPid, org: orgDraft }) })
+    .then(function(){ closeM('mOrg'); toast('Struktur organisasi tim tersimpan.'); loadPep(curPid, DATA.doc.rev); })
     .catch(function(e){ toast(e.message); });
 }
 
