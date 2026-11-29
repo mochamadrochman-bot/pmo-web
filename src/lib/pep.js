@@ -499,11 +499,13 @@ async function getPepData(user, projectId, reqRev) {
   }
 
   const live = await readDashboardLive(pid);
+  const pEntry = arsip.projects().find((x) => norm(x.id) === pid);
+  const fullProjName = (live.profile.name && live.profile.name !== pid) ? live.profile.name : ((pEntry && pEntry.name) || pid);
 
   if (!editor && !activeDoc) {
     return {
       projectId: pid,
-      projectName: live.profile.name || pid,
+      projectName: fullProjName,
       lockedDraft: true,
       message: 'Dokumen PEP proyek ini masih dalam penyusunan draf oleh Admin/PIC dan belum disahkan.',
       revs: [],
@@ -566,7 +568,7 @@ async function getPepData(user, projectId, reqRev) {
 
   return {
     projectId: pid,
-    projectName: live.profile.name || pid,
+    projectName: fullProjName,
     lockedDraft: false,
     doc: {
       rev: activeDoc.rev,
