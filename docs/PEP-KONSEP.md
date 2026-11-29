@@ -278,3 +278,58 @@ Nilai kontrak **tidak** disimpan ulang; dibaca dari `contract_fx`.
 - Jangan menulis apa pun ke `gas_sheets` dari modul PEP.
 - Sebelum Tahap 1, cocokkan nama sheet/kolom yang dibaca (DATA BULANAN, baseline EPCC/ENG/PROC/CONS/COM, Master Schedule `MS_*`, Document Control `DOC_REGISTER`) dengan kode saat itu.
 - Lampiran kontrak adalah PDF hasil scan. Uji ekstraksi parameter dengan Fosfat (Lampiran K, Q) setelah lampiran diunggah ke Document Control dan `doc_text` berstatus selesai.
+
+## 12. Bab 1 · WBS lengkap dari baseline EPCC (konsep, 30 Nov 2026)
+
+Bab 1 menampilkan WBS 7 level seperti WBS kontraktor Tangki Asam Sulfat (Nindya Karya, A3), tetapi **dirakit otomatis dari baseline EPCC yang sudah diinput**, tanpa input ulang. Referensi format: PDF WBS Tangki SA, baseline Tangki SA (ENG/PROC/CONS/COM xlsx), dan sheet "Rekap WBS" Fosfat.
+
+### 12.1 Keputusan pemilik (30 Nov 2026)
+
+1. Langkah Engineering **IFR 40 / Client Approval 30 / IFC 30**, mengikuti PDF. Pola P1 di baseline Engineering Tangki SA (IFR30/IFA40/IFC30) salah input dan perlu direvisi lewat revisi baseline (Rev 2, sheet PARAMETER), karena pola ini juga dipakai menghitung progres Engineering.
+2. Level 4 (Area) Engineering **diisi otomatis "General"**, seperti PDF Tangki (A'.1.1.1).
+3. Kode **numerik** (mis. `3.1.2.1`), memakai kode baseline apa adanya.
+4. **Bobot saja**: kolom Weight Factor per level (bobot absolut), tanpa kolom nilai Rp.
+
+### 12.2 Struktur level
+
+| Level | Isi | Sumber |
+|---|---|---|
+| L1 | Proyek | master proyek |
+| L2 | Fase: 1 Engineering, 2 Procurement, 3 Construction, 4 Commissioning | bobot fase kontrak (`pep_bobot`) |
+| L3 | Disiplin | grup level 2 baseline P/C/Com; Engineering dari `PAKET_WBS` |
+| L4 | Area / fasilitas | grup level 3 baseline; Engineering otomatis "General" (`x.y.1`) |
+| L5 | Kategori pekerjaan | grup level 4 baseline; Engineering dari `PAKET_WBS` (mis. "Drawing") |
+| L6 | Item pekerjaan | baris ITEM (`EPC_ITEM`); Engineering = dokumen `ENG_BASELINE` |
+| L7 | Langkah kerja (%) | Eng 40/30/30; Proc sesuai profil (On Site 100 bila tunggal); Cons Persiapan 10 / Fabrikasi 40 / Instalasi 40 / Finishing 10; Com Pre-Com/Com/PT |
+
+- **Level fleksibel:** level yang tidak ada dilewati dan item menempel ke induk terdekat (di Tangki SA: 204 item Proc, 398 Cons, 22 Com langsung di bawah area tanpa L5).
+- **Bobot Engineering:** bobot dokumen relatif (total 100) × bobot fase Engineering kontrak.
+- **Bobot P/C/Com:** sudah absolut di baseline (total = bobot fase); bobot grup = jumlah anaknya.
+
+### 12.3 Kendala data dan solusinya
+
+`EPC_ITEM` hanya menyimpan baris ITEM beserta grup induk langsungnya (`GRUP_KODE`/`GRUP`). Nama grup di atasnya (disiplin, area) **tidak tersimpan**. Solusi:
+- Tabel baru **`pep_wbs_label`** (`proyek_id`, `kode`, `nama`, `level`, `sumber`), diisi saat unggah ulang baseline (baris GRUP ikut ditangkap dan disimpan ke tabel ini, **bukan** `gas_sheets`) atau dari impor Excel WBS kontraktor.
+- Bila label belum ada, tampilkan kode saja dengan tanda "nama belum tersedia" dan tombol impor label.
+
+### 12.4 Pemeriksaan otomatis
+
+- Total semua fase = 100%; bobot fase = bobot kontrak (`pep_bobot`).
+- Setiap grup = jumlah anaknya (toleransi 0,001).
+- Langkah L7 tiap item = 100%.
+- Pola langkah baseline dibandingkan dengan WBS; peringatan bila beda (contoh: Engineering P1 30/40/30 ≠ 40/30/30).
+- Item tanpa induk atau kode ganda.
+
+### 12.5 Tampilan dan ekspor
+
+- **Tampilan:** pohon yang bisa dilipat L2–L7 (default terbuka sampai L5), kolom Kode · Uraian · Weight Factor L1–L7 · %Langkah, pencarian, filter fase.
+- **Excel:** tata letak kontraktor/Fosfat (No, Uraian, Bobot, Weight Factor 1–7, Code/Description L1–L7, %langkah), grup ditebalkan per level, satu sheet per fase + sheet Rekap.
+- **PDF:** A3 landscape, header proyek + nomor revisi PEP, memakai engine cetak PEP yang ada.
+- Saat PEP disahkan, WBS dibekukan di snapshot revisi PEP (perubahan baseline berikutnya tidak mengubah PEP yang sudah sah).
+
+### 12.6 Rencana teknis singkat
+
+- `src/lib/pep-wbs.js`: `buildWbs(pid)` merakit pohon dari `EPC_ITEM` + `ENG_BASELINE` + `pep_wbs_label` + `pep_bobot`; `checkWbs(tree)`.
+- API: `GET /api/pep/:pid/wbs`, `GET /api/pep/:pid/wbs.xlsx`, `POST /api/pep/:pid/wbs-label` (impor label).
+- Migrasi baru (nomor berikutnya setelah `018`) untuk `pep_wbs_label`.
+- UI di `src/gas/pep.html` Bab 1, prefiks CSS `pep-wbs-`.
