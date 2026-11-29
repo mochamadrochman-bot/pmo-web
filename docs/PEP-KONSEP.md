@@ -334,3 +334,43 @@ Bab 1 menampilkan WBS 7 level seperti WBS kontraktor Tangki Asam Sulfat (Nindya 
 - API: `GET /api/pep/wbs?projectId=&rev=`, `GET /api/pep/wbs.xlsx?projectId=&rev=`.
 - UI `src/gas/pep.html` Bab 1 (prefiks CSS `pep-wbs-`): pohon L2–L7 bisa dilipat, cari, filter fase, kedalaman, tombol Unduh Excel dan Cetak PDF (A3 landscape, jendela cetak terpisah).
 - Tanpa migrasi baru.
+
+## 13. Mode Rencana vs Mode Pemantauan (konsep, 30 Nov 2026)
+
+PEP adalah dokumen **rencana**. Selama status **DRAF/DIAJUKAN**, semua bab tampil dalam **Mode Rencana**: hanya baseline, kontrak, dan rencana, tanpa realisasi, deviasi, atau status. Data aktual baru muncul setelah **DISAHKAN**, sebagai pembanding terhadap rencana beku.
+
+| Status PEP | Lapis 2 (Data Rencana) | Lapis 3 |
+|---|---|---|
+| DRAF / DIAJUKAN | Rencana saja (live dari baseline & kontrak) | **Pemeriksaan Kelengkapan Draf**: data kosong/tidak konsisten (bobot ≠ 100%, milestone belum ada, termin belum lengkap) |
+| DISAHKAN | Rencana beku (snapshot) | **Pemantauan**: aktual vs rencana beku (deviasi, realisasi, status milestone) |
+
+Cetak PDF dan presentasi PEP selalu memakai Mode Rencana (yang ditandatangani adalah rencananya). Keputusan terbuka: apakah setelah disahkan data aktual boleh ikut dicetak (usulan: tidak, hanya di layar Lapis 3).
+
+### 13.1 Bab 2 · Jadwal Proyek (Mode Rencana)
+
+- KPI: tanggal mulai, target selesai, durasi (bulan/minggu), jumlah cut-off bulanan, total rencana tagihan, aktivitas jalur kritis (CPM). Hapus "Rencana vs Aktual", "Deviasi", "Week terakhir".
+- Grafik gabungan per cut-off bulanan: garis kurva S rencana kumulatif (PLAN_MONTHLY_PROGRESS) + batang rencana tagihan per bulan (Rp = % progres bulan × nilai kontrak) + penanda milestone. Tanpa garis aktual.
+- Tabel: Bulan cut-off · Progres rencana bulan ini · Kumulatif · Rencana tagihan (Rp juta) · Milestone fisik. Kolom status dihapus.
+- Kurva S dan jadwal bayar dari sumber yang sama (data bulanan Tambah/Edit Proyek), jadi tagihan selalu sejalan dengan progres rencana. Bab 3 tetap memuat rincian keuangan (potongan UM, PPh, bersih, jaminan).
+
+### 13.2 Bab lain saat draf
+
+| Bab | Disembunyikan saat draf | Tetap tampil |
+|---|---|---|
+| 3 Biaya | Realisasi investasi, sisa hari jaminan | Nilai kontrak, FS, RKAP, UM/PPh, jadwal bayar, masa berlaku jaminan |
+| 4 Bobot | Kolom Plan W.. dan Aktual W.. | Bobot kontrak vs bobot baseline |
+| 6 Engineering | Dokumen menunggu review | Alur review & SLA, jumlah dokumen |
+| 7 Risiko | Concern mingguan, isu terbuka | Risk register 5×5 |
+| 8 Procurement | Pengiriman tercatat | Item, vendor, TKDN |
+| 9 Mutu | Jumlah punch, punch A terbuka | Dokumen mutu (ITP/PHDS) |
+| 10 K3 | Manhour, fatality, safety talk | HSE Plan & checklist |
+| 11–12 Komunikasi | MoM terbuka, week terakhir, highlight | Batas laporan bulanan & MoM |
+| 13 Dokumen | Status as-built | Jumlah register & dokumen kontrak |
+
+Bab 1, 5, 14, 15 tidak berubah.
+
+### 13.3 Teknis
+
+- Server: `planOnly` = status bukan DISAHKAN; data aktual tidak dikirim (bukan hanya disembunyikan). Tiap pemeriksaan otomatis diberi jenis `rencana` / `pantau` dan disaring sesuai status.
+- Bab 2 memakai `monthlyPlan` + termin dashboard yang sudah ada; grafik gabungan baru. Tanpa tabel/migrasi baru.
+- Setelah disahkan: Lapis 3 menampilkan kurva aktual vs rencana beku, deviasi, status milestone.

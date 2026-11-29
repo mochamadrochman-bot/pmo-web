@@ -1289,18 +1289,18 @@ function wbsPdf(){
   };
   walk(WBS.root);
   const m = WBS.meta || {};
-  W.document.write('<!doctype html><html><head><meta charset="utf-8"><title>WBS ' + esc(m.projectId) + ' PEP Rev ' + esc(m.rev) + '</title><style>' +
+  W.document.write('<!doctype html><' + 'html><' + 'head><meta charset="utf-8"><title>WBS ' + esc(m.projectId) + ' PEP Rev ' + esc(m.rev) + '</title><style>' +
     '@page{size:A3 landscape;margin:10mm}body{font:10px/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0}' +
     'h1{font-size:15px;margin:0 0 2px}.sub{color:#555;margin-bottom:8px}' +
     'table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:2px 4px;vertical-align:top}' +
     'th{background:#e5e7eb;font-size:9.5px;text-transform:uppercase}thead{display:table-header-group}tr{page-break-inside:avoid}' +
     'td.n{text-align:right;white-space:nowrap}td.c{white-space:nowrap}' +
     'tr.l1 td{background:#1f2937;color:#fff;font-weight:700}tr.l2 td{background:#d1d5db;font-weight:700}tr.l3 td{background:#e5e7eb;font-weight:700}tr.l4 td{background:#f3f4f6;font-weight:600}tr.l5 td{font-weight:600}tr.l7 td{color:#444;font-size:9.5px}' +
-    '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' +
+    '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}<' + '/style><' + '/head><' + 'body>' +
     '<h1>WORK BREAKDOWN STRUCTURE (WBS)</h1><div class="sub">' + esc(m.projectName || '') + ' · PEP Rev ' + esc(m.rev) + ' (' + esc(m.status || '') + ') · ' +
       (WBS.source === 'SNAPSHOT' ? 'snapshot beku' : 'dari baseline aktif') + ' · dicetak ' + esc(new Date().toLocaleString('id-ID')) + '</div>' +
     '<table><thead><tr><th style="width:90px">Kode</th><th>Uraian</th><th>WF 1</th><th>WF 2</th><th>WF 3</th><th>WF 4</th><th>WF 5</th><th>WF 6</th><th>WF 7</th><th>Langkah %</th></tr></thead><tbody>' +
-    rows.join('') + '</tbody></table></body></html>');
+    rows.join('') + '</tbody></table><' + '/body><' + '/html>');
   W.document.close();
   setTimeout(function(){ try { W.focus(); W.print(); } catch (e) {} }, 400);
 }
