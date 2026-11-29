@@ -22,6 +22,22 @@ function pmoPortalLatest(i){
   var L=i&&i.lw;if(!L||L.actual==null)return Object.assign({},i,{prevActual:null});
   return Object.assign({},i,{pending:false,actual:L.actual,plan:L.plan,deviation:L.deviation,status:L.status,cutWeek:L.week,week:L.week,highlight:L.highlight||i.highlight,prevActual:null});
 }
+function pmoPortalStatusCard(items){
+  var g=0,a=0,r=0,u=0;
+  (items||[]).forEach(function(raw){
+    var p=pmoPortalLatest(raw),L=(raw&&raw.lw)||{},st=L.status||(p&&!p.pending?p.status:'');
+    var act=L.actual!=null?L.actual:p.actual;
+    if(act!=null&&act>=0.99995)g++;
+    else if(st==='On track')g++;
+    else if(st==='At risk')a++;
+    else if(st==='Critical')r++;
+    else u++;
+  });
+  var tot=g+a+r;
+  return '<div class="hk"><small>Status progres</small><b>'+g+'<span style="display:inline;font-size:15px;font-weight:600;color:#b8d2ea"> / '+(tot||(items||[]).length)+' on track</span></b>'+
+    '<div class="seg">'+(g?'<i style="flex:'+g+';background:#4fd1a0"></i>':'')+(a?'<i style="flex:'+a+';background:#f0c35a"></i>':'')+(r?'<i style="flex:'+r+';background:#ff8c86"></i>':'')+(u?'<i style="flex:'+u+';background:rgba(255,255,255,.35)"></i>':'')+'</div>'+
+    '<span>'+a+' at risk · '+r+' critical'+(u?' · '+u+' belum ada input':' · week input terakhir')+'</span></div>';
+}
 function pmoPortalSort(items){
   var rk=function(i){var s=(i.lw&&i.lw.status)||i.status;return s==='Critical'?0:s==='At risk'?1:2};
   return items.map(function(i,k){return {i:i,k:k}}).sort(function(a,b){return rk(a.i)-rk(b.i)||a.k-b.k}).map(function(x){return x.i});
@@ -143,6 +159,11 @@ function pmoPortalBrief(el,s,b){
 
 /** Patch Portal.html (diterapkan SETELAH patch Portal lain di runtime.js). */
 const PORTAL_LATEST_PATCHES = [
+  {
+    file: 'Portal',
+    find: "    '<div class=\"hk\"><small>Status jadwal</small><b>'+g+'<span style=\"display:inline;font-size:15px;font-weight:600;color:#b8d2ea\"> / '+counted+' on track</span></b><div class=\"seg\">'+(g?'<i style=\"flex:'+g+';background:#4fd1a0\"></i>':'')+(a?'<i style=\"flex:'+a+';background:#f0c35a\"></i>':'')+(r?'<i style=\"flex:'+r+';background:#ff8c86\"></i>':'')+(pend.length?'<i style=\"flex:'+pend.length+';background:rgba(255,255,255,.35)\"></i>':'')+'</div><span>'+a+' at risk · '+r+' critical'+(pend.length?' · '+pend.length+' menunggu cut-off':'')+'</span></div>'+",
+    replace: '    pmoPortalStatusCard(items)+',
+  },
   {
     file: 'Portal',
     find: "const __card=function(i){i=Object.assign({},i,{prevActual:null});",
