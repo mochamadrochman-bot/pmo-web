@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id" class="ex-hero-hdr" data-accent="blue" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview Penyeragaman Unified Hero Banner — PEP · PMO Dashboard</title>
+<style>
+  /* ===== Token Warna 4 Tema (Identik doc-hero.js / nav-theme.js) ===== */
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --tint: #f8fafc;
+    --soft: #e6f0fa;
+    --ink: #132b43;
+    --navy: #073b63;
+    --muted: #52677c;
+    --line: #dce5ed;
+    --pri: #0f5fa8;
+    --pri-ink: #0c5394;
+    --r: 16px;
+    --shadow: 0 1px 2px rgba(7, 25, 43, 0.05), 0 8px 22px rgba(7, 25, 43, 0.06);
+    --pmo-side: #0B3A66;
+    --pmo-side-act: #1E6FC0;
+    --pmo-side-ink: #E6F0FA;
+    --pmo-side-mut: #A9C4DE;
+    --ex-stuck-top: #0B3A66;
+    --ex-stuck-menu: #093157;
+    --ex-stuck-act: #1E6FC0;
+    --pep-ok: #0e7a56;
+    --pep-ok-bg: #dcf5ec;
+    --pep-warn: #9a5b00;
+    --pep-warn-bg: #fef3c7;
+    --pep-bad: #b42318;
+    --pep-bad-bg: #fee4e2;
+  }
+  html[data-accent="sage"]:not([data-theme="dark"]) {
+    --bg: #f3f7ec; --tint: #f7faf2; --soft: #e3eed4; --ink: #0f2a1d; --navy: #0f2a1d;
+    --muted: #4f6b52; --line: #d3dfcc; --pri: #375534; --pri-ink: #375534;
+    --pmo-side: #0F2A1D; --pmo-side-act: #375534; --pmo-side-ink: #E3EED4; --pmo-side-mut: #AEC3B0;
+    --ex-stuck-top: #0F2A1D; --ex-stuck-menu: #123022; --ex-stuck-act: #375534;
+  }
+  html[data-accent="mocha"]:not([data-theme="dark"]) {
+    --bg: #fff9f0; --tint: #fffcf7; --soft: #ede3d4; --ink: #3b2a1f; --navy: #3b2a1f;
+    --muted: #7a5c46; --line: #e5d8c5; --pri: #6f4e37; --pri-ink: #6f4e37;
+    --pmo-side: #3B2A1F; --pmo-side-act: #6F4E37; --pmo-side-ink: #EDE3D4; --pmo-side-mut: #D4B996;
+    --ex-stuck-top: #3B2A1F; --ex-stuck-menu: #2d1f17; --ex-stuck-act: #6F4E37;
+  }
+  html[data-theme="dark"] {
+    --bg: #0e1a27; --card: #152435; --tint: #1a2c3f; --soft: #1b3550; --ink: #e3ecf4; --navy: #d9ecfa;
+    --muted: #9bb0c3; --line: #263b4f; --pri: #1f6db3; --pri-ink: #8fcaf6;
+    --pmo-side: #0d1624; --pmo-side-act: #1f6db3; --pmo-side-ink: #e3ecf4; --pmo-side-mut: #9bb0c3;
+    --ex-stuck-top: #0f172a; --ex-stuck-menu: #111c33; --ex-stuck-act: #2563eb;
+    --pep-ok: #34d399; --pep-ok-bg: rgba(16,185,129,.16);
+    --pep-warn: #fbbf24; --pep-warn-bg: rgba(245,158,11,.16);
+    --pep-bad: #f87171; --pep-bad-bg: rgba(239,68,68,.16);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .ic { display: inline-grid; width: 18px; height: 18px; flex: none; }
+  .ic svg { width: 100%; height: 100%; }
+
+  /* ===== Shell Sidebar (M1 Collapsed & Expanded + Floating Flyout) ===== */
+  .app { --sw: 258px; display: grid; grid-template-columns: var(--sw) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .18s ease; }
+  .app.collapsed { --sw: 76px; }
+  .side {
+    position: sticky; top: 0; align-self: start; height: 100vh;
+    background: var(--pmo-side); color: var(--pmo-side-ink);
+    display: flex; flex-direction: column; z-index: 40; overflow: hidden;
+  }
+  .side-head { display: flex; align-items: center; gap: 8px; padding: 14px 12px; min-height: 72px; }
+  .brand { background: #fff; border-radius: 12px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; color: #0b3a66; flex: 1; min-width: 0; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: #0b3a66; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+  .brand b { display: block; font-size: 12px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand small { display: block; font-size: 10px; color: #52677c; }
+  .app.collapsed .brand-txt { display: none; }
+  .app.collapsed .side-head { flex-direction: column; gap: 4px; padding: 10px 8px; }
+  .app.collapsed .brand { flex: none; padding: 5px; }
+  .sbtn { width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgba(255,255,255,.1); color: #fff; display: grid; place-items: center; flex: none; }
+  .app.collapsed .sbtn svg { transform: rotate(180deg); }
+  .side nav { flex: 1; overflow-y: auto; padding: 4px 10px 14px; }
+  .pmo-mgrp { padding-top: 8px; margin-top: 6px; border-top: 1px solid rgba(255,255,255,.1); }
+  .pmo-mgrp:first-child { border-top: 0; margin-top: 0; }
+  .pmo-mod-hd {
+    width: 100%; border: 0; background: transparent; color: var(--pmo-side-mut);
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; text-align: left;
+  }
+  .pmo-mod-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: #7dd3fc; }
+  .nav {
+    width: 100%; border: 0; background: transparent; color: var(--pmo-side-ink);
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px;
+    font-size: 13px; font-weight: 500; text-align: left; margin-top: 2px;
+  }
+  .nav:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .nav.active { background: var(--pmo-side-act); color: #fff; font-weight: 700; box-shadow: inset 3px 0 0 rgba(255,255,255,.85); }
+  .app.collapsed .pmo-mgrp > .nav,
+  .app.collapsed .pmo-mod-hd > span:not(.pmo-mod-tag) { display: none; }
+  .app.collapsed .pmo-mod-hd {
+    flex-direction: column; justify-content: center; width: 56px; margin: 4px auto; padding: 9px 0 7px; border-radius: 12px; gap: 4px;
+  }
+  .app.collapsed .pmo-mgrp.pmo-act > .pmo-mod-hd { background: var(--pmo-side-act); color: #fff; }
+  .app.collapsed .pmo-mgrp.pmo-act > .pmo-mod-hd .pmo-mod-tag { background: transparent; border-width: 0; color: #fff; }
+  .side-foot { padding: 10px 12px 14px; border-top: 1px solid rgba(255,255,255,.12); }
+  .pj { width: 100%; border: 0; background: rgba(255,255,255,.08); color: #fff; border-radius: 11px; padding: 8px; display: flex; align-items: center; gap: 10px; text-align: left; }
+  .pjic { width: 34px; height: 34px; border-radius: 9px; background: rgba(255,255,255,.12); display: grid; place-items: center; flex: none; }
+  .pj small { display: block; font-size: 10.5px; color: var(--pmo-side-mut); }
+  .pj b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+  .app.collapsed .pj > div:last-child { display: none; }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  main.wrap { max-width: 1520px; width: 100%; margin: 0 auto; padding: 14px 24px 60px; }
+
+  /* Bar Pengontrol Preview (Hanya untuk Demo Tema & Compare) */
+  .demo-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; margin-bottom: 12px; border-radius: 11px;
+    background: var(--card); border: 1px solid var(--line); font-size: 12px;
+  }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 6px; }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+  /* =========================================================================
+     UNIFIED HERO BANNER PEP (#pepHero) — IDENTIK DENGAN doc-hero.js / visual3d-hero.js
+     Tidak ada white header bar & tidak ada strip #pmoPbar terpisah di atas banner!
+     ========================================================================= */
+  html.ex-hero-hdr main.wrap > #pepHero {
+    position: relative; overflow: visible !important; z-index: 34;
+    display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
+    align-items: end; column-gap: 18px; padding: 12px 24px 20px; min-height: 168px;
+    border-radius: var(--r); margin: 0 0 16px; color: #fff;
+    background: #073b63 url('../public/media/pep-banner.jpg') center 54%/cover no-repeat;
+    box-shadow: 0 12px 30px rgba(8, 24, 42, 0.18);
+  }
+  html.ex-hero-hdr main.wrap > #pepHero::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0;
+    background: linear-gradient(96deg, rgba(8, 30, 51, .95) 0%, rgba(11, 58, 102, .82) 56%, rgba(8, 30, 51, .52) 100%);
+    box-shadow: inset 0 72px 58px -28px rgba(0, 0, 0, .44);
+  }
+  html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) main.wrap > #pepHero::before {
+    background: linear-gradient(100deg, rgba(15, 42, 29, .95) 0%, rgba(31, 58, 38, .82) 48%, rgba(55, 85, 52, .44) 100%) !important;
+  }
+  html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) main.wrap > #pepHero::before {
+    background: linear-gradient(100deg, rgba(59, 42, 31, .95) 0%, rgba(84, 60, 43, .82) 48%, rgba(111, 78, 55, .44) 100%) !important;
+  }
+  html.ex-hero-hdr[data-theme="dark"] main.wrap > #pepHero::before {
+    background: linear-gradient(96deg, rgba(9, 14, 24, .96) 0%, rgba(15, 23, 42, .84) 56%, rgba(9, 14, 24, .56) 100%) !important;
+  }
+  #pepHeroSpacer { display: none; grid-column: 1 / -1; grid-row: 1; }
+  html.ex-hero-hdr.ex-hdr-mounted #pepHeroSpacer { display: block; }
+
+  /* Row 1: header.top MENYATU DI DALAM HERO (transparan + border-bottom tipis) */
+  html.ex-hero-hdr :is(#pepHero, #exStuckHost) header.top {
+    position: relative !important; top: auto !important; z-index: 40 !important;
+    background: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, .16) !important;
+    display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  }
+  html.ex-hero-hdr #pepHero > header.top {
+    grid-column: 1 / -1; grid-row: 1; padding: 0 0 10px 0 !important; margin: 0 0 12px 0 !important;
+  }
+  html.ex-hero-hdr #pepHero header.top .t { display: none !important; }
+  html.ex-hero-hdr header.top .pep-top-sp { flex: 1; min-width: 8px; }
+  html.ex-hero-hdr #exStuckHost header.top .pep-top-sp { display: none; }
+
+  /* Frosted Glass Controls (Persis doc-hero.js) */
+  .dc-gl-btn, .gl-ctrl {
+    height: 38px; padding: 0 13px; border-radius: 11px;
+    background: rgba(255, 255, 255, .13) !important; border: 1px solid rgba(255, 255, 255, .28) !important;
+    color: #fff !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600;
+  }
+  .dc-gl-btn:hover, .gl-ctrl:hover { background: rgba(255, 255, 255, .22) !important; border-color: rgba(255, 255, 255, .46) !important; }
+  .dc-gl-btn.sq { width: 38px; padding: 0; justify-content: center; }
+  .dc-gl-btn .dc-pl { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: rgba(219, 234, 254, .84); display: block; line-height: 1; text-align: left; }
+  .dc-gl-btn .dc-pn { display: block; font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 215px; text-align: left; }
+  .gl-ctrl.white { background: #fff !important; color: #0b3a66 !important; border-color: #fff !important; font-weight: 700; }
+  .gl-ctrl.ok { background: #10b981 !important; border-color: #10b981 !important; color: #fff !important; font-weight: 700; }
+  .gl-ctrl kbd { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 5px; padding: 1px 6px; font-size: 11px; color: #fff; font-family: inherit; }
+
+  /* Modern HUD Project Dropdown Popup */
+  .dc-proj-wrap { position: relative; z-index: 55; }
+  html.ex-hero-hdr #exStuckHost .dc-proj-wrap { display: none !important; }
+  .dc-pop {
+    position: absolute; left: 0; top: calc(100% + 8px); width: min(360px, calc(100vw - 32px));
+    background: rgba(16, 25, 39, .96); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, .15); border-radius: 16px; box-shadow: 0 24px 54px rgba(3, 8, 18, .62);
+    color: #f1f5f9; overflow: hidden; z-index: 160;
+  }
+  .dc-pop-top { padding: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .dc-pop-h { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: #7dd3fc; margin-bottom: 8px; }
+  .dc-pop-q { width: 100%; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,.14); background: rgba(6,12,22,.56); color: #fff; font-size: 13px; }
+  .dc-pop-list { padding: 8px; display: grid; gap: 3px; max-height: 240px; overflow: auto; }
+  .dc-pop-opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    padding: 9px 11px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+    color: #f1f5f9; font-weight: 600; font-size: 13px; text-align: left;
+  }
+  .dc-pop-opt:hover { background: rgba(255,255,255,.08); }
+  .dc-pop-opt.on { background: rgba(30,111,192,.36); border-color: rgba(125,211,252,.45); }
+  .dc-pop-bdg { padding: 2px 7px; border-radius: 6px; background: rgba(125,211,252,.16); color: #93c5fd; font-size: 11px; font-weight: 700; }
+
+  /* Row 2 Kiri: Eyebrow Pills + H1 + Sub */
+  .pep-hero-txt { grid-column: 1; grid-row: 2; position: relative; min-width: 0; z-index: 5; }
+  .dc-hero-ey { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #c3e4f7; }
+  .dc-hero-pill {
+    display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .28); color: #e0f2fe;
+  }
+  .dc-hero-pill.ok { background: rgba(79, 209, 160, .22); border-color: rgba(110, 231, 183, .45); color: #a7f3d0; }
+  .dc-hero-pill.warn { background: rgba(245, 158, 11, .24); border-color: rgba(252, 211, 77, .45); color: #fde68a; }
+  #pepHero h1 { margin: 0 0 6px; font-size: clamp(22px, 2.3vw, 30px); line-height: 1.15; font-weight: 800; letter-spacing: -.015em; color: #fff; }
+  #pepHero h1 span { color: #7dd3fc; }
+  html[data-accent="sage"]:not([data-theme="dark"]) #pepHero h1 span { color: #E3EED4; }
+  html[data-accent="mocha"]:not([data-theme="dark"]) #pepHero h1 span { color: #EDE3D4; }
+  .dc-hero-sub { margin: 0; color: #dcecf7; font-size: 13px; max-width: 72ch; line-height: 1.45; }
+
+  /* Row 2 Kanan: Tombol Aksi PEP + Dropdown "Isi halaman" (#pmoPbar) */
+  .pep-hero-right { grid-column: 2; grid-row: 2; align-self: end; justify-self: end; position: relative; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .pep-hero-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pmo-isi-drop { position: relative; }
+  .pmo-isi-trig {
+    height: 38px; padding: 0 13px; border-radius: 11px;
+    background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .28);
+    color: #fff; backdrop-filter: blur(8px); display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700;
+  }
+  .pmo-isi-l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: rgba(219, 234, 254, .84); font-weight: 600; }
+  .pmo-isi-menu {
+    position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; padding: 6px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.25); color: var(--ink); z-index: 160; display: grid; gap: 3px;
+  }
+  .pmo-chip { border: 0; background: transparent; color: var(--ink); text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; }
+  .pmo-chip:hover { background: var(--soft); }
+  .pmo-chip.on { background: var(--pri); color: #fff; }
+
+  /* Sticky Header Host (#exStuckHost) saat Scroll */
+  #exStuckHost {
+    position: fixed; top: 0; right: 0; left: var(--ex-stuck-left, 76px); z-index: 48;
+    background: var(--ex-stuck-top); color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.24);
+    border-bottom: 1px solid rgba(255,255,255,.14);
+    transform: translate3d(0, -104%, 0); opacity: 0; pointer-events: none;
+    transition: transform .32s cubic-bezier(.22,1,.36,1), opacity .26s ease;
+  }
+  html.ex-hero-hdr.ex-hdr-stuck #exStuckHost { transform: translate3d(0, 0, 0); opacity: 1; pointer-events: auto; }
+  #exStuckHost header.top { padding: 10px 24px !important; min-height: 60px; border-bottom: 0 !important; }
+  #exStuckHost header.top .t { display: block !important; flex: 1; min-width: 120px; overflow: hidden; }
+  #exStuckHost header.top .t small { display: block; font-size: 11px; color: rgba(255,255,255,.74); }
+  #exStuckHost header.top .t b { display: block; font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===== Konten PEP di bawah Banner ===== */
+  .pep-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pep-tabs { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .pep-tab { border: 0; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; }
+  .pep-tab.on { background: var(--pri); color: #fff; }
+  .pep-clbar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pep-chip { border: 1px solid var(--line); background: var(--card); color: var(--muted); padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+  .pep-chip.on { background: var(--soft); border-color: var(--pri); color: var(--pri-ink); }
+  .pep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+  .pep-c15 { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .pep-c15:hover { border-color: var(--pri); }
+  .pep-no { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--soft); color: var(--pri-ink); }
+  .pep-st { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .pep-ok { background: var(--pep-ok-bg); color: var(--pep-ok); }
+  .pep-warn { background: var(--pep-warn-bg); color: var(--pep-warn); }
+  .pep-bad { background: var(--pep-bad-bg); color: var(--pep-bad); }
+  .pep-c15 h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--navy); }
+  .pep-c15 p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .pep-c15-ft { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 11px; color: var(--muted); }
+
+  .pep-toast { position: fixed; right: 20px; bottom: 20px; z-index: 200; background: #0f253a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="app collapsed" id="app">
+  <!-- Sidebar (sama persis dengan halaman lain, default ciut seperti screenshot Anda) -->
+  <aside class="side" id="side" aria-label="Menu utama">
+    <div class="side-head">
+      <div class="brand">
+        <div class="brand-mark">PMO</div>
+        <div class="brand-txt"><b>PMO Infrastruktur</b><small>PT Petrokimia Gresik</small></div>
+      </div>
+      <button type="button" class="sbtn" id="sideToggle" title="Buka / ciutkan sidebar"><i class="ic" data-ic="chevl"></i></button>
+    </div>
+    <nav>
+      <div class="pmo-mgrp pmo-act">
+        <button type="button" class="pmo-mod-hd"><span class="pmo-mod-tag">M1</span><span>Dashboard Proyek</span></button>
+        <button type="button" class="nav">Portal proyek</button>
+        <button type="button" class="nav">Monthly Executive Review</button>
+        <button type="button" class="nav">Master Schedule</button>
+        <button type="button" class="nav active">Project Execution Plan</button>
+        <button type="button" class="nav">Weekly Progress</button>
+      </div>
+      <div class="pmo-mgrp">
+        <button type="button" class="pmo-mod-hd"><span class="pmo-mod-tag">M3</span><span>EPCC Control</span></button>
+        <button type="button" class="nav">Engineering</button>
+        <button type="button" class="nav">Procurement</button>
+        <button type="button" class="nav">Construction</button>
+        <button type="button" class="nav">Commissioning</button>
+      </div>
+      <div class="pmo-mgrp">
+        <button type="button" class="pmo-mod-hd"><span class="pmo-mod-tag">M2·M4</span><span>Dokumen &amp; Lapangan</span></button>
+        <button type="button" class="nav">Document Control</button>
+        <button type="button" class="nav">Library &amp; Knowledge</button>
+      </div>
+      <div class="pmo-mgrp">
+        <button type="button" class="pmo-mod-hd"><span class="pmo-mod-tag">M5</span><span>Pelaporan Manajemen</span></button>
+      </div>
+      <div class="pmo-mgrp">
+        <button type="button" class="pmo-mod-hd"><span class="pmo-mod-tag">INPUT</span><span>Input &amp; Data Proyek</span></button>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <button type="button" class="pj" onclick="toast('Ganti proyek di dropdown HUD atas')">
+        <span class="pjic"><i class="ic" data-ic="building"></i></span>
+        <div><small>Proyek aktif</small><b id="pjSideName">PROYEK DERMAGA A</b></div>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main" id="mainCol">
+    <!-- Sticky Header Host (Muncul saat di-scroll ke bawah) -->
+    <div id="exStuckHost" hidden></div>
+
+    <main class="wrap">
+      <!-- Bar Demo Tema (Hanya untuk Preview) -->
+      <div class="demo-bar">
+        <div><b>PREVIEW PENYERAGAMAN UNIFIED HERO BANNER</b> · Topbar putih &amp; <code>#pmoPbar</code> kini dilebur masuk ke dalam Hero (coba gulir ke bawah untuk tes sticky bar).</div>
+        <div class="seg" id="themeSeg">
+          <button type="button" class="on" data-t="blue">Biru</button>
+          <button type="button" data-t="sage">Sage</button>
+          <button type="button" data-t="mocha">Mocha</button>
+          <button type="button" data-t="dark">Gelap</button>
+        </div>
+      </div>
+
+      <!-- ===== UNIFIED HERO BANNER (#pepHero) ===== -->
+      <section class="hero pep-hero" id="pepHero">
+        <div id="pepHeroSpacer" aria-hidden="true"></div>
+
+        <!-- ROW 1: header.top MENYATU DI DALAM HERO -->
+        <header class="top" id="pepHdr">
+          <div class="t"><small>Modul 1 · Dashboard Proyek</small><b id="stuckTitle">PEP · PROYEK DERMAGA A</b></div>
+
+          <!-- Modern HUD Project Selector -->
+          <div class="dc-proj-wrap" id="pepProjWrap">
+            <button type="button" class="dc-gl-btn" id="pepProjBtn">
+              <i class="ic" data-ic="building"></i>
+              <span><span class="dc-pl">Proyek aktif</span><span class="dc-pn" id="pepProjName">PROYEK DERMAGA A</span></span>
+              <i class="ic" data-ic="chevd"></i>
+            </button>
+            <div class="dc-pop" id="pepProjPop" hidden>
+              <div class="dc-pop-top">
+                <div class="dc-pop-h"><span>Pilih Proyek PEP</span><span>3 Proyek</span></div>
+                <input type="search" class="dc-pop-q" id="pepProjQ" placeholder="Cari proyek…" oninput="filterProj(this.value)">
+              </div>
+              <div class="dc-pop-list" id="pepProjList"></div>
+            </div>
+          </div>
+
+          <!-- Pill Revisi Frosted Glass -->
+          <button type="button" class="dc-gl-btn" id="revBtn" onclick="toast('Pilih Revisi PEP: Rev 0 (DRAF)')">
+            <span><span class="dc-pl">Revisi</span><span class="dc-pn">Rev 0 · DRAF</span></span>
+            <i class="ic" data-ic="chevd"></i>
+          </button>
+
+          <span class="pep-top-sp"></span>
+
+          <!-- Search Ctrl+K, Bell, Akun (Frosted Glass menyatu di Row 1 Hero) -->
+          <button type="button" class="gl-ctrl" onclick="toast('Buka Pencarian Cepat Ctrl+K')"><i class="ic" data-ic="search"></i><span>Cari</span><kbd>Ctrl K</kbd></button>
+          <button type="button" class="dc-gl-btn sq" title="Notifikasi" onclick="toast('2 Peringatan PEP')"><i class="ic" data-ic="bell"></i></button>
+          <button type="button" class="gl-ctrl" onclick="toast('Menu Akun: SPM Proyek Infrastruktur (Admin)')">
+            <span style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.24);display:grid;place-items:center;font-size:11px;font-weight:800">SP</span>
+            <span>SPM Proyek Infrastruktur</span>
+            <i class="ic" data-ic="chevd"></i>
+          </button>
+        </header>
+
+        <!-- ROW 2 KIRI: Eyebrow Pills + H1 + Sub -->
+        <div class="pep-hero-txt">
+          <div class="dc-hero-ey">
+            <span>Modul 1 · Dashboard Proyek</span>
+            <span class="dc-hero-pill warn">0 / 15 Bab Lengkap</span>
+            <span class="dc-hero-pill warn">4 Peringatan</span>
+            <span class="dc-hero-pill ok">2 Dok OCR</span>
+            <span class="dc-hero-pill">Mode Editor</span>
+          </div>
+          <h1 id="pepH1">Project Execution Plan: <span>PROYEK DERMAGA A</span></h1>
+          <p class="dc-hero-sub" id="pepSub">PT Petrokimia Gresik · 15 komponen wajib PEP (ketentuan kontrak, baseline rencana, dan pemantauan realisasi mingguan).</p>
+        </div>
+
+        <!-- ROW 2 KANAN: Aksi PEP + Dropdown "Isi halaman" (#pmoPbar) -->
+        <div class="pep-hero-right">
+          <div class="pep-hero-acts">
+            <button type="button" class="gl-ctrl" onclick="toast('Buka Modal Data Kontrak + Usulan OCR')">Data Kontrak</button>
+            <button type="button" class="gl-ctrl" onclick="toast('Buka Modal Impor K / Q')">Impor K / Q</button>
+            <button type="button" class="gl-ctrl" onclick="toast('Cetak PDF 15 Bab')">Cetak PDF</button>
+            <button type="button" class="gl-ctrl" onclick="toast('Ajukan Rev 0')">Ajukan</button>
+            <button type="button" class="gl-ctrl ok" onclick="toast('Sahkan Rev 0')">Sahkan</button>
+            <button type="button" class="gl-ctrl white" onclick="toast('Tahap 2: Mode Presentasi PEP')">▶ Presentasi PEP</button>
+          </div>
+          <div class="pmo-pbar" id="pmoPbar">
+            <div class="pmo-isi-drop" id="isiDrop">
+              <button type="button" class="pmo-isi-trig" onclick="toggleIsi()">
+                <span><span class="pmo-isi-l">Isi halaman </span><b id="isiVal">Ringkasan 15 Bab</b></span>
+                <i class="ic" data-ic="chevd"></i>
+              </button>
+              <div class="pmo-isi-menu" id="isiMenu" hidden>
+                <button type="button" class="pmo-chip on" onclick="pickIsi('Ringkasan 15 Bab', this)">Ringkasan 15 Bab (15 Kartu)</button>
+                <button type="button" class="pmo-chip" onclick="pickIsi('Detail 15 Bab', this)">Detail 15 Bab (3 Lapis)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Konten Bawah Banner -->
+      <div class="pep-bar">
+        <div class="pep-tabs">
+          <button type="button" class="pep-tab on">Ringkasan &amp; Kesiapan (15 Bab)</button>
+          <button type="button" class="pep-tab" onclick="toast('Beralih ke Detail 15 Bab (3 Lapis)')">Detail 15 Bab (3 Lapis)</button>
+        </div>
+        <div class="pep-clbar">
+          <button type="button" class="pep-chip on">Semua (15)</button>
+          <button type="button" class="pep-chip">Baseline (1–4)</button>
+          <button type="button" class="pep-chip">Organisasi &amp; Dok</button>
+          <button type="button" class="pep-chip">Risiko, Vendor, Mutu, K3</button>
+          <button type="button" class="pep-chip">Interface &amp; Lapor</button>
+          <button type="button" class="pep-chip">Change &amp; Close-Out</button>
+        </div>
+      </div>
+
+      <div class="pep-grid" id="grid"></div>
+    </main>
+  </div>
+</div>
+
+<div class="pep-toast" id="toastEl" hidden></div>
+
+<script>
+const P = {
+  chevl: '<path d="M15 6l-6 6 6 6"/>',
+  chevd: '<path d="M6 9l6 6 6-6"/>',
+  building: '<path d="M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  bell: '<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>'
+};
+document.querySelectorAll('[data-ic]').forEach(el => {
+  const k = el.getAttribute('data-ic');
+  if (P[k]) el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + P[k] + '</svg>';
+});
+
+const PROJS = [
+  { id: 'DERMAGA_A', name: 'PROYEK DERMAGA A', badge: '0/15 · DRAF' },
+  { id: 'PUPUK_FOSFAT', name: 'PROYEK PUPUK FOSFAT', badge: '13/15 · DRAF' },
+  { id: 'TANGKI_SA', name: 'PROYEK TANGKI ASAM SULFAT 2X20.000 TON', badge: '0/15 · DRAF' }
+];
+let curProj = PROJS[0];
+
+function renderProjs(q) {
+  const ql = (q || '').toLowerCase();
+  document.getElementById('pepProjList').innerHTML = PROJS.filter(p => !ql || p.name.toLowerCase().includes(ql)).map(p =>
+    `<button type="button" class="dc-pop-opt ${p.id===curProj.id?'on':''}" onclick="pickProj('${p.id}')"><span>${p.name}</span><span class="dc-pop-bdg">${p.badge}</span></button>`
+  ).join('');
+}
+function pickProj(id) {
+  curProj = PROJS.find(p => p.id === id) || PROJS[0];
+  document.getElementById('pepProjName').textContent = curProj.name;
+  document.getElementById('pjSideName').textContent = curProj.name;
+  document.getElementById('pepH1').innerHTML = 'Project Execution Plan: <span>' + curProj.name + '</span>';
+  document.getElementById('stuckTitle').textContent = 'PEP · ' + curProj.name;
+  document.getElementById('pepProjPop').hidden = true;
+  renderProjs('');
+}
+document.getElementById('pepProjBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const pop = document.getElementById('pepProjPop');
+  pop.hidden = !pop.hidden;
+  if (!pop.hidden) { renderProjs(''); document.getElementById('pepProjQ').focus(); }
+});
+window.filterProj = renderProjs;
+
+function toggleIsi() {
+  const m = document.getElementById('isiMenu');
+  m.hidden = !m.hidden;
+}
+function pickIsi(lbl, btn) {
+  document.getElementById('isiVal').textContent = lbl;
+  document.querySelectorAll('#isiMenu .pmo-chip').forEach(x => x.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('isiMenu').hidden = true;
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#pepProjWrap')) document.getElementById('pepProjPop').hidden = true;
+  if (!e.target.closest('#isiDrop')) document.getElementById('isiMenu').hidden = true;
+});
+
+document.getElementById('sideToggle').addEventListener('click', () => {
+  document.getElementById('app').classList.toggle('collapsed');
+  syncSticky();
+});
+
+document.getElementById('themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]');
+  if (!b) return;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const t = b.dataset.t;
+  if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.setAttribute('data-accent', t); }
+});
+
+/* Simulasi Sticky Scroll Host (#exStuckHost) persis doc-hero.js */
+function syncSticky() {
+  const hero = document.getElementById('pepHero');
+  const hdr = document.getElementById('pepHdr');
+  const host = document.getElementById('exStuckHost');
+  const mainCol = document.getElementById('mainCol');
+  const sp = document.getElementById('pepHeroSpacer');
+  const H = document.documentElement;
+  host.style.setProperty('--ex-stuck-left', Math.max(0, Math.round(mainCol.getBoundingClientRect().left)) + 'px');
+  const want = hero.getBoundingClientRect().bottom < 64;
+  if (want) {
+    if (!H.classList.contains('ex-hdr-stuck')) {
+      sp.style.height = Math.max(48, hdr.offsetHeight + 12) + 'px';
+      H.classList.add('ex-hdr-mounted');
+      host.hidden = false;
+      if (hdr.parentNode !== host) host.appendChild(hdr);
+      H.classList.add('ex-hdr-stuck');
+    }
+  } else if (H.classList.contains('ex-hdr-stuck')) {
+    H.classList.remove('ex-hdr-stuck', 'ex-hdr-mounted');
+    sp.style.height = '0px';
+    host.hidden = true;
+    if (hdr.parentNode !== hero) hero.insertBefore(hdr, sp.nextSibling);
+  }
+}
+window.addEventListener('scroll', syncSticky, { passive: true });
+window.addEventListener('resize', syncSticky, { passive: true });
+
+/* Isi contoh 15 kartu agar halaman bisa di-scroll untuk menguji sticky header */
+const TITLES = [
+  'Work Breakdown Structure (WBS)','Jadwal Proyek (Project Schedule)','Pengendalian Biaya & Anggaran','Metode Pengukuran Kemajuan',
+  'Penetapan Tim Pelaksana Proyek','Review & Approval Dokumen','Manajemen Risiko (Matriks 5×5)','Pengendalian Pengadaan & Pemasok',
+  'Manajemen Mutu (QA/QC)','Keselamatan, Kesehatan Kerja & Lingkungan','Pengelolaan Interface & Koordinasi','Pelaporan Proyek',
+  'Dokumentasi & Manajemen Data','Rencana Manajemen Perubahan (CCB)','Handover & Penutupan Proyek'
+];
+document.getElementById('grid').innerHTML = TITLES.map((t, i) => `
+  <div class="pep-c15">
+    <div style="display:flex;justify-content:space-between"><span class="pep-no">BAB ${String(i+1).padStart(2,'0')}</span><span class="pep-st ${i===6?'pep-bad':i===3||i===4?'pep-warn':'pep-ok'}">${i===6?'Perlu Input':i===3||i===4?'Peringatan':'Siap'}</span></div>
+    <h3>${t}</h3>
+    <p>Ringkasan ketentuan kontrak, baseline rencana, dan pemantauan otomatis dari data dashboard.</p>
+    <div class="pep-c15-ft"><span>Sumber PEP</span><b>Buka →</b></div>
+  </div>
+`).join('');
+
+function toast(m) {
+  const el = document.getElementById('toastEl');
+  el.textContent = m; el.hidden = false;
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => { el.hidden = true; }, 2400);
+}
+</script>
+</body>
+</html>

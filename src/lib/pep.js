@@ -5,13 +5,15 @@
  *
  * Aturan arsitektur (selaras docs/HANDOVER.md & docs/PEP-KONSEP.md):
  * - Seluruh data baru hanya disimpan di tabel Postgres berprefiks pep_ (db/migrations/018-pep.sql).
- * - Data dashboard (gas_sheets, contract_fx, doc_text, ktr_weekly, dll.) hanya DIBACA, tidak pernah ditulis.
+ * - Data dashboard (gas_sheets, contract_fx, fs_fx, doc_text, ktr_weekly, pres_issues, users, dll.)
+ *   hanya DIBACA memakai aturan normKey_ & headerRow yang sama persis dengan legacy/Code.gs.
  * - Ekstraksi usulan parameter kontrak dari doc_text memakai regex gratis (Rp 0).
  */
 
 const XLSX = require('xlsx');
 const db = require('../db');
 const store = require('../gas/store');
+const fx = require('./fx');
 const access = require('./access');
 const groups = require('./groups');
 const arsip = require('../arsip/service');
@@ -25,13 +27,13 @@ const CLUSTERS = [
 ];
 
 const BAB_META = [
-  { no: 1, cl: 'C1', title: 'Work Breakdown Structure (WBS)', src: 'Lampiran Q, J · EPCC', def: 'Struktur hierarkis penguraian lingkup pekerjaan proyek menjadi paket-paket kerja terkelola (Disiplin → Fasilitas → Kategori → Jenis Pekerjaan).' },
+  { no: 1, cl: 'C1', title: 'Work Breakdown Structure (WBS)', src: 'Lampiran Q, J · EPCC · Master Schedule', def: 'Struktur hierarkis penguraian lingkup pekerjaan proyek menjadi paket-paket kerja terkelola (Disiplin → Fasilitas → Kategori → Jenis Pekerjaan).' },
   { no: 2, cl: 'C1', title: 'Jadwal Proyek (Project Schedule)', src: 'Lampiran K, L, M · Master Schedule', def: 'Rencana lini masa proyek terintegrasi yang memuat jalur kritis (critical path), kurva S rencana, dan tonggak capaian (milestone) kontrak.' },
   { no: 3, cl: 'C1', title: 'Pengendalian Biaya & Anggaran', src: 'Lampiran K, N, G, Q · FX', def: 'Kerangka alokasi anggaran, jadwal pembayaran/termin, amortisasi uang muka, pajak, serta pemantauan jaminan dan asuransi proyek.' },
   { no: 4, cl: 'C1', title: 'Metode Pengukuran Kemajuan', src: 'Lampiran Q (90-05) · EPCC', def: 'Prosedur objektif perhitungan progres fisik per bidang (Engineering, Procurement, Construction, Commissioning), bobot disiplin, dan batas cut-off.' },
-  { no: 5, cl: 'C2', title: 'Penetapan Tim Pelaksana Proyek', src: 'Lampiran B, C, E, O', def: 'Susunan struktur organisasi proyek (Pemilik & Kontraktor), penetapan pejabat kunci, personil start-up, dan komposisi minimal personel K3.' },
+  { no: 5, cl: 'C2', title: 'Penetapan Tim Pelaksana Proyek', src: 'Lampiran B, C, E, O · Tim Akun', def: 'Susunan struktur organisasi proyek (Pemilik & Kontraktor), penetapan pejabat kunci, personil start-up, dan komposisi minimal personel K3.' },
   { no: 6, cl: 'C2', title: 'Review & Approval Dokumen', src: 'Lampiran Q (90-04) · Engineering', def: 'Tata cara penelaahan dan persetujuan dokumen teknis/enjiniring (IFR, IFA, IFC/IFU) beserta SLA waktu review dan mekanisme notifikasi.' },
-  { no: 7, cl: 'C3', title: 'Manajemen Risiko', src: 'pep_register (RISIKO) · Weekly', def: 'Kerangka pengelolaan risiko proyek menggunakan Matriks 5×5 (Likelihood × Impact), identifikasi Risk Register, Risk Owner, dan rencana mitigasi.' },
+  { no: 7, cl: 'C3', title: 'Manajemen Risiko', src: 'pep_register (RISIKO) · Weekly · Isu', def: 'Kerangka pengelolaan risiko proyek menggunakan Matriks 5×5 (Likelihood × Impact), identifikasi Risk Register, Risk Owner, dan rencana mitigasi.' },
   { no: 8, cl: 'C3', title: 'Pengendalian Pengadaan & Pemasok', src: 'Lampiran J, N · Procurement', def: 'Strategi pengadaan barang/jasa lokal & impor (FAT/FOB/MOS), daftar pemasok utama, serta pengendalian komitmen dan jaminan TKDN.' },
   { no: 9, cl: 'C3', title: 'Manajemen Mutu (QA/QC)', src: 'Lampiran L, Q · Commissioning', def: 'Rencana penjaminan dan pengendalian mutu, persetujuan inspeksi oleh Pemilik, tahapan pengujian, serta pengendalian Punch List (A/B/C).' },
   { no: 10, cl: 'C3', title: 'Keselamatan, Kesehatan Kerja & Lingkungan', src: 'Lampiran O · HSE Plan · ktr_weekly', def: 'Penerapan sistem manajemen K3L mengacu pada HSE Plan awal proyek dan persyaratan kontrak (PQ, JSA/HIRADC, HAZOP/HAZID, PSSR, P2K3, laporan lingkungan).' },
@@ -42,6 +44,11 @@ const BAB_META = [
   { no: 15, cl: 'C5', title: 'Handover & Penutupan Proyek', src: 'Lampiran L, M, N · Lifecycle', def: 'Tata cara Mechanical Completion, Performance Test, PHO, Jaminan Pemeliharaan, FHO, Close-Out Report, dan pembelajaran proyek (Lessons Learned).' },
 ];
 
+const MONTHS_ID = {
+  JAN: 0, FEB: 1, MAR: 2, APR: 3, MEI: 4, MAY: 4, JUN: 5,
+  JUL: 6, AGU: 7, AUG: 7, SEP: 8, OKT: 9, OCT: 9, NOV: 10, DES: 11, DEC: 11,
+};
+
 // ===== Hak Akses (§10.2) =====
 
 function isAdmin(u) { return !!u && u.role === 'admin'; }
@@ -50,10 +57,10 @@ function isKtr(u) { return !!u && u.role === 'kontraktor'; }
 
 function scopeOk(u, pid) {
   if (!u || !pid) return false;
-  const id = String(pid).trim().toUpperCase();
-  if (access.inScope(u, id)) return true;
-  const g = groups.get(id);
-  return !!(g && g.parent && access.inScope(u, g.parent));
+  const id = normKey(pid);
+  if (access.inScope(u, id) || access.inScope(u, String(pid).trim().toUpperCase())) return true;
+  const g = groups.get(id) || groups.get(String(pid).trim().toUpperCase());
+  return !!(g && g.parent && (access.inScope(u, g.parent) || access.inScope(u, normKey(g.parent))));
 }
 
 function canView(u, pid) {
@@ -77,180 +84,361 @@ function err(msg, status) {
   return e;
 }
 
-// ===== Helper Pembacaan Sheet (Read-Only dari gas_sheets di memori) =====
+// ===== Helper Pembacaan Sheet (Sama Persis dengan legacy/Code.gs) =====
 
-function norm(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
-function numVal(v) {
-  if (v == null || v === '') return null;
+function normKey(v) {
+  return String(v == null ? '' : v).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+function numVal(v, shown) {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-  const s = String(v).replace(/[^\d.,-]/g, '').trim();
-  if (!s) return null;
-  // Tangani format koma desimal Indonesia bila hanya 1 koma dan tanpa titik atau titik sebagai ribuan
-  const cleaned = s.includes(',') && (!s.includes('.') || s.lastIndexOf(',') > s.lastIndexOf('.'))
-    ? s.replace(/\./g, '').replace(',', '.')
-    : s.replace(/,/g, '');
-  const n = Number(cleaned);
+  if (v instanceof Date) return null;
+  const text = String(shown !== undefined && shown !== null && shown !== '' ? shown : v || '').trim();
+  if (!text || text === '-' || text === '—') return null;
+  let clean = text.replace(/[^0-9,.\-]/g, '');
+  if (!clean || clean === '-' || clean === '.') return null;
+  if (clean.includes(',') && clean.includes('.')) {
+    clean = clean.lastIndexOf(',') > clean.lastIndexOf('.')
+      ? clean.replace(/\./g, '').replace(',', '.')
+      : clean.replace(/,/g, '');
+  } else if (clean.includes(',')) {
+    const parts = clean.split(',');
+    clean = (parts.length === 2 && parts[1].length <= 4) ? clean.replace(',', '.') : clean.replace(/,/g, '');
+  }
+  const n = Number(clean);
   return Number.isFinite(n) ? n : null;
 }
 
-function pctVal(v) {
-  const n = numVal(v);
-  if (n === null) return null;
-  return Math.abs(n) <= 1.5 && String(v || '').indexOf('%') < 0 ? n * 100 : n;
+function parseDateVal(v, shown) {
+  if (v instanceof Date && !Number.isNaN(v.getTime())) return v.toISOString().slice(0, 10);
+  if (typeof v === 'number' && Number.isFinite(v) && v > 20000 && v < 80000) {
+    const d = new Date(Math.round((v - 25569) * 86400000));
+    if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  }
+  const t = String(shown != null && shown !== '' ? shown : v || '').trim();
+  if (!t || t === '-' || t === '—') return '';
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]);
+    // Indonesia format dd/mm/yyyy; jika angka kedua > 12 maka mm/dd/yyyy
+    const day = b > 12 ? b : a;
+    const mon = b > 12 ? a : b;
+    if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
+      return `${m[3]}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+  m = t.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (m) {
+    const mon = MONTHS_ID[m[2].slice(0, 3).toUpperCase()];
+    if (mon !== undefined) return `${m[3]}-${String(mon + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  }
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? t : d.toISOString().slice(0, 10);
 }
 
+/** Baca sheet format panjang PROYEK_ID | TIM_PROYEK | NAMA_PROYEK | ITEM_DATA | ... (scan headerRow 0..29) */
+function readLongSheet(book, name) {
+  const sh = book && book.sheets ? book.sheets.get(name) : null;
+  if (!sh || !Array.isArray(sh.values) || !sh.values.length) return null;
+  const values = sh.values;
+  const display = Array.isArray(sh.display) && sh.display.length === values.length ? sh.display : values;
+
+  let headerRow = -1;
+  for (let r = 0; r < Math.min(values.length, 30); r++) {
+    const cell0 = display[r] && display[r][0] !== undefined ? display[r][0] : (values[r] && values[r][0]);
+    if (normKey(cell0) === 'PROYEK_ID') { headerRow = r; break; }
+  }
+  if (headerRow < 0) return null;
+
+  const headers = (display[headerRow] || values[headerRow] || []).map((h, i) => {
+    const d = display[headerRow] && display[headerRow][i];
+    const v = values[headerRow] && values[headerRow][i];
+    return String(d != null && d !== '' ? d : v || '').trim();
+  });
+  const headNorm = headers.map((h) => normKey(h));
+  const iPid = headNorm.indexOf('PROYEK_ID');
+  const iTeam = headNorm.indexOf('TIM_PROYEK');
+  const iName = headNorm.indexOf('NAMA_PROYEK');
+  const iItem = headNorm.indexOf('ITEM_DATA');
+  if (iPid < 0 || iItem < 0) return null;
+
+  const projects = {};
+  for (let r = headerRow + 1; r < values.length; r++) {
+    const rowV = values[r] || [];
+    const rowD = display[r] || rowV;
+    const pid = normKey(rowD[iPid] !== undefined && rowD[iPid] !== '' ? rowD[iPid] : rowV[iPid]);
+    const item = normKey(rowD[iItem] !== undefined && rowD[iItem] !== '' ? rowD[iItem] : rowV[iItem]);
+    if (!pid || !item) continue;
+    if (!projects[pid]) {
+      projects[pid] = {
+        team: iTeam >= 0 ? String(rowD[iTeam] || rowV[iTeam] || '').trim() : '',
+        name: iName >= 0 ? String(rowD[iName] || rowV[iName] || '').trim() : '',
+        items: {},
+      };
+    }
+    if (!(item in projects[pid].items)) projects[pid].items[item] = r;
+  }
+
+  return { values, display, headerRow, headers, headNorm, projects };
+}
+
+/** Baca sheet tabel datar standar (baris 0 = header): ENG_*, EPC_*, DOC_REGISTER, MS_*, RIWAYAT ADDENDUM */
 function sheetRows(book, name) {
-  if (!book || !book.sheets) return [];
-  const sh = book.sheets.get(name);
+  const sh = book && book.sheets ? book.sheets.get(name) : null;
   if (!sh || !Array.isArray(sh.values) || sh.values.length < 2) return [];
-  const head = sh.values[0].map((h) => norm(h));
+  const values = sh.values;
+  const display = Array.isArray(sh.display) && sh.display.length === values.length ? sh.display : values;
+  const head = (display[0] || values[0] || []).map((h, i) => normKey(h != null && h !== '' ? h : values[0][i]));
   const out = [];
-  for (let r = 1; r < sh.values.length; r++) {
-    const row = sh.values[r];
-    if (!row || !row.length) continue;
+  for (let r = 1; r < values.length; r++) {
+    const rowV = values[r] || [];
+    const rowD = display[r] || rowV;
+    if (!rowV.length && !rowD.length) continue;
     const obj = {};
-    for (let c = 0; c < head.length; c++) if (head[c]) obj[head[c]] = row[c];
+    for (let c = 0; c < head.length; c++) {
+      if (!head[c]) continue;
+      obj[head[c]] = rowV[c] !== undefined && rowV[c] !== '' && rowV[c] !== null ? rowV[c] : rowD[c];
+      obj['__D_' + head[c]] = rowD[c];
+    }
     out.push(obj);
   }
   return out;
 }
 
 function readMonthlyProfile(book, pid) {
-  const sh = book && book.sheets ? book.sheets.get('DATA BULANAN') : null;
   const res = {
     name: pid, team: '', contractor: '', purpose: '', capacity: '',
-    startDate: '', finishDate: '', maxWeek: null, stage: 'BERJALAN',
-    contract: null, fsTotal: null, plantFs: null, idcFs: null, pmFs: null,
-    addendumCount: 0, bastUrl: '', milestones: [],
+    startDate: '', finishDate: '', finishActual: '', closeDate: '',
+    maxWeek: null, stage: 'BERJALAN',
+    contract: null, contractNote: '', fsTotal: null, plantFs: null, idcFs: null, pmFs: null,
+    rkapYear: null, actualToDate: null,
+    addendumCount: 0, revision: 0, bastUrl: '', milestones: [],
   };
-  if (!sh || !Array.isArray(sh.values) || sh.values.length < 2) return res;
-  const head = sh.values[0].map((h) => norm(h));
-  const iPid = head.indexOf('PROYEK_ID');
-  const iName = head.indexOf('NAMA_PROYEK');
-  const iTeam = head.indexOf('TIM_PROYEK');
-  const iItem = head.indexOf('ITEM_DATA');
-  const iVal = head.indexOf('VALUE') >= 0 ? head.indexOf('VALUE') : 4;
-  if (iPid < 0 || iItem < 0) return res;
+  const M = readLongSheet(book, 'DATA BULANAN');
+  if (!M || !M.projects[pid]) return res;
+  const meta = M.projects[pid];
+  if (meta.name) res.name = meta.name.replace(/^\s*PROYEK\s*/i, '').trim() || meta.name;
+  if (meta.team) res.team = meta.team;
 
-  const map = {};
-  for (let r = 1; r < sh.values.length; r++) {
-    const row = sh.values[r];
-    if (norm(row[iPid]) !== pid) continue;
-    if (iName >= 0 && row[iName] && res.name === pid) res.name = String(row[iName]).trim();
-    if (iTeam >= 0 && row[iTeam] && !res.team) res.team = String(row[iTeam]).trim();
-    const k = norm(row[iItem]);
-    if (!k) continue;
-    if (!(k in map)) map[k] = row;
-  }
-  const txt = (k) => {
-    const r = map[k]; if (!r) return '';
-    const v = r[iVal];
-    if (v instanceof Date) return v.toISOString().slice(0, 10);
-    return String(v == null ? '' : v).trim();
+  const valueCol = M.headNorm.indexOf('VALUE');
+  const totalAllCol = M.headNorm.indexOf('TOTAL_ALL');
+  const curYearCol = M.headNorm.indexOf('TOTAL_' + new Date().getFullYear());
+  const iVal = valueCol >= 0 ? valueCol : 4;
+
+  const rowIdx = (itemKey) => {
+    const r = meta.items[normKey(itemKey)];
+    return r === undefined ? -1 : r;
   };
-  const num = (k) => { const r = map[k]; return r ? numVal(r[iVal]) : null; };
+  const cellTxt = (itemKey, col) => {
+    const r = rowIdx(itemKey); if (r < 0 || col < 0) return '';
+    const d = String(M.display[r][col] || '').trim();
+    const v = M.values[r][col];
+    const s = (d && d !== '-') ? d : (v != null && !(v instanceof Date) ? String(v).trim() : '');
+    return s === '-' ? '' : s;
+  };
+  const cellNum = (itemKey, col) => {
+    const r = rowIdx(itemKey); if (r < 0 || col < 0) return null;
+    return numVal(M.values[r][col], M.display[r][col]);
+  };
+  const cellDate = (itemKey, col) => {
+    const r = rowIdx(itemKey); if (r < 0 || col < 0) return '';
+    return parseDateVal(M.values[r][col], M.display[r][col]);
+  };
 
-  res.contractor = txt('KONTRAKTOR');
-  res.purpose = txt('TUJUAN');
-  res.capacity = txt('KAPASITAS');
-  res.startDate = txt('EFEKTIF_DATE_START');
-  res.finishDate = txt('EFEKTIF_DATE_FINISH');
-  res.maxWeek = num('MAX_WEEK');
-  res.stage = norm(txt('STATUS_PROYEK')) || 'BERJALAN';
-  res.contract = num('NILAI_KONTRAK');
-  res.fsTotal = num('NILAI_INVESTASI_FS');
-  res.plantFs = num('PLANT_COST_FS');
-  res.idcFs = num('IDC_FS');
-  res.pmFs = num('PM_COST_FS');
-  res.addendumCount = num('JUMLAH_ADDENDUM') || 0;
-  res.bastUrl = txt('LINK_BAST');
+  res.contractor = cellTxt('KONTRAKTOR', iVal);
+  res.purpose = cellTxt('TUJUAN', iVal);
+  res.capacity = cellTxt('KAPASITAS', iVal);
+  res.startDate = cellDate('EFEKTIF_DATE_START', iVal);
+  res.finishDate = cellDate('EFEKTIF_DATE_FINISH', iVal);
+  res.finishActual = cellDate('TANGGAL_SELESAI_AKTUAL', iVal);
+  res.closeDate = cellDate('TANGGAL_DITUTUP', iVal);
+  res.maxWeek = cellNum('MAX_WEEK', iVal);
+  res.stage = normKey(cellTxt('STATUS_PROYEK', iVal)) || 'BERJALAN';
+  res.contract = cellNum('NILAI_KONTRAK', iVal);
+  res.fsTotal = cellNum('NILAI_INVESTASI_FS', iVal);
+  res.plantFs = cellNum('PLANT_COST_FS', iVal);
+  res.idcFs = cellNum('IDC_FS', iVal);
+  res.pmFs = cellNum('PM_COST_FS', iVal);
+  res.addendumCount = cellNum('JUMLAH_ADDENDUM', iVal) || 0;
+  res.revision = cellNum('REVISI_BASELINE', iVal) || 0;
+  res.bastUrl = cellTxt('LINK_BAST', iVal);
+  if (curYearCol >= 0) res.rkapYear = cellNum('RKAP', curYearCol);
+  if (totalAllCol >= 0) res.actualToDate = cellNum('TOTAL_INVESTASI_AKTUAL', totalAllCol);
+
+  // Override kontrak / FS dengan nilai multi-currency (contract_fx / fs_fx) bila ada
+  try {
+    const snap = fx.snapshot ? fx.snapshot() : {};
+    const cf = snap.contracts && snap.contracts[pid];
+    if (cf && (cf.usd || cf.cny || cf.cnh)) {
+      const latestR = fx.rateFor ? fx.rateFor('') : null;
+      if (latestR) {
+        res.contract = (cf.idr || 0) + (cf.usd || 0) * (latestR.usd || 0) + (cf.cny || 0) * (latestR.cny || 0) + (cf.cnh || 0) * (latestR.cnh || latestR.cny || 0);
+        const parts = [];
+        if (cf.usd) parts.push('USD ' + (cf.usd >= 1e6 ? (cf.usd / 1e6).toFixed(2) + ' jt' : cf.usd));
+        if (cf.cny) parts.push('CNY ' + (cf.cny >= 1e6 ? (cf.cny / 1e6).toFixed(2) + ' jt' : cf.cny));
+        if (cf.cnh) parts.push('CNH ' + (cf.cnh >= 1e6 ? (cf.cnh / 1e6).toFixed(2) + ' jt' : cf.cnh));
+        if (cf.idr) parts.push('Rp ' + (cf.idr >= 1e9 ? (cf.idr / 1e9).toFixed(2) + ' M' : (cf.idr / 1e6).toFixed(1) + ' jt'));
+        res.contractNote = parts.join(' + ') + (latestR.date ? ' · kurs ' + latestR.date : '');
+      }
+    }
+    const ff = snap.fs && snap.fs[pid];
+    if (ff && ff.items) {
+      const sum = ['plant', 'idc', 'pm', 'other'].reduce((s, k) => s + ((ff.items[k] && ff.items[k].total) || 0), 0);
+      if (sum > 0) res.fsTotal = sum;
+    }
+  } catch (e) {}
 
   // Kumpulkan milestone bulanan non-kosong
-  const msRow = map.MILESTONE_FISIK_MONTHLY;
-  const stRow = map.PROGRESS_MILESTONE_MONTHLY;
-  if (msRow) {
-    for (let c = iVal + 1; c < head.length; c++) {
-      const m = String(msRow[c] == null ? '' : msRow[c]).trim();
+  const rMs = rowIdx('MILESTONE_FISIK_MONTHLY');
+  const rSt = rowIdx('PROGRESS_MILESTONE_MONTHLY');
+  if (rMs >= 0) {
+    for (let c = iVal + 1; c < M.headers.length; c++) {
+      const m = String(M.display[rMs][c] || M.values[rMs][c] || '').trim();
       if (!m || m === '-' || m === '0') continue;
-      res.milestones.push({
-        bulan: String(sh.values[0][c] || '').trim(),
-        milestone: m,
-        status: stRow ? String(stRow[c] == null ? '' : stRow[c]).trim() : '',
-      });
+      const st = rSt >= 0 ? String(M.display[rSt][c] || M.values[rSt][c] || '').trim() : '';
+      res.milestones.push({ bulan: M.headers[c] || '', milestone: m, status: st === '-' ? '' : st });
     }
   }
   return res;
 }
 
 function readWeeklySummary(book, pid) {
-  const sh = book && book.sheets ? book.sheets.get('DATA MINGGUAN PROYEK') : null;
   const out = {
-    latestWeek: 0, plan: null, actual: null, deviation: null,
+    latestWeek: 0, planEndWeek: 0, plan: null, actual: null, deviation: null,
+    history: [],
+    fields: {},
     bobot: { E: null, P: null, C: null, COM: null },
-    k3: { manhour: null, fatality: null, safetyTalk: null, smwt: null },
+    concerns: [],
+    highlights: [],
+    k3: { manhour: null, fatality: null, safetyTalk: null, smwt: null, hsePlan: null, hseAktual: null },
   };
-  if (!sh || !Array.isArray(sh.values) || sh.values.length < 2) return out;
-  const head = sh.values[0].map((h) => norm(h));
-  const iPid = head.indexOf('PROYEK_ID');
-  const iItem = head.indexOf('ITEM_DATA');
-  if (iPid < 0 || iItem < 0) return out;
+  const W = readLongSheet(book, 'DATA MINGGUAN PROYEK');
+  if (!W || !W.projects[pid]) return out;
+  const items = W.projects[pid].items;
 
   const weekCols = [];
-  for (let c = 0; c < head.length; c++) {
-    const m = head[c].match(/^WEEK\s*(\d+)$/);
+  for (let c = 0; c < W.headNorm.length; c++) {
+    const m = W.headNorm[c].match(/^WEEK_(\d+)$/);
     if (m) weekCols.push({ w: Number(m[1]), c });
   }
   weekCols.sort((a, b) => a.w - b.w);
+  const colOfW = new Map(weekCols.map((x) => [x.w, x.c]));
 
-  const rows = {};
-  for (let r = 1; r < sh.values.length; r++) {
-    const row = sh.values[r];
-    if (norm(row[iPid]) !== pid) continue;
-    const k = norm(row[iItem]);
-    if (k && !(k in rows)) rows[k] = row;
-  }
+  const pctAt = (itemKey, w) => {
+    const r = items[normKey(itemKey)];
+    const c = colOfW.get(w);
+    if (r === undefined || c === undefined) return null;
+    const v = W.values[r][c];
+    const shown = String(W.display[r][c] || '').trim();
+    if (v === '' || v === null || v === undefined || shown === '' || shown === '-') return null;
+    if (shown.indexOf('%') >= 0) {
+      if (typeof v === 'number' && Number.isFinite(v)) return v * 100;
+      const n = Number(shown.replace(/[%\s]/g, '').replace(/,/g, ''));
+      if (Number.isFinite(n)) return n;
+    }
+    const n = numVal(v, shown);
+    if (n === null) return null;
+    return Math.abs(n) <= 1.000001 ? n * 100 : n;
+  };
 
-  const lastNonEmpty = (key) => {
-    const r = rows[key];
-    if (!r) return { w: 0, v: null };
+  const numAt = (itemKey, w) => {
+    const r = items[normKey(itemKey)];
+    const c = colOfW.get(w);
+    if (r === undefined || c === undefined) return null;
+    return numVal(W.values[r][c], W.display[r][c]);
+  };
+
+  const txtAt = (itemKey, w) => {
+    const r = items[normKey(itemKey)];
+    const c = colOfW.get(w);
+    if (r === undefined || c === undefined) return '';
+    const d = String(W.display[r][c] || '').trim();
+    return (!d || d === '-') ? '' : d;
+  };
+
+  const lastFilled = (itemKey) => {
+    let last = 0;
+    for (const x of weekCols) {
+      if (x.w > 0 && pctAt(itemKey, x.w) !== null) last = x.w;
+    }
+    return last;
+  };
+
+  const lastFilledAny = (itemKey) => {
+    const r = items[normKey(itemKey)];
+    if (r === undefined) return { w: 0, v: null };
     for (let i = weekCols.length - 1; i >= 0; i--) {
-      const v = r[weekCols[i].c];
-      if (v !== '' && v != null && numVal(v) !== null) return { w: weekCols[i].w, v };
+      const x = weekCols[i];
+      const n = numVal(W.values[r][x.c], W.display[r][x.c]);
+      if (n !== null) return { w: x.w, v: n };
     }
     return { w: 0, v: null };
   };
 
-  const act = lastNonEmpty('KOMULATIF_REALISASI');
-  out.latestWeek = act.w;
-  if (act.w > 0) {
-    const colObj = weekCols.find((x) => x.w === act.w);
-    const col = colObj ? colObj.c : -1;
-    out.actual = pctVal(act.v);
-    if (col >= 0 && rows.KOMULATIF_PLAN) out.plan = pctVal(rows.KOMULATIF_PLAN[col]);
-    if (out.actual !== null && out.plan !== null) out.deviation = Number((out.actual - out.plan).toFixed(2));
+  out.latestWeek = lastFilled('KOMULATIF_REALISASI');
+  out.planEndWeek = lastFilled('KOMULATIF_PLAN');
+  if (out.latestWeek > 0) {
+    out.actual = Number(pctAt('KOMULATIF_REALISASI', out.latestWeek).toFixed(2));
+    const p = pctAt('KOMULATIF_PLAN', out.latestWeek);
+    if (p !== null) {
+      out.plan = Number(p.toFixed(2));
+      out.deviation = Number((out.actual - out.plan).toFixed(2));
+    }
   }
 
-  const bobotOf = (fKey) => {
-    const r = rows['BOBOT_' + fKey];
-    if (!r) return null;
-    for (let i = weekCols.length - 1; i >= 0; i--) {
-      const v = pctVal(r[weekCols[i].c]);
-      if (v !== null && v > 0) return Number(v.toFixed(2));
+  // Kurva S Mingguan (W1..maxWeek)
+  const maxH = Math.max(out.latestWeek, out.planEndWeek);
+  for (let w = 1; w <= maxH; w++) {
+    const pl = w <= out.planEndWeek ? pctAt('KOMULATIF_PLAN', w) : null;
+    const ac = w <= out.latestWeek ? pctAt('KOMULATIF_REALISASI', w) : null;
+    if (pl !== null || ac !== null) {
+      out.history.push({
+        week: w,
+        plan: pl !== null ? Number(pl.toFixed(2)) : null,
+        actual: ac !== null ? Number(ac.toFixed(2)) : null,
+      });
     }
-    return null;
-  };
-  out.bobot = {
-    E: bobotOf('ENGINEERING'),
-    P: bobotOf('PROCUREMENT'),
-    C: bobotOf('CONSTRUCTION'),
-    COM: bobotOf('COMMISSIONING'),
-  };
+  }
+
+  // Bobot & realisasi 4 bidang EPCC
+  const FLD = [['E', 'ENGINEERING'], ['P', 'PROCUREMENT'], ['C', 'CONSTRUCTION'], ['COM', 'COMMISSIONING']];
+  FLD.forEach(([shortK, f]) => {
+    let bw = null;
+    for (let i = weekCols.length - 1; i >= 0; i--) {
+      const v = pctAt('BOBOT_' + f, weekCols[i].w);
+      if (v !== null && v > 0) { bw = Number(v.toFixed(2)); break; }
+    }
+    out.bobot[shortK] = bw;
+    const wRef = out.latestWeek || out.planEndWeek;
+    const pl = wRef ? pctAt(f + '_KOMULATIF_PLAN', wRef) : null;
+    const ac = out.latestWeek ? pctAt(f + '_KOMULATIF_REALISASI', out.latestWeek) : null;
+    out.fields[shortK] = {
+      bobot: bw,
+      plan: pl !== null ? Number(pl.toFixed(2)) : null,
+      actual: ac !== null ? Number(ac.toFixed(2)) : null,
+    };
+
+    if (out.latestWeek) {
+      const cText = txtAt('CONCERN_' + f, out.latestWeek) || txtAt(f + '_CONCERN', out.latestWeek);
+      const mText = txtAt('MITIGASI_' + f, out.latestWeek) || txtAt(f + '_MITIGASI', out.latestWeek);
+      if (cText) out.concerns.push({ field: f, concern: cText, mitigation: mText });
+    }
+  });
+
+  if (out.latestWeek) {
+    const hl = txtAt('HIGHLIGHT', out.latestWeek) || txtAt('HIGHLIGHT_KEGIATAN', out.latestWeek);
+    if (hl) out.highlights = hl.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 8);
+  }
 
   out.k3 = {
-    manhour: numVal(lastNonEmpty('KOMULATIF_MANHOUR').v),
-    fatality: numVal(lastNonEmpty('FATALITY_KOMULATIF').v),
-    safetyTalk: numVal(lastNonEmpty('SAFETY_TALK_KOMULATIF').v),
-    smwt: numVal(lastNonEmpty('SMWT_KOMULATIF').v),
+    manhour: lastFilledAny('KOMULATIF_MANHOUR').v,
+    fatality: lastFilledAny('FATALITY_KOMULATIF').v,
+    safetyTalk: lastFilledAny('SAFETY_TALK_KOMULATIF').v,
+    smwt: lastFilledAny('SMWT_KOMULATIF').v,
+    hsePlan: lastFilledAny('KOMULATIF_HSE_PLAN').v,
+    hseAktual: lastFilledAny('KOMULATIF_HSE_AKTUAL').v,
   };
   return out;
 }
@@ -260,45 +448,85 @@ async function readDashboardLive(pid) {
   const profile = readMonthlyProfile(book, pid);
   const weekly = readWeeklySummary(book, pid);
 
-  // Engineering (Bab 1, 6)
-  const engBase = sheetRows(book, 'ENG_BASELINE').filter((r) => norm(r.PROYEK_ID) === pid);
-  const engReal = sheetRows(book, 'ENG_REALISASI').filter((r) => norm(r.PROYEK_ID) === pid);
+  // Master Schedule CPM (Bab 1, 2)
+  const msRevs = sheetRows(book, 'MS_REVISI').filter((r) => normKey(r.PROYEK_ID) === pid && normKey(r.STATUS) === 'AKTIF');
+  const activeMsRev = msRevs.sort((a, b) => Number(b.REVISI || 0) - Number(a.REVISI || 0))[0] || null;
+  const msRevNo = activeMsRev ? Number(activeMsRev.REVISI || 0) : null;
+  const msWbs = msRevNo !== null ? sheetRows(book, 'MS_WBS').filter((r) => normKey(r.PROYEK_ID) === pid && Number(r.REVISI || 0) === msRevNo) : [];
+  const msActs = msRevNo !== null ? sheetRows(book, 'MS_AKTIVITAS').filter((r) => normKey(r.PROYEK_ID) === pid && Number(r.REVISI || 0) === msRevNo) : [];
+  const msCritical = msActs.filter((r) => {
+    const fl = numVal(r.FLOAT_FILE, r.__D_FLOAT_FILE);
+    return fl !== null && fl <= 0;
+  }).length;
+
+  // Engineering (Bab 1, 6, 9)
+  const engBase = sheetRows(book, 'ENG_BASELINE').filter((r) => normKey(r.PROYEK_ID) === pid);
+  const engReal = sheetRows(book, 'ENG_REALISASI').filter((r) => normKey(r.PROYEK_ID) === pid);
   const engNoWbs = engBase.filter((r) => !String(r.PAKET_WBS || '').trim()).length;
   const engWait = engReal.filter((r) => /MENUNGGU|WAIT|REVIEW/i.test(String(r.IFR_KODE || '') + ' ' + String(r.IFA_KODE || ''))).length;
+  const engQaDocs = engBase.filter((r) => /ITP|PHDS|PROSEDUR|APPROVAL MATERIAL/i.test(String(r.JENIS_DOKUMEN || '') + ' ' + String(r.NAMA_DOKUMEN || ''))).length;
 
   // EPCC (Bab 1, 8, 9)
-  const epcItems = sheetRows(book, 'EPC_ITEM').filter((r) => norm(r.PROYEK_ID) === pid);
+  const epcItems = sheetRows(book, 'EPC_ITEM').filter((r) => normKey(r.PROYEK_ID) === pid);
   const epcNoWbs = epcItems.filter((r) => !String(r.GRUP_KODE || r.KODE || '').trim()).length;
-  const procItems = epcItems.filter((r) => norm(r.BIDANG) === 'PROC');
-  const epcShips = sheetRows(book, 'EPC_PENGIRIMAN').filter((r) => norm(r.PROYEK_ID) === pid);
-  const epcPunch = sheetRows(book, 'EPC_PUNCH').filter((r) => norm(r.PROYEK_ID) === pid);
-  const punchAOpen = epcPunch.filter((r) => norm(r.KATEGORI) === 'A' && norm(r.STATUS) !== 'CLOSED').length;
+  const procItems = epcItems.filter((r) => normKey(r.BIDANG) === 'PROC');
+  const consItems = epcItems.filter((r) => normKey(r.BIDANG) === 'CONS');
+  const comItems = epcItems.filter((r) => normKey(r.BIDANG) === 'COM');
+  const procVendors = [];
+  const seenVendor = new Set();
+  procItems.forEach((it) => {
+    try {
+      const j = it.JADWAL_JSON ? JSON.parse(String(it.JADWAL_JSON)) : null;
+      if (j && j.vendor && !seenVendor.has(j.vendor)) {
+        seenVendor.add(j.vendor);
+        procVendors.push({ item: String(it.URAIAN || it.KODE || ''), vendor: String(j.vendor), negara: String(j.negara || '') });
+      }
+    } catch (e) {}
+  });
+  const epcShips = sheetRows(book, 'EPC_PENGIRIMAN').filter((r) => normKey(r.PROYEK_ID) === pid);
+  const epcPunch = sheetRows(book, 'EPC_PUNCH').filter((r) => normKey(r.PROYEK_ID) === pid);
+  const punchAOpen = epcPunch.filter((r) => normKey(r.KATEGORI) === 'A' && normKey(r.STATUS) !== 'CLOSED').length;
 
   // Document Control (Bab 3, 12, 13, 15)
-  const docReg = sheetRows(book, 'DOC_REGISTER').filter((r) => norm(r.PROYEK_ID) === pid && norm(r.AKTIF) !== 'TIDAK');
-  const kontrakDocs = docReg.filter((r) => norm(r.KATEGORI) === 'KONTRAK').map((r) => ({
+  const docReg = sheetRows(book, 'DOC_REGISTER').filter((r) => normKey(r.PROYEK_ID) === pid && r.ID && r.AKTIF !== false && normKey(r.AKTIF) !== 'FALSE');
+  const kontrakDocs = docReg.filter((r) => normKey(r.KATEGORI) === 'KONTRAK').map((r) => ({
     id: String(r.ID || ''), judul: String(r.JUDUL || ''), nomor: String(r.NOMOR || ''),
     url: String(r.URL || ''), fileId: String(r.FILE_ID || ''),
   }));
   const now = Date.now();
-  const bonds = docReg.filter((r) => ['JAMINAN', 'ASURANSI'].includes(norm(r.KATEGORI))).map((r) => {
-    const exp = r.BERLAKU_SAMPAI ? new Date(r.BERLAKU_SAMPAI) : null;
+  const bonds = docReg.filter((r) => ['JAMINAN', 'ASURANSI'].includes(normKey(r.KATEGORI))).map((r) => {
+    const expStr = parseDateVal(r.BERLAKU_SAMPAI, r.__D_BERLAKU_SAMPAI);
+    const exp = expStr ? new Date(expStr) : null;
     const daysLeft = exp && !Number.isNaN(exp.getTime()) ? Math.ceil((exp.getTime() - now) / 86400000) : null;
     return {
-      id: String(r.ID || ''), kat: norm(r.KATEGORI), sub: String(r.SUB || ''), judul: String(r.JUDUL || ''),
-      nilai: numVal(r.NILAI), berlakuSampai: exp && !Number.isNaN(exp.getTime()) ? exp.toISOString().slice(0, 10) : String(r.BERLAKU_SAMPAI || ''),
+      id: String(r.ID || ''), kat: normKey(r.KATEGORI), sub: String(r.SUB || ''), judul: String(r.JUDUL || ''),
+      nilai: numVal(r.NILAI, r.__D_NILAI), berlakuSampai: expStr,
       status: String(r.STATUS || ''), daysLeft,
     };
   });
   const expiringBonds = bonds.filter((b) => b.daysLeft !== null && b.daysLeft <= 30 && b.daysLeft >= -30);
+  const hasPho = docReg.some((r) => normKey(r.KATEGORI) === 'BA_PA');
+  const hasFho = docReg.some((r) => normKey(r.KATEGORI) === 'BA_PAK');
+  const hasAsbuilt = docReg.some((r) => normKey(r.KATEGORI) === 'ASBUILT');
 
   // Addendum (Bab 14)
-  const addenda = sheetRows(book, 'RIWAYAT ADDENDUM').filter((r) => norm(r.PROYEK_ID) === pid);
+  const addenda = sheetRows(book, 'RIWAYAT ADDENDUM')
+    .filter((r) => normKey(r.PROYEK_ID) === pid)
+    .map((r) => ({
+      no: r.NO_ADDENDUM || '',
+      docNo: String(r.NOMOR_DOKUMEN || ''),
+      date: parseDateVal(r.TANGGAL_ADDENDUM, r.__D_TANGGAL_ADDENDUM),
+      type: String(r.JENIS || ''),
+      reason: String(r.ALASAN || ''),
+      delta: numVal(r.SELISIH_NILAI, r.__D_SELISIH_NILAI),
+    }));
 
   // Postgres tables (read-only)
   let docTextStats = { total: 0, indexed: 0, docs: [] };
   let ktrHse = null;
   let momOpenActions = 0;
+  let openIssues = [];
+  let teamUsers = [];
   try {
     const dt = await db.query(
       `select doc_id, kat, judul, nomor, pages, ocr_pages, status, indexed_at
@@ -310,7 +538,7 @@ async function readDashboardLive(pid) {
       indexed: dt.rows.filter((x) => x.status === 'OK').length,
       docs: dt.rows.filter((x) => x.kat === 'KONTRAK'),
     };
-  } catch (e) { /* tabel opsional bila migrasi belum ada */ }
+  } catch (e) {}
 
   try {
     const kw = await db.query(
@@ -330,15 +558,41 @@ async function readDashboardLive(pid) {
     momOpenActions = da.rows[0] ? da.rows[0].c : 0;
   } catch (e) {}
 
+  try {
+    const isq = await db.query(
+      `select id, category, severity, title, status, pic, due_date
+       from pres_issues where upper(project_id) = $1 and status <> 'SELESAI' order by id desc limit 10`,
+      [pid]
+    );
+    openIssues = isq.rows;
+  } catch (e) {}
+
+  try {
+    const uq = await db.query(
+      `select username, full_name, role, legacy_role, team, project_ids
+       from users where status = 'aktif' order by full_name`
+    );
+    teamUsers = uq.rows.filter((u) => {
+      const ids = Array.isArray(u.project_ids) ? u.project_ids.map(normKey) : [];
+      return u.role !== 'viewer' && (ids.includes(pid) || (u.role === 'input' && ids.includes('*')));
+    }).map((u) => ({
+      name: u.full_name || u.username,
+      role: u.role === 'admin' ? 'ADMIN' : (u.legacy_role || u.role).toUpperCase(),
+      team: u.team || '',
+    }));
+  } catch (e) {}
+
   const grp = groups.get(pid) || { type: 'pengembangan', parent: null };
 
   return {
     profile, weekly, grp,
-    eng: { totalDocs: engBase.length, noWbs: engNoWbs, waiting: engWait },
-    epc: { totalItems: epcItems.length, noWbs: epcNoWbs, procCount: procItems.length, shipCount: epcShips.length, punchTotal: epcPunch.length, punchAOpen },
-    docs: { total: docReg.length, kontrakDocs, bonds, expiringBonds },
-    addendaCount: addenda.length,
-    docTextStats, ktrHse, momOpenActions,
+    ms: { revNo: msRevNo, wbsCount: msWbs.length, actCount: msActs.length, criticalCount: msCritical, file: activeMsRev ? String(activeMsRev.NAMA_FILE || '') : '' },
+    eng: { totalDocs: engBase.length, noWbs: engNoWbs, waiting: engWait, qaDocs: engQaDocs },
+    epc: { totalItems: epcItems.length, noWbs: epcNoWbs, procCount: procItems.length, consCount: consItems.length, comCount: comItems.length, procVendors: procVendors.slice(0, 15), shipCount: epcShips.length, punchTotal: epcPunch.length, punchAOpen },
+    docs: { total: docReg.length, kontrakDocs, bonds, expiringBonds, hasPho, hasFho, hasAsbuilt },
+    addenda,
+    addendaCount: Math.max(addenda.length, profile.addendumCount || 0),
+    docTextStats, ktrHse, momOpenActions, openIssues, teamUsers,
   };
 }
 
@@ -357,11 +611,11 @@ async function listProjects(user) {
      from pep_bab group by project_id, rev`
   );
 
-  const docMap = new Map(docsQ.rows.map((r) => [norm(r.project_id), r]));
-  const babMap = new Map(babQ.rows.map((r) => [`${norm(r.project_id)}:${r.rev}`, r.lengkap_cnt]));
+  const docMap = new Map(docsQ.rows.map((r) => [normKey(r.project_id), r]));
+  const babMap = new Map(babQ.rows.map((r) => [`${normKey(r.project_id)}:${r.rev}`, r.lengkap_cnt]));
 
   return all.map((p) => {
-    const pid = norm(p.id);
+    const pid = normKey(p.id);
     const d = docMap.get(pid);
     const rev = d ? d.rev : 0;
     return {
@@ -385,18 +639,23 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
   // Bab 1: WBS
   const missWbs = (live.eng.noWbs || 0) + (live.epc.noWbs || 0);
   if (missWbs > 0) add(1, 'warn', `${missWbs} item baseline Engineering/EPCC belum memiliki kode WBS/grup.`);
-  else if (live.epc.totalItems + live.eng.totalDocs > 0) add(1, 'ok', `Seluruh ${live.epc.totalItems + live.eng.totalDocs} item baseline sudah memiliki kode WBS.`);
-  else add(1, 'warn', 'Baseline EPCC / Engineering proyek ini belum diunggah.');
+  else if (live.epc.totalItems + live.eng.totalDocs + live.ms.wbsCount > 0) add(1, 'ok', `Baseline WBS aktif (${live.epc.totalItems} item EPCC · ${live.eng.totalDocs} dok ENG · ${live.ms.wbsCount} node WBS Master Schedule).`);
+  else add(1, 'warn', 'Baseline EPCC / Engineering / Master Schedule proyek ini belum diunggah.');
 
   // Bab 2: Jadwal & Kurva K
+  if (live.weekly.latestWeek > 0) {
+    const dev = live.weekly.deviation;
+    if (dev !== null && dev < -2) {
+      add(2, 'bad', `Progres aktual W${live.weekly.latestWeek} (${live.weekly.actual.toFixed(2)}%) tertinggal ${Math.abs(dev).toFixed(2)} poin dari rencana (${live.weekly.plan.toFixed(2)}%).`);
+    } else if (live.weekly.plan !== null) {
+      add(2, 'ok', `Progres aktual W${live.weekly.latestWeek}: ${live.weekly.actual.toFixed(2)}% vs rencana ${live.weekly.plan.toFixed(2)}% (deviasi ${dev >= 0 ? '+' : ''}${dev.toFixed(2)}%).`);
+    }
+  }
   if (!termin.length) {
-    add(2, 'warn', 'Jadwal milestone & kurva rencana Lampiran K belum diimpor.');
+    add(2, 'warn', 'Tabel milestone & kurva rencana Lampiran K belum diimpor (kurva mingguan dashboard sudah tampil).');
   } else {
     const lastT = termin[termin.length - 1];
-    add(2, 'ok', `${termin.length} baris milestone & kurva rencana kontrak tersedia (target akhir ${lastT.bulan || 'Bln ' + lastT.no}).`);
-    if (live.weekly.plan !== null && live.weekly.actual !== null && live.weekly.deviation < -2) {
-      add(2, 'bad', `Progres aktual (${live.weekly.actual.toFixed(2)}%) tertinggal ${Math.abs(live.weekly.deviation).toFixed(2)} poin terhadap rencana.`);
-    }
+    add(2, 'ok', `${termin.length} baris milestone Lampiran K terimpor (target akhir ${lastT.bulan || 'Bln ' + lastT.no}).`);
   }
 
   // Bab 3: Biaya, Jaminan & Asuransi
@@ -411,9 +670,8 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
   // Bab 4: Perbandingan Bobot Kontrak vs Dashboard (§10.5)
   const kBobot = { E: 0, P: 0, C: 0, COM: 0 };
   bobot.forEach((b) => { if (kBobot[b.bidang] !== undefined) kBobot[b.bidang] += Number(b.bobot || 0); });
-  const hasKBobot = bobot.length > 0;
-  if (!hasKBobot) {
-    add(4, 'warn', 'Bobot kontrak (Lampiran Q) belum diimpor untuk dibandingkan dengan dashboard.');
+  if (!bobot.length) {
+    add(4, 'warn', 'Bobot kontrak (Lampiran Q) belum diimpor untuk dibandingkan dengan bobot dashboard.');
   } else {
     const diffs = [];
     [['E', 'Engineering'], ['P', 'Procurement'], ['C', 'Construction'], ['COM', 'Commissioning']].forEach(([k, lbl]) => {
@@ -427,13 +685,20 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
     else add(4, 'ok', 'Bobot 4 bidang kontrak sesuai dengan bobot di dashboard.');
   }
 
+  // Bab 5: Tim Pelaksana
+  if (live.profile.contractor || live.teamUsers.length) {
+    add(5, 'ok', `Kontraktor pelaksana: ${live.profile.contractor || '—'} · ${live.teamUsers.length} personel tim internal terdaftar di akses proyek.`);
+  } else {
+    add(5, 'warn', 'Nama kontraktor dan personel kunci proyek belum dilengkapi.');
+  }
+
   // Bab 6: Review Dokumen
   if (live.eng.waiting > 0) add(6, 'warn', `${live.eng.waiting} dokumen Engineering sedang menunggu review (pantau batas SLA ${kontrak.review_days || 7} + ${kontrak.review_notif_days || 3} hari).`);
   else add(6, 'ok', 'Tidak ada antrean review dokumen Engineering yang tertunda.');
 
   // Bab 7: Risk Register
   const risks = registers.filter((r) => r.jenis === 'RISIKO');
-  if (!risks.length) add(7, 'bad', 'Risk Register formal (Matriks 5×5) belum diisi.');
+  if (!risks.length) add(7, 'bad', `Risk Register formal (Matriks 5×5) belum diisi${live.openIssues.length ? ` (terdapat ${live.openIssues.length} isu manajemen & ${live.weekly.concerns.length} concern mingguan sebagai bahan awal)` : ''}.`);
   else add(7, 'ok', `${risks.length} risiko proyek tercatat di Risk Register.`);
 
   // Bab 9: Mutu & Punch List
@@ -468,7 +733,7 @@ async function ensureRev0(pid) {
 }
 
 async function getPepData(user, projectId, reqRev) {
-  const pid = norm(projectId);
+  const pid = normKey(projectId);
   if (!pid) throw err('Kode proyek wajib diisi.', 400);
   if (!canView(user, pid)) throw err('Anda tidak berhak melihat PEP proyek ini.', 403);
 
@@ -482,24 +747,19 @@ async function getPepData(user, projectId, reqRev) {
   const allRevs = revsQ.rows;
   const editor = canEdit(user, pid);
 
-  // Role baca-saja (§10.2) hanya melihat versi DISAHKAN bila tersedia
   let activeDoc = null;
   if (reqRev !== undefined && reqRev !== '' && reqRev !== null) {
     activeDoc = allRevs.find((r) => r.rev === Number(reqRev));
   }
   if (!activeDoc) {
-    if (!editor) {
-      activeDoc = allRevs.find((r) => r.status === 'DISAHKAN') || null;
-    } else {
-      activeDoc = allRevs[0];
-    }
+    activeDoc = !editor ? (allRevs.find((r) => r.status === 'DISAHKAN') || null) : allRevs[0];
   }
   if (!editor && activeDoc && activeDoc.status !== 'DISAHKAN') {
     activeDoc = allRevs.find((r) => r.status === 'DISAHKAN') || null;
   }
 
   const live = await readDashboardLive(pid);
-  const pEntry = arsip.projects().find((x) => norm(x.id) === pid);
+  const pEntry = arsip.projects().find((x) => normKey(x.id) === pid);
   const fullProjName = (live.profile.name && live.profile.name !== pid) ? live.profile.name : ((pEntry && pEntry.name) || pid);
 
   if (!editor && !activeDoc) {
@@ -601,7 +861,7 @@ async function getPepData(user, projectId, reqRev) {
 // ===== Simpan & Mutasi Tabel pep_* =====
 
 async function saveBab(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   const rev = Number(body.rev || 0);
   const bab = Number(body.bab);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak mengedit PEP proyek ini.', 403);
@@ -628,7 +888,7 @@ async function saveBab(user, body) {
 }
 
 async function saveKontrak(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak mengubah Data Kontrak proyek ini.', 403);
   const data = body.data && typeof body.data === 'object' ? body.data : {};
   await db.query(
@@ -640,9 +900,8 @@ async function saveKontrak(user, body) {
   return { ok: true, projectId: pid, data };
 }
 
-/** Ekstrak usulan parameter kontrak dari tabel doc_text (kategori KONTRAK) memakai regex gratis (Rp 0). */
 async function suggestKontrakFromDocText(user, projectId) {
-  const pid = norm(projectId);
+  const pid = normKey(projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak menarik usulan kontrak proyek ini.', 403);
 
   const q = await db.query(
@@ -657,7 +916,7 @@ async function suggestKontrakFromDocText(user, projectId) {
   const suggestions = {};
   const sources = {};
   const setHit = (key, val, doc, page) => {
-    if (key in suggestions) return;
+    if (key in suggestions || val === null) return;
     suggestions[key] = val;
     sources[key] = { docId: doc.doc_id, judul: doc.judul, page };
   };
@@ -723,7 +982,7 @@ function parseTabularInput(body) {
 }
 
 async function importTermin(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak mengimpor jadwal termin proyek ini.', 403);
   const raw = parseTabularInput(body);
   if (!raw.length) throw err('Data termin kosong. Tempel tabel atau unggah file Excel.', 400);
@@ -763,7 +1022,7 @@ async function importTermin(user, body) {
 }
 
 async function importBobot(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak mengimpor bobot kontrak proyek ini.', 403);
   const raw = parseTabularInput(body);
   if (!raw.length) throw err('Data bobot kosong.', 400);
@@ -774,7 +1033,7 @@ async function importBobot(user, body) {
     await client.query('delete from pep_bobot where project_id = $1', [pid]);
     let n = 0;
     for (const r of raw) {
-      let bdg = norm(r.bidang || '');
+      let bdg = normKey(r.bidang || '');
       if (bdg.startsWith('ENG')) bdg = 'E';
       else if (bdg.startsWith('PRO')) bdg = 'P';
       else if (bdg.startsWith('CON')) bdg = 'C';
@@ -800,9 +1059,9 @@ async function importBobot(user, body) {
 }
 
 async function saveRegister(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak mengubah register PEP proyek ini.', 403);
-  const jenis = norm(body.jenis);
+  const jenis = normKey(body.jenis);
   if (!['RISIKO', 'INTERFACE', 'CHANGE', 'PUNCH', 'K3'].includes(jenis)) throw err('Jenis register tidak valid.', 400);
   const judul = String(body.judul || '').trim();
   if (!judul) throw err('Judul item register wajib diisi.', 400);
@@ -813,29 +1072,27 @@ async function saveRegister(user, body) {
     await db.query(
       `update pep_register set no=$1, judul=$2, data=$3::jsonb, status=$4, pic=$5, due=$6, updated_by=$7, updated_at=now()
        where id=$8 and project_id=$9`,
-      [String(body.no || '').trim(), judul, JSON.stringify(data), norm(body.status || 'TERBUKA'), String(body.pic || '').trim(), due, user.username, Number(body.id), pid]
+      [String(body.no || '').trim(), judul, JSON.stringify(data), normKey(body.status || 'TERBUKA'), String(body.pic || '').trim(), due, user.username, Number(body.id), pid]
     );
     return { ok: true, id: Number(body.id) };
   }
   const r = await db.query(
     `insert into pep_register (project_id, jenis, no, judul, data, status, pic, due, created_by, updated_by)
      values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$9) returning id`,
-    [pid, jenis, String(body.no || '').trim(), judul, JSON.stringify(data), norm(body.status || 'TERBUKA'), String(body.pic || '').trim(), due, user.username]
+    [pid, jenis, String(body.no || '').trim(), judul, JSON.stringify(data), normKey(body.status || 'TERBUKA'), String(body.pic || '').trim(), due, user.username]
   );
   return { ok: true, id: r.rows[0].id };
 }
 
 async function deleteRegister(user, projectId, id) {
-  const pid = norm(projectId);
+  const pid = normKey(projectId);
   if (!canEdit(user, pid)) throw err('Anda tidak berhak menghapus item register ini.', 403);
   await db.query('delete from pep_register where id = $1 and project_id = $2', [Number(id), pid]);
   return { ok: true };
 }
 
-// ===== Alur Revisi & Pengesahan (Snapshot Beku) =====
-
 async function ajukan(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   const rev = Number(body.rev || 0);
   if (!canEdit(user, pid)) throw err('Hanya Admin/PIC proyek yang dapat mengajukan PEP.', 403);
   await ensureRev0(pid);
@@ -848,7 +1105,7 @@ async function ajukan(user, body) {
 }
 
 async function sahkan(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   const rev = Number(body.rev || 0);
   if (!canApprove(user)) throw err('Hanya Admin yang dapat mengesahkan dokumen PEP.', 403);
   const cur = await getPepData(user, pid, rev);
@@ -875,7 +1132,7 @@ async function sahkan(user, body) {
 }
 
 async function buatRevisi(user, body) {
-  const pid = norm(body.projectId);
+  const pid = normKey(body.projectId);
   if (!canEdit(user, pid)) throw err('Hanya Admin/PIC proyek yang dapat membuat revisi baru.', 403);
   const q = await db.query('select max(rev)::int as m from pep_docs where project_id = $1', [pid]);
   const prev = q.rows[0] && q.rows[0].m !== null ? q.rows[0].m : 0;
@@ -885,10 +1142,7 @@ async function buatRevisi(user, body) {
   const client = await db.pool.connect();
   try {
     await client.query('begin');
-    await client.query(
-      `insert into pep_docs (project_id, rev, status, alasan) values ($1, $2, 'DRAF', $3)`,
-      [pid, nextRev, alasan]
-    );
+    await client.query(`insert into pep_docs (project_id, rev, status, alasan) values ($1, $2, 'DRAF', $3)`, [pid, nextRev, alasan]);
     await client.query(
       `insert into pep_bab (project_id, rev, bab, ketentuan, sumber, catatan, lengkap, updated_by)
        select project_id, $2, bab, ketentuan, sumber, catatan, lengkap, $3
