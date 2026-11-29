@@ -1,0 +1,280 @@
+# Konsep Menu Project Execution Plan (PEP) · R8
+
+Status: **KONSEP FINAL — Disetujui Pemilik (29 Nov 2026, diselaraskan Claude + Antigravity), siap masuk Tahap 1.**
+Dokumen ini pasangan `docs/HANDOVER.md`; aturan arsitektur di HANDOVER §3–§4 tetap berlaku dan menang bila bertentangan.
+Salinan acuan awal Claude juga ada di Project claude.ai "PMO Dashboard" → `claude/konsep-pep.md`.
+
+---
+
+## 1. Ide dasar
+
+- PEP adalah **dokumen hidup per proyek** dengan **15 bab**, mengikuti 15 komponen wajib PEP.
+- Setiap bab punya tiga lapis:
+
+| Lapis | Isi | Sumber |
+|---|---|---|
+| **Ketentuan** | Teks prosedur/aturan | Lampiran kontrak proyek (hasil OCR, lewat `doc_text`) + teks yang dirapikan PIC |
+| **Data rencana** | Angka & daftar rencana | Dashboard (baseline, kontrak, jadwal), **dibekukan** saat PEP disahkan |
+| **Pemantauan** | Rencana vs posisi minggu terakhir + peringatan | Dashboard (data hidup), dihitung saat dibuka |
+
+- Setiap revisi menyimpan "foto" (snapshot) datanya: Rev 0, lalu Rev berikutnya saat ada Change Order, addendum, atau rebaseline.
+- Keluaran: halaman PEP, **mode presentasi khusus PEP** (§7), dan PDF 15 bab.
+
+---
+
+## 2. Aturan arsitektur yang dipatuhi (selaras HANDOVER)
+
+1. **Data baru hanya di tabel Postgres terpisah berprefiks `pep_`** (migrasi `db/migrations/018-pep.sql`).
+   - Tidak ada sheet baru di `gas_sheets`, dan tidak ada kolom baru di sheet lama.
+   - Alasan: sinkron/impor adalah penggantian total data spreadsheet (HANDOVER §4 no. 8, sinkron 15 menit di mode Baca/Uji). Data PEP harus aman walau mode berubah atau impor ulang. Pola yang sama sudah dipakai `project_groups`, `contract_fx`, `doc_meta`, `ktr_weekly`.
+2. **Data dashboard hanya dibaca, tidak ditulis.** Baseline EPCC, DATA BULANAN, Master Schedule, dan input mingguan dibaca dari store/runtime yang ada, lewat fungsi baca yang sudah dipakai Weekly/Executive. PEP tidak memanggil fungsi simpan legacy.
+3. **Pakai tabel yang sudah ada, jangan duplikasi:**
+   - nilai kontrak & mata uang → `contract_fx` (+ `fx_rates`);
+   - FS/biaya → `fs_fx`, `cost_fx`;
+   - kelompok proyek → `project_groups`;
+   - lampiran kontrak → Document Control kategori **KONTRAK** ("Kontrak & lampiran") + teks OCR di `doc_text`;
+   - MoM & tindak lanjut → `doc_meta`, `doc_actions`;
+   - susunan presentasi → `pres_sets` (key baru `pep:<PROJECT_ID>`);
+   - K3 mingguan → `ktr_weekly.hse` / data HSE yang ada.
+4. **CSS: semua class baru berprefiks `pep-`** (sudah dicek: belum dipakai di `src/`, `legacy/`, `views/`). Jangan pakai class pendek seperti `.dev`, `.st`, `.ok` (HANDOVER §4 no. 2). Warna lewat variabel tema yang sudah ada (`nav-theme.js`), supaya tema terang/gelap ikut.
+5. **Tanpa mengedit `legacy/`.** Halaman baru mengikuti pola `visual3d`:
+   - templat virtual `src/gas/pep.html`;
+   - `src/gas/pep.js` dengan `GS_PATCHES` untuk `?page=pep` dan `HTML_PATCHES` untuk tombol/menu, dengan `find` unik (cek `gas_patch_miss` setelah deploy);
+   - API di `src/routes/pep.js`, logika di `src/lib/pep.js`.
+6. **OCR gratis yang sudah ada dipakai ulang.**
+   - Lampiran kontrak diunggah ke Document Control kategori KONTRAK.
+   - `src/lib/doctext.js` mengindeksnya ke `doc_text` dengan `src/lib/ocr.js` (Tesseract native ind+eng + pdftoppm).
+   - PEP membaca `doc_text.content`, tidak menjalankan OCR sendiri dan tidak memakai API berbayar.
+   - Ekstraksi parameter (batas hari, %, nilai) memakai pola teks (regex) gratis. Sena hanya opsional ("Usulkan dari kontrak"), dan hasilnya selalu dikonfirmasi PIC.
+7. **Presentasi memakai engine yang ada:** `pmoPresent.open({page, sub, build})` (AccountMenu), `pres-prep.js` (layar Siapkan presentasi), `pres-motion.js` (animasi), `pres-extra.js` (sampul/penutup, pustaka PDF). Lihat §7.
+8. **Akses lewat `src/lib/access.js`**, sesuai keputusan pemilik (§10). Bila kontraktor boleh membaca, tambahkan `'pep'` ke `KONTRAKTOR_PAGES` di `src/routes/gas.js` dan batasi ke proyeknya (pola `ktr-access.js`).
+9. Format angka Indonesia; keuangan dalam **juta rupiah** (HANDOVER §4 no. 10). Nama proyek lewat `pmoProjName()`.
+10. Setiap file JS baru: `node --check`. Setiap perubahan dicatat di tabel **Riwayat perubahan** HANDOVER.
+
+---
+
+## 3. Sumber: lampiran kontrak Proyek Pupuk Fosfat
+
+Kontrak PT Petrokimia Gresik – PT Nindya Karya, Job No. 109-Non RKAP-2025, dokumen tertanggal 23/10/2026. Berkas PDF hasil scan ada di laptop pemilik: `Downloads\OneDrive_3_28-11-2026`.
+
+| Lampiran | Isi | Dipakai di bab |
+|---|---|---|
+| B | Bagan organisasi proyek (korporat kontraktor) | 5 |
+| C | Bagan organisasi lokasi: SVP → Manajer Proyek → HSSE, QA/QC, Engineering, Project Control, Konstruksi, Procurement, Keuangan + supervisor | 5 |
+| E | Personil start-up (kontraktor ↔ pemilik) | 5, 15 |
+| G | Asuransi | 3, 15 |
+| J | Barang/jasa yang dipasok: kode item, volume, pemasok/negara asal, % TKDN | 1, 8, 14 |
+| K | Jadwal pembayaran & milestone 24 bulan | 2, 3 |
+| L | Pengujian & commissioning: MC → Pre-Com → Com → Start-up → Performance Test, kriteria penerimaan, punch list | 2, 9, 15 |
+| M | Jaminan kinerja: performance test | 2, 15 |
+| N | Jaminan uang muka, pelaksanaan, TKDN, pemeliharaan | 3, 8, 15 |
+| O | Persyaratan lingkungan & K3 | 5, 10 |
+| P | Lingkup penyedia & jasa oleh pemilik | 11 |
+| Q | Prosedur Manajemen Proyek: penomoran dokumen, koordinasi & pelaporan, korespondensi, perhitungan progres, review & approval, invoicing, change order | 1, 4, 6, 12, 13, 14 |
+
+Belum ada di folder: **A, D, F, H, I**. Lampiran H dirujuk sebagai dasar tarif perubahan.
+
+---
+
+## 4. Lima belas bab: isi, sumber, dan pemeriksaan otomatis
+
+| No | Bab | Ketentuan (lampiran) | Data dari dashboard | Pemeriksaan otomatis |
+|---|---|---|---|---|
+| 1 | WBS | Q-Perhitungan Progres: disiplin → fasilitas → kategori → jenis pekerjaan; kode lokasi 0200 Raw Material, 0300 Granulasi & Bagging. J: kode item CIV-/PIPE-/ELEC-/INST-/MECH- | Baseline EPCC (level 1–4), `MS_WBS` | Item baseline tanpa kode WBS/area |
+| 2 | Jadwal proyek | K: milestone bulanan Nov 2026–Okt 2028 + rencana kumulatif %. L: urutan uji. M: prosedur PT diajukan H-6 bulan, disetujui H-30 hari | Jadwal CPM (kritis, float), kurva S, forecast | Kurva baseline dashboard vs kurva K; milestone bulan berjalan belum tercapai |
+| 3 | Biaya & anggaran | K: nilai Rp 161,6 M; UM 20% (Rp 32,32 M) diamortisasi proporsional; PPh 2,65%; bersih Rp 125,0 M. Q-Invoicing: tagihan progres bulanan; kelengkapan SPB, invoice, kwitansi bermeterai, BAHPB, BAPP, SKF; bayar ≤ 30 hari setelah lengkap. N: jaminan. G: asuransi | `contract_fx`, DATA BULANAN, `cost_fx`, BA termin, Jaminan/Asuransi di Document Control | Bayar vs rencana K; tagihan > 30 hari; jaminan/polis habis ≤ 30 hari |
+| 4 | Pengukuran progres | Q: **E 10 · P 43 · C 40 · Com 7**; bobot disiplin (tabel di §5); tahapan Eng IFR 40 / IFA 40 / IFC 20, requisition 100; Proc impor Manufacturing 20 / FAT 20 / FOB 30 / On site & sertifikat 30, lokal Manufacturing 20 / On site 80; Cons 95 + 5 dokumentasi; Com 95 + 5 dokumentasi akhir; perhitungan progres paling lambat Jumat minggu terakhir | Bobot bidang, profil tahap per disiplin, input mingguan | **Bobot dashboard vs bobot kontrak** (per bidang, disiplin, tahap) |
+| 5 | Tim pelaksana | B, C, E; O: minimal 2 Safety Officer, 2 Safety Man, 1 Ahli K3 Konstruksi, 1 Teknisi K3 Spesialis, tim medis | Akun PIC/kontraktor | Posisi TBA; personel K3 di bawah minimal |
+| 6 | Review & approval dokumen | Q: kategori A/R/I + daftar item; komentar ≤ 7 hari kalender; bila lewat, notifikasi 3 hari lalu dianggap disetujui; status Approved / Approved as noted / Rejected / Further clarification; IFC/IFP | Tahap dokumen Engineering (IFR/IFA/IFC) + tanggal | Hitung mundur 7 + 3 hari per dokumen; dokumen A dikerjakan sebelum approved |
+| 7 | Manajemen risiko | Tidak ada di lampiran. Sumber risiko kontrak: jaminan TKDN, tie-in pabrik eksisting (P), PT 1.000 ton/hari selama 3 hari, pembayaran terikat milestone | Isu manajemen, concern mingguan | Usulan risiko dari peringatan bab lain (PIC menerima/menolak) |
+| 8 | Pengadaan & vendor | J: daftar barang (mayoritas lokal, TKDN 100%); N: jaminan TKDN 5% | Item Procurement, long-lead, pengiriman | Capaian TKDN vs komitmen; item impor di tahap FAT/FOB |
+| 9 | Manajemen mutu | Q-Koordinasi: hasil inspeksi berlaku setelah disetujui pemilik. L: kriteria penerimaan, punch list kategori A ditutup sebelum MC, test record | Document Control (QP/ITP) | Punch A terbuka menjelang MC |
+| 10 | K3 & lingkungan | O: SHE Plan, JSA/HIRADC, HAZOP/HAZID, PSSR, P2K3 disahkan Disnaker, RAB K3, medis + Daily Check Up, APD, batas usia 18–56/65, sertifikasi pekerjaan risiko tinggi, BPJS, toolbox harian, laporan lingkungan ≥ 1×/semester. **Acuan HSE Plan** (rencana Antigravity) dipakai bila sudah ada | Data K3 mingguan (`ktr_weekly.hse`) | Checklist kepatuhan; laporan lingkungan semester |
+| 11 | Interface & koordinasi | P: pemilik menyediakan lokasi kantor/laydown (as is), bahan baku SP-36, listrik, air, natural gas, steam, instrument/plant air untuk uji; kontraktor wajib memberi tahu agar operasi pabrik eksisting tidak terganggu. Q: kick-off meeting, garis komunikasi | – | Interface register diisi awal dari daftar P |
+| 12 | Pelaporan | Q: laporan mingguan & bulanan (1 asli + 3 salinan); bulanan paling lambat tanggal 5; isi baku (umum, status E/P/C/Com/PM, milestone, aktivitas bulan depan, invoice, analisa & tindakan, foto, kurva S per bidang, safety record, change log). Rapat harian/mingguan/manajemen ± 3 bulanan; MoM ≤ 3 hari kerja | Modul 5 laporan, MoM (`doc_meta`, `doc_actions`) | Laporan lewat tanggal 5; MoM > 3 hari kerja; action item terbuka |
+| 13 | Dokumentasi & data | Q: format nomor dokumen G-87-44-…, kode pabrik/lokasi, nomor equipment & pipa; korespondensi L/X/T/M + kode pengirim/penerima + seri; nomor risalah RR | Document Control, Library | Validasi format nomor saat unggah |
+| 14 | Change management | Q: dari pemilik CN → CP ≤ 14 hk → evaluasi → CO ≤ 7 hk; dari kontraktor CN disetujui ≤ 7 hk → CP ≤ 7 hk → evaluasi ≤ 7 hk → CO ≤ 7 hk; otorisasi ≤ 7 hk; tidak boleh dikerjakan sebelum CO sah; dibayar terpisah tanpa UM; harga satuan J/H; Change Log + Change Summary bulanan | Riwayat addendum, rebaseline, revisi jadwal | Batas waktu tiap tahap; CO disetujui → buka draf Rev PEP berikutnya |
+| 15 | Handover & close-out | L, M: PT ≥ 1.000 ton/hari selama 3 hari berturut-turut, kualitas SP-36; biaya uji kontraktor, operator pemilik. N: PHO → jaminan pemeliharaan ≤ 14 hari → masa pemeliharaan → FHO. BAHPB/BAPP | Penutupan proyek 3 tahap, baseline commissioning | PHO/FHO vs masa berlaku jaminan; prosedur PT sudah diajukan H-6 bulan |
+
+---
+
+## 5. Data kontrak Fosfat yang sudah diverifikasi
+
+**Bobot progres** (Lampiran Q, Appendix 1–4; dibaca langsung dari gambar halaman):
+
+| Disiplin | Engineering | Procurement | Construction |
+|---|---|---|---|
+| Mechanical | 5,204% | 24,591% | 22,875% |
+| Civil | 2,580% | 11,093% | 10,319% |
+| Electrical | 1,069% | 4,596% | 4,275% |
+| Instrument | 0,633% | 2,721% | 2,531% |
+| Process | 0,515% | 0,000% | 0,000% |
+| **Total** | **10%** | **43%** | **40%** |
+
+Commissioning 7% (95 + 5 dokumentasi akhir). Totalnya 100%.
+
+**Lampiran K**:
+- 24 baris bulanan;
+- total kenaikan = 100%;
+- nilai tiap bulan = % × Rp 161,6 M;
+- total PPh = Rp 4,2824 M;
+- total bersih = Rp 124,9976 M.
+
+Semua sudah dihitung ulang dan konsisten.
+
+**Jaminan** (Lampiran N). Nilai jaminan naik bila biaya pekerjaan bertambah, dan masa berlakunya ikut diperpanjang bila waktu kontrak diperpanjang.
+
+| Jaminan | Nilai | Berlaku |
+|---|---|---|
+| Pelaksanaan | 5% biaya pekerjaan | Effective Date s.d. 50 hari setelah PHO |
+| TKDN | 5% | s.d. 50 hari setelah PHO; diperpanjang bila verifikasi TKDN belum selesai |
+| Uang Muka | = nilai UM | s.d. 50 hari setelah PHO; berkurang lewat amortisasi |
+| Pemeliharaan | = nilai Jaminan Pelaksanaan | Diserahkan ≤ 14 hari setelah PHO, s.d. 14 hari setelah masa pemeliharaan; perpanjangan ≤ 30 hari sebelum habis bila perbaikan belum selesai |
+
+**Asuransi** (Lampiran G). Semua polis menyebut pemilik sebagai tertanggung tanpa hak subrogasi.
+- CAR/EAR: nilai penuh s.d. PHO;
+- TPL: s.d. masa garansi;
+- Cargo all risk ICC A: s.d. FHO;
+- Peralatan kontraktor: s.d. FHO.
+
+---
+
+## 6. Rancangan teknis
+
+### 6.1 Berkas baru
+| Berkas | Isi |
+|---|---|
+| `db/migrations/018-pep.sql` | Tabel `pep_*` (§6.2) |
+| `src/lib/pep.js` | Rakit bab dari data dashboard + tabel `pep_*`, pemeriksaan otomatis, snapshot revisi, ekstraksi parameter dari `doc_text` (regex) |
+| `src/routes/pep.js` | API (§6.3) |
+| `src/gas/pep.html` | Templat halaman `?page=pep` (berkas virtual, pola `visual3d.html`) |
+| `src/gas/pep.js` | `GS_PATCHES` (routing `?page=pep`) + `HTML_PATCHES` (menu/tombol) + `PEP_PRES_JS` (slide presentasi) |
+| `src/server.js`, `src/gas/runtime.js`, `src/lib/access.js`, `src/routes/pres.js` | Daftarkan route & patch; aturan akses; `canManageSet` menerima key `pep:<PID>` |
+
+### 6.2 Tabel baru (`018-pep.sql`)
+| Tabel | Kolom utama |
+|---|---|
+| `pep_docs` | `project_id`, `rev` (0,1,2…), `status` (DRAF/DIAJUKAN/DISAHKAN/DIGANTI), `alasan` (awal/CO/addendum/rebaseline), `snapshot jsonb` (data rencana beku 15 bab), `submitted_by/at`, `approved_by/at`, `signed_file_id` (opsional, PDF bertanda tangan) |
+| `pep_bab` | `project_id`, `rev`, `bab` (1–15), `ketentuan text` (teks rapi), `sumber jsonb` (doc_id lampiran + halaman), `catatan`, `lengkap boolean`, `updated_by/at` |
+| `pep_kontrak` | `project_id` PK, `data jsonb`. Isinya: % UM, PPh %, metode bayar (bulanan progres / termin), % jaminan per jenis, hari review (7) + notifikasi (3), batas CN/CP/CO (hari kerja), tanggal batas laporan bulanan (5), hari cut-off progres, MoM (3 hk), kriteria PT, masa pemeliharaan, `source` per field (lampiran/halaman) |
+| `pep_termin` | `project_id`, `no` (bulan ke-), `bulan` (YYYY-MM), `pct_cum`, `pct`, `nilai`, `um_potong`, `pph`, `bersih`, `milestone text`, `catatan` |
+| `pep_bobot` | `project_id`, `bidang` (E/P/C/COM), `disiplin`, `tahap`, `bobot numeric`, `sumber` |
+| `pep_register` | `id`, `project_id`, `jenis` (RISIKO/INTERFACE/CHANGE/PUNCH/K3), `no`, `judul`, `data jsonb` (field per jenis, misal CHANGE: asal, CN/CP/CO tanggal, dampak biaya/hari, status), `status`, `pic`, `due`, `created_by/at`, `updated_by/at` |
+
+Nilai kontrak **tidak** disimpan ulang; dibaca dari `contract_fx`.
+
+### 6.3 API (`src/routes/pep.js`, pola `wrap` + `requireUser` + `legacyUser` seperti `weekly-upload.js`)
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/pep?projectId=&rev=` | Seluruh bab: ketentuan + data rencana (snapshot bila DISAHKAN) + pemantauan & peringatan |
+| `PUT /api/pep/bab` | Simpan ketentuan/catatan bab (Admin, PIC proyeknya) |
+| `GET/PUT /api/pep/kontrak` | Parameter kontrak |
+| `POST /api/pep/kontrak/usul` | Usulan parameter dari `doc_text` lampiran KONTRAK (regex gratis; `engine:'ai'` opsional lewat Sena) |
+| `POST /api/pep/termin/impor` | Impor jadwal bayar (tempel tabel / unggah .xlsx, `xlsx` sudah ada) |
+| `POST /api/pep/bobot/impor` | Impor bobot kontrak |
+| `GET/POST/PUT /api/pep/register` | Register risiko/interface/change/punch/K3 |
+| `POST /api/pep/ajukan`, `POST /api/pep/sahkan`, `POST /api/pep/revisi` | Alur revisi & pengesahan; `sahkan` membekukan snapshot |
+
+### 6.4 Halaman `?page=pep`
+- **Unified Hero Banner** (`.ex-hero-hdr`, mengikuti halaman PMO terbaru agar konsisten di 4 tema: Biru, Sage, Mocha, Gelap) berisi:
+  - pemilih proyek + status revisi (`Rev 0 DRAF` / `DISAHKAN`);
+  - indikator kelengkapan (mis. `"13 dari 15 bab"`) & jumlah peringatan otomatis;
+  - tombol **Presentasi**, **Unduh PDF**, dan **Ajukan / Sahkan**.
+- **Tampilan pembuka (`Ringkasan & Kesiapan`):** grid **Control Tower 15 kartu** (`01`–`15`) dengan status kelengkapan, ringkasan angka kunci, PIC, dan badge sumber data (`Dashboard` / `Lampiran` / `HSE Plan`). Klik kartu langsung membuka bab terkait.
+- **Daftar isi 15 bab di kiri** dikelompokkan menjadi **5 klaster logis** (*Baseline 1–4*, *Organisasi & Dokumen 5–6, 13*, *Risiko/Vendor/Mutu/HSE 7–10*, *Interface & Pelaporan 11–12*, *Perubahan & Close-Out 14–15*). Panel ciut di HP mengikuti layout satu tangan.
+- Isi tiap bab (3 lapis):
+  - kotak **Ketentuan**, dengan tautan *"lihat di lampiran"* yang membuka halaman PDF di Document Control;
+  - **Data rencana** berupa tabel/kurva (termasuk slot acuan **HSE Plan awal proyek** + checklist Lampiran O di Bab 10 pada `pep_register` jenis `K3`, dan matriks risiko **5×5** di Bab 7);
+  - **Pemantauan**, dengan chip status `pep-ok`, `pep-warn`, `pep-bad` (di Bab 4 menampilkan perbandingan bobot kontrak vs dashboard berdampingan + peringatan selisih).
+- PDF dibuat dari print CSS `@media print` berprefiks `pep-`, A4, urutan bab 1–15. Tanpa pustaka baru.
+
+> **Catatan teknis unggah PDF scan (`OneDrive_3_28-11-2026`):** `Lampiran Q` (76,6 MB, 73 hal), `Lampiran O` (32,8 MB), dan `Lampiran J` (26,9 MB) melebihi batas unggah `DOC.FILE_MAX` (`25 MB`) dan batas indeks `doctext.js` (`20 MB`, maks `45 MB`). Saat mengunggah ke Document Control kategori `KONTRAK`, pecah per prosedur atau kompres menjadi `< 20 MB` agar seluruh halaman terindeks ke `doc_text`.
+
+---
+
+## 7. Mode presentasi khusus PEP
+
+- **Engine:** `pmoPresent.open({ page:'pep', sub:<nama proyek>, build })`. Setiap bab dirender menjadi satu atau beberapa slide `{title, node}`, sama seperti Executive/Weekly.
+- **Siapkan presentasi:** `pres-prep.js` dipakai apa adanya, ditambah **3 Preset Pilihan Cepat**:
+  1. **Executive Summary** (±7–8 slide kunci untuk Direksi/Komite);
+  2. **Kick-Off / Alignment** (12 slide bawaan di bawah);
+  3. **Full 15 Komponen** (1 slide per bab `01`–`15` untuk audit / *gate review*).
+  Susunan disimpan di `pres_sets` dengan key **`pep:<PROJECT_ID>`** (memperluas `KEY_RE`, `normKey`, `keyProjectId`, `canManageSet`, dan `b.layout` di `src/routes/pres.js`, pola key `weekly:`).
+- **Sampul & penutup:** dari `pres-extra.js`, latar foto Galeri proyek.
+- **Animasi & navigasi:** `pres-motion.js` otomatis untuk angka, kurva, dan bar, ditambah **bar lompat cepat bab `01–15`** saat mode fullscreen untuk sesi tanya-jawab.
+- **Slide bawaan PEP** (bisa disembunyikan atau diurutkan):
+  1. Ringkasan proyek & status PEP (revisi, kelengkapan, peringatan).
+  2. Organisasi (bab 5).
+  3. WBS & bobot kontrak vs dashboard (bab 1, 4).
+  4. Jadwal: kurva K vs baseline vs aktual + milestone (bab 2).
+  5. Pembayaran: tabel termin & realisasi (bab 3).
+  6. Jaminan & asuransi: garis waktu masa berlaku (bab 3, 15).
+  7. Pengadaan & TKDN (bab 8).
+  8. Review dokumen & change (bab 6, 14): hitung mundur.
+  9. Risiko & interface (bab 7, 11).
+  10. K3 & mutu (bab 9, 10).
+  11. Pelaporan & dokumentasi (bab 12, 13).
+  12. Handover & close-out (bab 15).
+- Slide PDF lampiran kontrak bisa ditambahkan lewat **Pustaka PDF** yang sudah ada. Contohnya halaman Lampiran K yang ditandatangani.
+- Slide yang dirakit dari data selalu dibaca saat ditampilkan, seperti `pres-proj.js`. Untuk PEP yang DISAHKAN, data rencana diambil dari snapshot.
+
+---
+
+## 8. Alur kerja pengguna
+
+1. PIC mengunggah lampiran kontrak ke **Document Control → Kontrak & lampiran**. OCR berjalan otomatis ke `doc_text`.
+2. Buka **PEP** proyek. Sistem menampilkan Rev 0 draf: bab otomatis sudah terisi dari dashboard.
+3. **Data Kontrak** diisi:
+   - klik "Usulkan dari lampiran";
+   - periksa nilai yang diusulkan;
+   - simpan.
+   - Termin (Lampiran K) dan bobot (Lampiran Q) diimpor.
+4. Lengkapi bab manual dan register (risiko, interface).
+5. **Ajukan**, lalu Admin **Sahkan**. Data rencana dibekukan menjadi Rev 0.
+6. Saat ada CO, addendum, atau rebaseline, sistem membuka draf Rev berikutnya. Rev lama tetap bisa dilihat dan dibandingkan.
+
+---
+
+## 9. Tahapan pengerjaan
+
+1. **Tahap 1:**
+   - migrasi `018-pep.sql`;
+   - halaman `?page=pep` dengan 15 bab;
+   - Data Kontrak + usulan dari `doc_text`;
+   - impor termin K & bobot Q;
+   - bab 1–4, 8, 10, 12, 13;
+   - pemeriksaan bobot & kurva;
+   - PDF.
+2. **Tahap 2:**
+   - register CHANGE (CN/CP/CO + batas waktu), INTERFACE (awal dari P), RISIKO;
+   - hitung mundur review dokumen 7 + 3 hari;
+   - bab 5 organisasi;
+   - **mode presentasi PEP**.
+3. **Tahap 3:**
+   - pengajuan & pengesahan + snapshot revisi;
+   - PUNCH (kategori A–C);
+   - checklist handover PHO/FHO & jaminan;
+   - checklist K3 Lampiran O / acuan HSE Plan;
+   - narasi bab oleh Sena (opsional).
+
+---
+
+## 10. Keputusan final pemilik (disetujui 29 Nov 2026)
+
+1. **Letak menu:** di **M1 — Dashboard Proyek** (setelah `Master Schedule`) + badge status PEP di kartu proyek `Portal`, supaya `Viewer`/Direksi tetap dapat mengakses PEP (karena `Viewer` tidak punya akses ke M3 `EPCC Control`).
+2. **Akses per role:** **Admin dan PIC proyek** dapat mengedit dan mengajukan; **Admin** mengesahkan (`DISAHKAN`); **Input**, **Viewer/Direksi**, dan **Kontraktor** hanya membaca versi yang sudah `DISAHKAN` (Kontraktor dibatasi hanya untuk proyeknya sendiri).
+3. **Pengesahan:** **keduanya didukung** — disahkan langsung di dashboard (membekukan `snapshot jsonb` Rev-n), sekaligus menyediakan kolom opsional unggah PDF bertanda tangan (`signed_file_id`).
+4. **Skala risiko (Bab 7):** menggunakan **Matriks 5×5** (*Likelihood 1–5 × Impact 1–5* → Rendah / Sedang / Tinggi / Ekstrem) sesuai standar ERM korporat.
+5. **Selisih bobot dashboard vs Lampiran Q (Bab 4):** tampilkan **perbandingan berdampingan + peringatan selisih** di Bab 4 PEP tanpa memaksa perubahan rumus sheet lama yang sedang berjalan.
+6. **Lampiran A, D, F, H, I:** disediakan slot opsional di daftar lampiran PEP (Lampiran H dicatat sebagai rujukan tarif Change Order bila tersedia).
+7. **Acuan HSE Plan (Bab 10):** disimpan di `pep_register` jenis `K3` + slot tautan dokumen **HSE Plan awal proyek** di Document Control (selaras dengan status Dashboard HSE yang ditunda).
+
+---
+
+## 11. Catatan untuk sesi berikutnya (Claude / Antigravity)
+
+- Migrasi berikutnya `018`. Cek dulu folder `db/migrations` di laptop supaya nomor tidak bentrok dengan pekerjaan Antigravity.
+- Prefiks CSS `pep-` dan nama global `window.pmoPep` dicadangkan untuk modul ini.
+- Jangan menulis apa pun ke `gas_sheets` dari modul PEP.
+- Sebelum Tahap 1, cocokkan nama sheet/kolom yang dibaca (DATA BULANAN, baseline EPCC/ENG/PROC/CONS/COM, Master Schedule `MS_*`, Document Control `DOC_REGISTER`) dengan kode saat itu.
+- Lampiran kontrak adalah PDF hasil scan. Uji ekstraksi parameter dengan Fosfat (Lampiran K, Q) setelah lampiran diunggah ke Document Control dan `doc_text` berstatus selesai.

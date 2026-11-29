@@ -266,6 +266,11 @@ node src/server.js                # migrasi otomatis saat start
 - Ringkasan Eksekutif (Portal & Executive) memakai narasi Direksi dengan SPI (`actual/plan`), CPI, dan serapan RKAP per kategori Pengembangan & Rutin.
 - Pemantauan kapasitas database (`pg_database_size` & 8 tabel terbesar) tersedia di `/admin/data`.
 
+### R8 — Menu Project Execution Plan (PEP) & Mode Presentasi PEP · **KONSEP FINAL DISETUJUI (29 Nov 2026, belum dikerjakan)**
+- Rancangan lengkap ada di `docs/PEP-KONSEP.md` (diselaraskan Claude + Antigravity dan disetujui pemilik).
+- Ruang lingkup: halaman `?page=pep` (15 komponen wajib PEP, 3 lapis *Ketentuan / Data Rencana / Pemantauan*, Control Tower 15 kartu + 5 klaster, acuan **HSE Plan** di `pep_register` `K3`, matriks risiko 5×5, cetak PDF 15 bab), tabel Postgres baru `db/migrations/018-pep.sql` (prefiks `pep_*`, tanpa menulis ke `gas_sheets`), pembacaan OCR gratis `doc_text`, serta mode presentasi PEP (`pep:<PROJECT_ID>` di `pres_sets`, 3 preset cepat, dan navigasi bab `01–15`).
+- Letak menu di **M1 Dashboard Proyek** (setelah `Master Schedule`); edit/ajukan oleh Admin & PIC, pengesahan oleh Admin (opsional unggah PDF bertanda tangan), serta baca-saja versi `DISAHKAN` untuk Input, Viewer/Direksi, dan Kontraktor proyeknya.
+
 
 ### Tema warna + navigasi Tipe A · 15 Nov 2026 (Claude)
 - **Tema mode terang:** Biru (bawaan), Sage (hijau), dan Mocha (coklat). Semuanya ada di `src/gas/nav-theme.js`.
@@ -594,6 +599,7 @@ Aturan: **setiap pembaruan dicatat di sini**, baik yang dikerjakan pemilik lewat
 | 28 Nov | Antigravity | `d8c96f7` | **Master Schedule · Gantt Dual-Track Baseline vs Jadwal/Realisasi** (`legacy/MasterSchedule.html`): tinggi baris `36px` (`H=36`), warna WBS (`--g-wbs`) dipisah dari Baseline (`--g-bl-bg`/`--g-bl-bd`), jalur atas khusus Baseline (berlaku untuk WBS agregasi min-max `w.bs`-`w.bf` dan Aktivitas/Milestone, otomatis aktif bila `hasBl`), jalur bawah khusus Jadwal + Realisasi hijau + link SVG (`yOff=24`), dan ekspor PDF/PNG A3 disesuaikan (`rh=40`, `54` baris/halaman). |
 | 29 Nov | Antigravity | `a9a569f` | **OCR Server Gratis Presisi 24/7 (`Rp0`)** (`Dockerfile`, `src/lib/ocr.js`, `src/lib/doctext.js`, `src/routes/library.js`, `src/gas/library-v2.js`): memasang `tesseract-ocr`, `tesseract-ocr-data-eng`, `tesseract-ocr-data-ind`, dan `poppler-utils` (`pdftoppm`) di Alpine; Library & Knowledge merender scan `2200px` + `preprocessScanCanvas()` (normalisasi pencahayaan lokal & kontras) ke PNG lossless dengan tombol **OCR Gratis (Rp0)** (`1.500` hal/hari) serta **Rapikan Bab** lokal (tetap mendukung OCR AI Claude opsional jika `ANTHROPIC_API_KEY` diisi); `doctext.js` memakai `pdftoppm` (`250 DPI`) + `ocr.js` dengan batas default `SENA_OCR_MAX_PAGES=80`. |
 | 29 Nov | Antigravity | – | HANDOVER: memulihkan catatan 28–29 Nov (`4f21969`) yang sempat tertimpa pada commit `133d956`, dengan mempertahankan status selesai nilai Fosfat Rp 161,6 M. |
+| 29 Nov | Claude & Antigravity | – | **Konsep Final PEP (`R8`)**: menyelaraskan `docs/PEP-KONSEP.md` (15 bab 3 lapis, Control Tower + 5 klaster, `018-pep.sql`, acuan HSE Plan `K3`, matriks risiko 5×5, perbandingan bobot, 3 preset presentasi `pep:<PID>`, catatan ukuran PDF scan `>20–25 MB`) dan mencatat `R8` di `docs/HANDOVER.md` setelah 7 keputusan §10 disetujui pemilik. |
 
 **Ditunda (disimpan dulu atas keputusan pemilik, 22 Nov):** label Rev-n, CCTV opsi B, Dashboard HSE, halaman pengenalan untuk kontraktor.
 **Masih terbuka:** penegakan CSP (`CSP_MODE=enforce` di Coolify) setelah /admin/csp sepi beberapa hari.
