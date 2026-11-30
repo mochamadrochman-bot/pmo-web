@@ -11,7 +11,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:init": "psql \"$DATABASE_URL\" -f db/schema.sql",
-    "check": "node --check src/server.js && node --check src/db.js && node --check src/session.js"
+    "check": "node --check src/server.js && node --check src/db.js && node --check src/session.js",
+    "verify": "node scripts/verify.js"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",

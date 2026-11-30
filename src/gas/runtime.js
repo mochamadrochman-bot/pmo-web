@@ -1410,4 +1410,7 @@ function isPublic(name) {
   return publicNames.has(name);
 }
 
-module.exports = { load, createScope, isPublic, LEGACY_DIR };
+/** Hanya untuk scripts/verify.js: halaman HTML hasil patch (dipakai cek sintaks halaman lengkap). */
+function htmlPages() { if (!htmlFiles) load(); return htmlFiles; }
+
+module.exports = { load, createScope, isPublic, LEGACY_DIR, htmlPages };

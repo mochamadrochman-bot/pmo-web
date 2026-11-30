@@ -3,6 +3,7 @@
 > Dokumen serah-terima untuk melanjutkan proyek di editor/agent lain (Claude / Antigravity).
 > Diperbarui 29 November 2026. Bahasa kerja: Bahasa Indonesia. Pemilik: SPM Proyek Infrastruktur, PMO Infrastruktur & Process Plant — PT Petrokimia Gresik.
 > **Jangan pernah menempel password, isi `.env`, kunci SSH, atau API key ke chat/AI.** Rahasia disimpan di Environment Variables Coolify atau password manager.
+> **Sebelum mengubah apa pun, baca §4A "Cara kerja wajib" dan jalankan `npm run verify` sebelum menyerahkan hasil.** Berlaku sama untuk Claude dan Antigravity.
 
 ---
 
@@ -181,6 +182,50 @@ Disimpan di `gas_props` key `SYS:MODE`. Penulisan Drive (`DriveApp`) juga diblok
 
 ---
 
+## 4A. Cara kerja wajib & checklist sebelum menyerahkan perubahan (Claude & Antigravity)
+
+Ditetapkan pemilik 30 Nov 2026 setelah kejadian halaman PEP macet di "Memuat data…" karena perubahan diserahkan tanpa uji halaman lengkap. **Semua agent wajib mengikuti urutan ini.** Pemilik bukan programmer, jadi hasil yang diserahkan harus sudah teruji, bukan "coba dulu".
+
+### 4A.1 Sebelum mulai
+1. **Ambil versi terbaru.** Claude dan Antigravity sama-sama mengubah repo. Selalu `git fetch` / pull `origin/main`, lalu bandingkan file di laptop dengan `origin/main` sebelum mengedit. Jangan bekerja dari salinan lama atau cache.
+2. **Baca konteks:** HANDOVER (bagian ini, §3.3, §4) dan dokumen konsep terkait (mis. `docs/PEP-KONSEP.md`).
+3. **Perubahan besar: konsep dulu.** Jelaskan konsep ke pemilik, tunggu keputusan. Setelah pemilik memutuskan, **langsung kerjakan** — jangan berhenti di konsep. Perubahan kecil/perbaikan bug langsung dikerjakan.
+4. **Cari akar masalah, bukan gejalanya.** Contoh: "Forecast Agu 2040" ternyata dari ekstrapolasi laju awal kurva S; buktikan dengan menjalankan rumus aslinya pada data yang mirip sebelum memperbaiki.
+
+### 4A.2 Aturan arsitektur (ringkas — detail di §3.3 dan §4)
+- **Jangan edit `legacy/`.** Ubah lewat `HTML_PATCHES` / `GS_PATCHES` di `src/gas/*.js` (daftarkan di `runtime.js`). `find` harus unik dan persis.
+- **Data baru di tabel Postgres terpisah** (prefiks per fitur, mis. `pep_`), **bukan** `gas_sheets` — sinkron 15 menit adalah penggantian total.
+- **Prefiks CSS unik** untuk class baru (`pep-`, `wkdv-`, …).
+- **Jangan menulis tag penutup `</body>`, `</head>`, `</html>`, `</style>`, `</script>` utuh di dalam string JS.** Patch yang menyasar tag penutup akan menyisip di tengah string dan merusak seluruh skrip halaman. Pecah: `'<' + '/body>'` (contoh helper `pepEnd()` di `pep.html`).
+- **Satu sumber angka.** Bila dua halaman menampilkan angka yang sama (mis. lintasan kritis PEP vs Master Schedule), pakai kode yang sama — jangan menyalin ulang rumus. Contoh: `src/lib/cpm.js` menjalankan `window.MSC` langsung dari `legacy/MasterSchedule.html`; penanda `window.MSC=(function(){ … \n})();` jangan diubah.
+- **Dokumen rencana tanpa data aktual.** PEP saat DRAF/DIAJUKAN hanya menampilkan rencana; aktual hanya di Lapis 3 setelah DISAHKAN, tidak pernah tercetak (lihat `docs/PEP-KONSEP.md` §13).
+- **Server tidak mengirim data yang tidak boleh tampil** (bukan sekadar disembunyikan di layar).
+
+### 4A.3 Checklist verifikasi (semua WAJIB sebelum melapor "selesai")
+| # | Cek | Cara |
+|---|---|---|
+| 1 | Sintaks | `npm run verify` (mencakup `node --check` semua `src/**/*.js` dan `scripts/`) |
+| 2 | Patch tidak ada yang hilang | `npm run verify` → tidak ada `gas_patch_miss` |
+| 3 | **Halaman lengkap**, bukan file sumber saja | `npm run verify` merakit setiap halaman seperti di server (patch + include) dan mengecek **setiap blok `<script>`**. Kesalahan halaman PEP 30 Nov lolos karena hanya file `pep.html` yang dicek |
+| 4 | Jalan di browser | Buka halaman yang diubah (lokal/Playwright) sampai selesai memuat: **tidak ada error skrip**, fitur yang diubah benar-benar diklik/dijalankan; cek tema gelap & terang dan lebar sempit bila menyentuh tampilan |
+| 5 | Data realistis | Uji logika baru dengan data yang mirip proyek nyata (mis. baseline Tangki SA, kontrak Fosfat Rp 161,6 M). Untuk angka, cocokkan dengan sumber resmi (mis. total termin = Lampiran K; CPM = halaman Master Schedule) |
+| 6 | Hasil ekspor dibuka | File Excel/PDF yang dihasilkan dibuka dan diperiksa per halaman (ukuran halaman, kolom terpotong, label bertumpuk) |
+| 7 | Uji yang membuktikan | Bila memperbaiki bug, pastikan uji **gagal** pada kode lama dan **lolos** pada kode baru |
+| 8 | Tidak ada sisa uji | Jangan ikut commit baris/berkas khusus uji (mis. export debug, file harness). Periksa `git diff` sebelum menyerahkan |
+| 9 | File di laptop benar | Setelah menulis ke laptop, cocokkan ukuran/isi dengan hasil kerja (pernah terjadi file tertulis versi lama) |
+| 10 | Catat | Tambah satu baris di "Riwayat perubahan" (§ log) dan perbarui dokumen konsep bila ada keputusan baru |
+
+`npm run verify` tidak butuh database dan selesai dalam beberapa detik. Keluar dengan kode 1 bila ada yang gagal. Peringatan "tag penutup ganda" untuk ExecutiveDashboard sudah diketahui (template cetak di string JS) — peringatan baru di halaman lain harus diperiksa.
+
+### 4A.4 Melapor ke pemilik
+- **Bahasa Indonesia**, jangan memanggil pemilik "Bapak", ringkas dan jelas.
+- Sebutkan: apa yang dikerjakan, **apa yang sudah diuji dan hasilnya**, dan **apa yang belum bisa diuji** (mis. butuh login/database server) secara terang.
+- Daftar file yang berubah, pesan commit yang disarankan, langkah **Commit (GitHub Desktop) → Push origin → Redeploy di Coolify** (dokumen saja tidak perlu redeploy), lalu apa yang perlu dicek di browser.
+- Akui kesalahan secara langsung, perbaiki, dan tambahkan pengaman agar tidak terulang (contoh: skrip `scripts/verify.js` dibuat setelah kejadian PEP macet).
+- Jangan pernah meminta atau menempel password, isi `.env`, kunci SSH, atau API key.
+
+---
+
 ## 5. Cara menguji lokal
 
 ```bash
@@ -197,7 +242,7 @@ node src/server.js                # migrasi otomatis saat start
   - halaman Weekly: `/app?page=weekly&project=Dermaga%20A`;
   - Tambah/Edit Proyek: `/app?page=project`.
 - Untuk Google Drive, ada server tiruan opsional lewat `GOOGLE_DRIVE_API`, `GOOGLE_TOKEN_URL`, `GOOGLE_CLIENT_ID=x`, `GOOGLE_CLIENT_SECRET=y`.
-- Selalu jalankan `node --check` pada file JS yang diubah.
+- Selalu jalankan `npm run verify` (lihat §4A.3) sebelum menyerahkan perubahan.
 
 ---
 
@@ -614,6 +659,7 @@ Aturan: **setiap pembaruan dicatat di sini**, baik yang dikerjakan pemilik lewat
 | 30 Nov | Claude | – | **PEP: header ringkas, Kebutuhan Data per bab, Cetak PDF lengkap** (`docs/PEP-KONSEP.md` §14). Header hanya Ajukan/Sahkan/Buat Revisi + Pratinjau Draf/Cetak PDF; Data Kontrak & Impor K/Q pindah ke kartu "Kebutuhan Data Bab Ini" (formulir per bab / tautan modul / impor opsional) + lencana "Butuh N input". Ajukan dikunci sampai 15/15 Lengkap & tanpa pemeriksaan merah (server + layar). "Edit Bab" → "Edit Ketentuan Bab". PDF: sampul, pengesahan (Disusun PIC/Input · Disetujui PM Proyek), riwayat revisi, daftar isi, ringkasan, 15 bab, lampiran A WBS L1–L7 A3, B jadwal bayar, C register, D dokumen kontrak; draf ber-watermark DRAF. File: `src/lib/pep.js`, `src/gas/pep.html`. |
 | 30 Nov | Claude | – | **Presentasi Bulanan: forecast selesai per fase dihapus** (`src/gas/report-noforecast.js`, didaftarkan di `runtime.js`). Penyebab angka tak wajar (Fosfat: Procurement "Forecast Agu 2040", Construction "Okt 2046"): `aiForecast_` merata-rata ekstrapolasi laju 6 minggu terakhir (awal kurva S sangat landai, mis. 0,06%/mgg → minggu ke-1.619) dengan earned schedule. Kolom kini "Aktual": Selesai / Berjalan sejak / Belum mulai; slide Gantt tanpa legenda & bar Forecast. Kurva S keseluruhan & widget AI masih memakai `aiForecast_` (belum diubah). Konsep lintasan kritis XML di `docs/PEP-KONSEP.md` §15. |
 | 30 Nov | Claude | – | **PEP Bab 2 · Lintasan kritis dari XML Master Schedule, angka = halaman Master Schedule** (`docs/PEP-KONSEP.md` §15). `src/lib/cpm.js` (baru) menjalankan modul CPM `window.MSC` langsung dari `legacy/MasterSchedule.html` di sandbox `vm` + menyusun model seperti `getMsCpm`/`accept()` → tidak ada salinan algoritma. Diuji 9 jadwal sintetis: KPI identik dengan halaman asli. `src/lib/pep.js`: hitungan kritis lama `FLOAT_FILE ≤ 0` (contoh Tangki SA 4.478/5.317) diganti; rantai kritis, near-critical, pemeriksaan & pemantauan. `src/gas/pep.html`: bagian Lintasan Kritis di Bab 2, Status Jadwal CPM di Lapis 3, ikut cetak PDF. Aturan: **jangan ubah nama/batas `window.MSC=(function(){ … \n})();` di MasterSchedule.html** — `cpm.js` mencarinya. |
+| 30 Nov | Claude | – | **Cara kerja wajib + `npm run verify`** (§4A). Checklist verifikasi untuk Claude & Antigravity; skrip baru `scripts/verify.js` (sintaks semua JS, `gas_patch_miss`, rakit setiap halaman seperti server lalu cek setiap blok `<script>`, tag penutup ganda, modul CPM). Terbukti menangkap kesalahan PEP macet 30 Nov dan patch yang kehilangan sasaran. `runtime.js` menambah ekspor `htmlPages()` (hanya untuk verify). `package.json`: script `verify`. |
 
 **Ditunda (disimpan dulu atas keputusan pemilik, 22 Nov):** label Rev-n, CCTV opsi B, Dashboard HSE, halaman pengenalan untuk kontraktor.
 **Masih terbuka:** penegakan CSP (`CSP_MODE=enforce` di Coolify) setelah /admin/csp sepi beberapa hari.
