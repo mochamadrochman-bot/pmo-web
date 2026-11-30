@@ -285,6 +285,7 @@ function readMonthlyProfile(book, pid) {
     contract: null, contractNote: '', fsTotal: null, plantFs: null, idcFs: null, pmFs: null,
     rkapYear: null, actualToDate: null,
     addendumCount: 0, revision: 0, bastUrl: '', milestones: [],
+    monthly: [], monthlyActual: [],
   };
   const M = readLongSheet(book, 'DATA BULANAN');
   if (!M || !M.projects[pid]) return res;
@@ -371,7 +372,108 @@ function readMonthlyProfile(book, pid) {
       res.milestones.push({ bulan: M.headers[c] || '', milestone: m, status: st === '-' ? '' : st });
     }
   }
+
+  // Rencana kumulatif bulanan per cut-off (PLAN_MONTHLY_PROGRESS, pecahan 0..1 atau %)
+  const rPl = rowIdx('PLAN_MONTHLY_PROGRESS');
+  const rAc = rowIdx('AKTUAL_MONTHLY_PROGRESS');
+  const pctOf = (r, c) => {
+    if (r < 0) return null;
+    const v = numVal(M.values[r][c], M.display[r][c]);
+    if (v === null) return null;
+    return Number((Math.abs(v) > 1.5 ? v : v * 100).toFixed(4));
+  };
+  for (let c = 0; c < M.headers.length; c++) {
+    const mh = parseMonthHead(M.headers[c]);
+    if (!mh) continue;
+    const plan = pctOf(rPl, c);
+    const ms = rMs >= 0 ? String(M.display[rMs][c] || M.values[rMs][c] || '').trim() : '';
+    const milestone = ms && ms !== '-' && ms !== '0' ? ms : '';
+    if (plan === null && !milestone) continue;
+    res.monthly.push({ key: mh.key, label: mh.label, cum: plan, milestone });
+    const act = pctOf(rAc, c);
+    const st = rSt >= 0 ? String(M.display[rSt][c] || M.values[rSt][c] || '').trim() : '';
+    res.monthlyActual.push({ key: mh.key, cum: act, status: st === '-' ? '' : st });
+  }
+  res.monthly.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return res;
+}
+
+const MONTH_LABEL_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+/** Judul kolom bulan DATA BULANAN ("January 2026", "Jan-26", "Nov 2026") → { key:'2026-01', label:'Jan 2026' } */
+function parseMonthHead(h) {
+  const m = String(h == null ? '' : h).trim().match(/^([A-Za-z]+)[\s\-\/']+(\d{2}|\d{4})$/);
+  if (!m) return null;
+  const mon = MONTHS_ID[m[1].slice(0, 3).toUpperCase()];
+  if (mon === undefined) return null;
+  let y = Number(m[2]);
+  if (y < 100) y += 2000;
+  return { key: `${y}-${String(mon + 1).padStart(2, '0')}`, label: `${MONTH_LABEL_ID[mon]} ${y}` };
+}
+
+/** Jadwal bayar bulanan dari rencana kumulatif × nilai kontrak; potongan UM & PPh dari Data Kontrak. */
+function buildTerminFromDashboard(profile, kontrak) {
+  const rows = (profile.monthly || []).filter((m) => m.cum !== null);
+  if (!rows.length) return [];
+  const nilaiK = Number(profile.contract) || 0;
+  const um = numVal(kontrak && kontrak.um_pct);
+  const pph = numVal(kontrak && kontrak.pph_pct);
+  let prev = 0;
+  return rows.map((m, i) => {
+    const pct = Number(Math.max(0, m.cum - prev).toFixed(4));
+    prev = Math.max(prev, m.cum);
+    const nilai = nilaiK ? nilaiK * pct / 100 : null;
+    const umPot = nilai !== null && um !== null ? nilai * um / 100 : null;
+    const pphV = nilai !== null && pph !== null ? nilai * pph / 100 : null;
+    return {
+      id: null, no: i + 1, bulan: m.label, key: m.key, pct_cum: m.cum, pct,
+      nilai, um_potong: umPot, pph: pphV,
+      bersih: nilai !== null ? nilai - (umPot || 0) - (pphV || 0) : null,
+      milestone: m.milestone || '', catatan: '',
+    };
+  });
+}
+
+/** Pisahkan data dashboard: `plan` (boleh tampil di dokumen PEP) dan `monitor` (aktual, hanya Lapis 3 setelah disahkan). */
+function splitLive(live) {
+  const w = live.weekly || {};
+  const p = live.profile || {};
+  const fieldsPlan = {};
+  Object.keys(w.fields || {}).forEach((k) => { fieldsPlan[k] = { bobot: w.fields[k].bobot }; });
+  const plan = Object.assign({}, live, {
+    profile: Object.assign({}, p, {
+      actualToDate: null, finishActual: '', closeDate: '', stage: '', bastUrl: '',
+      monthlyActual: [],
+      milestones: (p.milestones || []).map((m) => ({ bulan: m.bulan, milestone: m.milestone })),
+    }),
+    weekly: {
+      planEndWeek: w.planEndWeek || 0,
+      bobot: w.bobot || {},
+      fields: fieldsPlan,
+      history: (w.history || []).filter((h) => h.plan !== null).map((h) => ({ week: h.week, plan: h.plan })),
+    },
+    eng: Object.assign({}, live.eng, { waiting: null }),
+    epc: Object.assign({}, live.epc, { shipCount: null, punchTotal: null, punchAOpen: null }),
+    docs: Object.assign({}, live.docs, {
+      bonds: (live.docs.bonds || []).map((b) => Object.assign({}, b, { daysLeft: null, status: '' })),
+      expiringBonds: [], hasPho: null, hasFho: null, hasAsbuilt: null,
+    }),
+    momOpenActions: null, openIssues: [], ktrHse: null,
+  });
+  const monitor = {
+    weekly: {
+      latestWeek: w.latestWeek || 0, plan: w.plan, actual: w.actual, deviation: w.deviation,
+      history: w.history || [], fields: w.fields || {}, concerns: w.concerns || [], highlights: w.highlights || [], k3: w.k3 || {},
+    },
+    monthlyActual: p.monthlyActual || [],
+    milestones: p.milestones || [],
+    actualToDate: p.actualToDate, finishActual: p.finishActual, stage: p.stage, bastUrl: p.bastUrl,
+    eng: { waiting: live.eng.waiting },
+    epc: { shipCount: live.epc.shipCount, punchTotal: live.epc.punchTotal, punchAOpen: live.epc.punchAOpen },
+    docs: { bonds: live.docs.bonds || [], expiringBonds: live.docs.expiringBonds || [], hasPho: live.docs.hasPho, hasFho: live.docs.hasFho, hasAsbuilt: live.docs.hasAsbuilt },
+    momOpenActions: live.momOpenActions, openIssues: live.openIssues || [], ktrHse: live.ktrHse,
+  };
+  return { plan, monitor };
 }
 
 function readWeeklySummary(book, pid) {
@@ -702,9 +804,15 @@ async function listProjects(user) {
 
 // ===== Pemeriksaan Otomatis per Bab (§4 PEP-KONSEP.md) =====
 
-function buildChecks(live, kontrak, termin, bobot, registers) {
+/**
+ * Pemeriksaan otomatis per bab.
+ * kind 'rencana' = kelengkapan/konsistensi draf (selalu tampil);
+ * kind 'pantau'  = aktual vs rencana (hanya bila PEP DISAHKAN → `monitor` terisi).
+ */
+function buildChecks(live, monitor, kontrak, termin, bobot, registers, terminSource) {
   const checks = {};
-  const add = (bab, level, text) => { (checks[bab] = checks[bab] || []).push({ level, text }); };
+  const add = (bab, level, text, kind) => { (checks[bab] = checks[bab] || []).push({ level, text, kind: kind || 'rencana' }); };
+  const prof = live.profile || {};
 
   // Bab 1: WBS
   const missWbs = (live.eng.noWbs || 0) + (live.epc.noWbs || 0);
@@ -712,32 +820,41 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
   else if (live.epc.totalItems + live.eng.totalDocs + live.ms.wbsCount > 0) add(1, 'ok', `Baseline WBS aktif (${live.epc.totalItems} item EPCC · ${live.eng.totalDocs} dok ENG · ${live.ms.wbsCount} node WBS Master Schedule).`);
   else add(1, 'warn', 'Baseline EPCC / Engineering / Master Schedule proyek ini belum diunggah.');
 
-  // Bab 2: Jadwal & Kurva K
-  if (live.weekly.latestWeek > 0) {
-    const dev = live.weekly.deviation;
-    if (dev !== null && dev < -2) {
-      add(2, 'bad', `Progres aktual W${live.weekly.latestWeek} (${live.weekly.actual.toFixed(2)}%) tertinggal ${Math.abs(dev).toFixed(2)} poin dari rencana (${live.weekly.plan.toFixed(2)}%).`);
-    } else if (live.weekly.plan !== null) {
-      add(2, 'ok', `Progres aktual W${live.weekly.latestWeek}: ${live.weekly.actual.toFixed(2)}% vs rencana ${live.weekly.plan.toFixed(2)}% (deviasi ${dev >= 0 ? '+' : ''}${dev.toFixed(2)}%).`);
-    }
-  }
-  if (!termin.length) {
-    add(2, 'warn', 'Tabel milestone & kurva rencana Lampiran K belum diimpor (kurva mingguan dashboard sudah tampil).');
+  // Bab 2: Jadwal (rencana)
+  if (!prof.startDate || !prof.finishDate) add(2, 'warn', 'Tanggal mulai / target selesai efektif belum diisi di Tambah/Edit Proyek.');
+  const mPlan = (prof.monthly || []).filter((m) => m.cum !== null);
+  if (!mPlan.length) {
+    add(2, 'warn', 'Rencana kumulatif bulanan belum diisi. Lengkapi di Tambah/Edit Proyek → Rencana bulanan.');
   } else {
-    const lastT = termin[termin.length - 1];
-    add(2, 'ok', `${termin.length} baris milestone Lampiran K terimpor (target akhir ${lastT.bulan || 'Bln ' + lastT.no}).`);
+    const last = mPlan[mPlan.length - 1];
+    const turun = mPlan.some((m, i) => i > 0 && m.cum < mPlan[i - 1].cum - 0.001);
+    if (turun) add(2, 'bad', 'Rencana kumulatif bulanan ada yang turun dari bulan sebelumnya. Periksa isian Rencana bulanan.');
+    if (last.cum < 99.95) add(2, 'warn', `Rencana kumulatif bulanan berakhir di ${last.cum.toFixed(2)}% (${last.label}), belum 100%.`);
+    else add(2, 'ok', `Rencana bulanan ${mPlan.length} cut-off (${mPlan[0].label} – ${last.label}), kumulatif akhir 100%.`);
+  }
+  const msCount = (prof.monthly || []).filter((m) => m.milestone).length;
+  if (!msCount) add(2, 'warn', 'Milestone fisik bulanan belum diisi.');
+  if (!live.ms.actCount) add(2, 'warn', 'Master Schedule (XML P6/MSP) belum diimpor; jalur kritis belum tersedia.');
+  if (monitor && monitor.weekly.latestWeek > 0 && monitor.weekly.plan !== null && monitor.weekly.actual !== null) {
+    const mw = monitor.weekly, dev = mw.deviation;
+    if (dev !== null && dev < -2) add(2, 'bad', `Progres aktual W${mw.latestWeek} (${mw.actual.toFixed(2)}%) tertinggal ${Math.abs(dev).toFixed(2)} poin dari rencana (${mw.plan.toFixed(2)}%).`, 'pantau');
+    else add(2, 'ok', `Progres aktual W${mw.latestWeek}: ${mw.actual.toFixed(2)}% vs rencana ${mw.plan.toFixed(2)}% (deviasi ${dev >= 0 ? '+' : ''}${(dev || 0).toFixed(2)}%).`, 'pantau');
   }
 
-  // Bab 3: Biaya, Jaminan & Asuransi
-  if (live.docs.expiringBonds.length) {
-    add(3, 'bad', `${live.docs.expiringBonds.length} jaminan/polis asuransi berakhir dalam ≤ 30 hari.`);
-  } else if (live.docs.bonds.length) {
-    add(3, 'ok', `${live.docs.bonds.length} jaminan/asuransi tercatat aktif di Document Control.`);
-  } else {
-    add(3, 'warn', 'Belum ada catatan Jaminan atau Polis Asuransi di Document Control.');
-  }
+  // Bab 3: Biaya, jadwal bayar, jaminan
+  if (!prof.contract) add(3, 'warn', 'Nilai kontrak belum diisi di Tambah/Edit Proyek.');
+  if (numVal(kontrak.um_pct) === null || numVal(kontrak.pph_pct) === null) add(3, 'warn', 'Persentase Uang Muka / PPh belum diisi di Data Kontrak; potongan jadwal bayar belum dihitung.');
+  if (termin.length && prof.contract) {
+    const tot = termin.reduce((a, r) => a + (Number(r.nilai) || 0), 0);
+    const selisih = Math.abs(tot - prof.contract) / prof.contract * 100;
+    if (selisih > 0.5) add(3, 'warn', `Total jadwal bayar (${(tot / 1e9).toFixed(2)} M) berbeda ${selisih.toFixed(1)}% dari nilai kontrak (${(prof.contract / 1e9).toFixed(2)} M).`);
+    else add(3, 'ok', `Jadwal bayar ${termin.length} bulan, total sama dengan nilai kontrak (${terminSource === 'IMPOR' ? 'versi kontrak terimpor' : 'dari rencana bulanan'}).`);
+  } else if (!termin.length) add(3, 'warn', 'Jadwal bayar bulanan belum tersedia (isi rencana bulanan dan nilai kontrak).');
+  if (live.docs.bonds.length) add(3, 'ok', `${live.docs.bonds.length} jaminan/asuransi tercatat di Document Control.`);
+  else add(3, 'warn', 'Belum ada catatan Jaminan atau Polis Asuransi di Document Control.');
+  if (monitor && monitor.docs.expiringBonds.length) add(3, 'bad', `${monitor.docs.expiringBonds.length} jaminan/polis asuransi berakhir dalam ≤ 30 hari.`, 'pantau');
 
-  // Bab 4: Perbandingan Bobot Kontrak vs Dashboard (default selaras otomatis)
+  // Bab 4: Bobot kontrak vs dashboard
   const kBobot = { E: 0, P: 0, C: 0, COM: 0 };
   bobot.forEach((b) => { if (kBobot[b.bidang] !== undefined) kBobot[b.bidang] += Number(b.bobot || 0); });
   if (!bobot.length) {
@@ -748,15 +865,13 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
     [['E', 'Engineering'], ['P', 'Procurement'], ['C', 'Construction'], ['COM', 'Commissioning']].forEach(([k, lbl]) => {
       const dVal = live.weekly.bobot[k];
       const kVal = Number(kBobot[k].toFixed(2));
-      if (dVal !== null && Math.abs(dVal - kVal) > 0.25) {
-        diffs.push(`${lbl}: kontrak ${kVal}% vs dashboard ${dVal}%`);
-      }
+      if (dVal !== null && dVal !== undefined && Math.abs(dVal - kVal) > 0.25) diffs.push(`${lbl}: kontrak ${kVal}% vs dashboard ${dVal}%`);
     });
-    if (diffs.length) add(4, 'warn', `Selisih bobot kontrak vs dashboard (rumus lama tetap dipertahankan): ${diffs.join('; ')}.`);
+    if (diffs.length) add(4, 'warn', `Selisih bobot kontrak vs dashboard: ${diffs.join('; ')}.`);
     else add(4, 'ok', isAutoSynced ? 'Bobot 4 bidang kontrak diselaraskan otomatis dengan bobot di dashboard.' : 'Bobot 4 bidang kontrak sesuai dengan bobot di dashboard.');
   }
 
-  // Bab 5: Tim Pelaksana (Struktur Organisasi Manual Opsi A: Tim Pemilik + Tim Kontraktor)
+  // Bab 5: Tim Pelaksana
   const org = kontrak.org || {};
   const ownerOrg = org.owner || {};
   const ownPmName = String((ownerOrg.pm && ownerOrg.pm.nama) || '').trim();
@@ -764,10 +879,9 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
   const ctrOrg = org.contractor || {};
   const ctrPmName = String((ctrOrg.pm && ctrOrg.pm.nama) || '').trim();
   const ctrMgrs = (Array.isArray(ctrOrg.managers) ? ctrOrg.managers : []).filter((m) => String(m.nama || '').trim());
-
   if (ownPmName && ownMgrs.length > 0) {
-    const ktrInfo = live.profile.contractor
-      ? ` · Kontraktor: ${live.profile.contractor}` + (ctrPmName ? ` (PM: ${ctrPmName}, ${ctrMgrs.length} Manager)` : '')
+    const ktrInfo = prof.contractor
+      ? ` · Kontraktor: ${prof.contractor}` + (ctrPmName ? ` (PM: ${ctrPmName}, ${ctrMgrs.length} Manager)` : '')
       : (ctrPmName ? ` · PM Kontraktor: ${ctrPmName} (${ctrMgrs.length} Manager)` : '');
     add(5, 'ok', `Struktur Tim Pemilik lengkap: PM Proyek ${ownPmName} dengan ${ownMgrs.length} Manager${ktrInfo}.`);
   } else {
@@ -778,17 +892,27 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
   }
 
   // Bab 6: Review Dokumen
-  if (live.eng.waiting > 0) add(6, 'warn', `${live.eng.waiting} dokumen Engineering sedang menunggu review (pantau batas SLA ${kontrak.review_days || 7} + ${kontrak.review_notif_days || 3} hari).`);
-  else add(6, 'ok', 'Tidak ada antrean review dokumen Engineering yang tertunda.');
+  add(6, 'ok', `SLA review dokumen: ${kontrak.review_days || 7} hari + notifikasi ${kontrak.review_notif_days || 3} hari.`);
+  if (monitor) {
+    if (monitor.eng.waiting > 0) add(6, 'warn', `${monitor.eng.waiting} dokumen Engineering sedang menunggu review.`, 'pantau');
+    else add(6, 'ok', 'Tidak ada antrean review dokumen Engineering yang tertunda.', 'pantau');
+  }
 
   // Bab 7: Risk Register
   const risks = registers.filter((r) => r.jenis === 'RISIKO');
-  if (!risks.length) add(7, 'bad', `Risk Register formal (Matriks 5×5) belum diisi${live.openIssues.length ? ` (terdapat ${live.openIssues.length} isu manajemen & ${live.weekly.concerns.length} concern mingguan sebagai bahan awal)` : ''}.`);
+  if (!risks.length) add(7, 'bad', 'Risk Register formal (Matriks 5×5) belum diisi.');
   else add(7, 'ok', `${risks.length} risiko proyek tercatat di Risk Register.`);
+  if (monitor && (monitor.openIssues.length || monitor.weekly.concerns.length)) {
+    add(7, 'warn', `${monitor.openIssues.length} isu manajemen terbuka & ${monitor.weekly.concerns.length} concern mingguan.`, 'pantau');
+  }
 
   // Bab 9: Mutu & Punch List
-  if (live.epc.punchAOpen > 0) add(9, 'bad', `${live.epc.punchAOpen} Punch List Kategori A masih terbuka (wajib CLOSED sebelum MC).`);
-  else add(9, 'ok', 'Tidak ada Punch List Kategori A yang terbuka.');
+  if (!live.eng.qaDocs) add(9, 'warn', 'Belum ada dokumen mutu (ITP/PHDS/prosedur) di baseline Engineering.');
+  else add(9, 'ok', `${live.eng.qaDocs} dokumen mutu (ITP/PHDS/prosedur) direncanakan di baseline Engineering.`);
+  if (monitor) {
+    if (monitor.epc.punchAOpen > 0) add(9, 'bad', `${monitor.epc.punchAOpen} Punch List Kategori A masih terbuka (wajib CLOSED sebelum MC).`, 'pantau');
+    else add(9, 'ok', 'Tidak ada Punch List Kategori A yang terbuka.', 'pantau');
+  }
 
   // Bab 10: K3 & HSE Plan
   const k3Regs = registers.filter((r) => r.jenis === 'K3');
@@ -797,8 +921,11 @@ function buildChecks(live, kontrak, termin, bobot, registers) {
   else add(10, 'ok', `Acuan HSE Plan aktif (${k3Regs.length} item kepatuhan K3L tercatat).`);
 
   // Bab 12: Pelaporan & MoM
-  if (live.momOpenActions > 0) add(12, 'warn', `${live.momOpenActions} tindak lanjut MoM masih terbuka di Document Control.`);
-  else add(12, 'ok', 'Tidak ada tindak lanjut MoM yang tertunggak.');
+  add(12, 'ok', `Batas laporan bulanan tanggal ${kontrak.monthly_report_day || 5}; MoM terbit ≤ ${kontrak.mom_days || 3} hari kerja.`);
+  if (monitor) {
+    if (monitor.momOpenActions > 0) add(12, 'warn', `${monitor.momOpenActions} tindak lanjut MoM masih terbuka di Document Control.`, 'pantau');
+    else add(12, 'ok', 'Tidak ada tindak lanjut MoM yang tertunggak.', 'pantau');
+  }
 
   // Bab 13: Dokumentasi & OCR
   if (live.docTextStats.docs.length > 0) add(13, 'ok', `${live.docTextStats.docs.length} dokumen Kontrak sudah terindeks OCR gratis (doc_text).`);
@@ -873,7 +1000,7 @@ async function getPepData(user, projectId, reqRev) {
   const snap = isApproved && activeDoc.snapshot ? activeDoc.snapshot : null;
 
   const kontrak = snap ? (snap.kontrak || {}) : (kontrakQ.rows[0] ? kontrakQ.rows[0].data : {});
-  const termin = snap ? (snap.termin || []) : terminQ.rows.map((r) => ({
+  const terminImp = snap ? [] : terminQ.rows.map((r) => ({
     ...r,
     pct_cum: r.pct_cum != null ? Number(r.pct_cum) : null,
     pct: r.pct != null ? Number(r.pct) : null,
@@ -882,6 +1009,20 @@ async function getPepData(user, projectId, reqRev) {
     pph: r.pph != null ? Number(r.pph) : null,
     bersih: r.bersih != null ? Number(r.bersih) : null,
   }));
+  // Lapis 2 = rencana (beku bila disahkan); data aktual hanya ke `monitor` setelah DISAHKAN
+  const split = splitLive(live);
+  const planLive = snap && snap.plan ? snap.plan : split.plan;
+  const monitor = isApproved ? split.monitor : null;
+  let termin, terminSource;
+  if (snap) {
+    termin = snap.termin || [];
+    terminSource = snap.terminSource || (termin.length ? 'IMPOR' : 'KOSONG');
+  } else if (terminImp.length) {
+    termin = terminImp; terminSource = 'IMPOR';
+  } else {
+    termin = buildTerminFromDashboard(live.profile, kontrak);
+    terminSource = termin.length ? 'DASHBOARD' : 'KOSONG';
+  }
   let bobot = snap ? (snap.bobot || []) : bobotQ.rows.map((r) => ({ ...r, bobot: Number(r.bobot || 0) }));
   if (!bobot.length && live.weekly && live.weekly.bobot) {
     bobot = [['E', 'Engineering'], ['P', 'Procurement'], ['C', 'Construction'], ['COM', 'Commissioning']]
@@ -896,7 +1037,7 @@ async function getPepData(user, projectId, reqRev) {
       }));
   }
   const registers = regQ.rows;
-  const checks = buildChecks(live, kontrak, termin, bobot, registers);
+  const checks = buildChecks(planLive, monitor, kontrak, termin, bobot, registers, terminSource);
 
   const babs = BAB_META.map((m) => {
     const saved = babMap.get(m.no);
@@ -947,9 +1088,12 @@ async function getPepData(user, projectId, reqRev) {
     babs,
     kontrak,
     termin,
+    terminSource,
     bobot,
     registers,
-    live,
+    live: planLive,
+    monitor,
+    planOnly: !isApproved,
     canEdit: editor && activeDoc.status !== 'DISAHKAN' && activeDoc.status !== 'DIGANTI',
     canApprove: canApprove(user) && activeDoc.status === 'DIAJUKAN',
     canCreateRevision: editor && activeDoc.status === 'DISAHKAN',
@@ -1303,6 +1447,8 @@ async function sahkan(user, body) {
     bobot: cur.bobot,
     profile: cur.live.profile,
     weeklyBobot: cur.live.weekly.bobot,
+    terminSource: cur.terminSource,
+    plan: cur.live,
     wbs: pepWbs.buildWbs(store.book(), pid, { name: cur.projectName, phaseW: phaseWeights(cur.bobot) }),
   };
   await db.query(

@@ -344,7 +344,7 @@ PEP adalah dokumen **rencana**. Selama status **DRAF/DIAJUKAN**, semua bab tampi
 | DRAF / DIAJUKAN | Rencana saja (live dari baseline & kontrak) | **Pemeriksaan Kelengkapan Draf**: data kosong/tidak konsisten (bobot ≠ 100%, milestone belum ada, termin belum lengkap) |
 | DISAHKAN | Rencana beku (snapshot) | **Pemantauan**: aktual vs rencana beku (deviasi, realisasi, status milestone) |
 
-Cetak PDF dan presentasi PEP selalu memakai Mode Rencana (yang ditandatangani adalah rencananya). Keputusan terbuka: apakah setelah disahkan data aktual boleh ikut dicetak (usulan: tidak, hanya di layar Lapis 3).
+Cetak PDF dan presentasi PEP selalu memakai Mode Rencana (yang ditandatangani adalah rencananya). **Keputusan pemilik (30 Nov 2026):** setelah disahkan, data aktual hanya tampil di layar pada Lapis 3; dokumen cetak tetap bersih.
 
 ### 13.1 Bab 2 · Jadwal Proyek (Mode Rencana)
 
@@ -374,3 +374,16 @@ Bab 1, 5, 14, 15 tidak berubah.
 - Server: `planOnly` = status bukan DISAHKAN; data aktual tidak dikirim (bukan hanya disembunyikan). Tiap pemeriksaan otomatis diberi jenis `rencana` / `pantau` dan disaring sesuai status.
 - Bab 2 memakai `monthlyPlan` + termin dashboard yang sudah ada; grafik gabungan baru. Tanpa tabel/migrasi baru.
 - Setelah disahkan: Lapis 3 menampilkan kurva aktual vs rencana beku, deviasi, status milestone.
+
+### 13.4 Implementasi (30 Nov 2026)
+
+- `src/lib/pep.js`:
+  - `readMonthlyProfile` menambah `monthly` (rencana kumulatif per cut-off dari PLAN_MONTHLY_PROGRESS + milestone) dan `monthlyActual`; `parseMonthHead()`.
+  - `buildTerminFromDashboard()`: jadwal bayar = % progres rencana bulan × nilai kontrak, potongan UM/PPh dari Data Kontrak. Dipakai bila Lampiran K tidak diimpor (`terminSource` IMPOR / DASHBOARD / KOSONG). Catatan: logika ini sebelumnya hanya ada di `pep.html` (label), bagian servernya belum pernah masuk repo; sekarang lengkap.
+  - `splitLive()`: `live` yang dikirim ke halaman hanya berisi rencana; data aktual dipindah ke `monitor`, yang hanya dikirim bila status DISAHKAN.
+  - `buildChecks()` memberi `kind: 'rencana' | 'pantau'`; cek pantau hanya dibuat bila ada `monitor`.
+  - Snapshot Sahkan menyimpan `plan` (rencana beku) dan `terminSource`.
+- `src/gas/pep.html`:
+  - Lapis 2 semua bab tanpa data aktual; Bab 2 baru (KPI rencana, grafik kurva S + batang tagihan + penanda milestone, tabel cut-off bulanan).
+  - Lapis 3: draf = "Pemeriksaan Kelengkapan Draf"; disahkan = "Pemantauan" (`renderPantauHtml`) + cek pantau + cek kelengkapan. Lapis 3 `pep-noprint`.
+  - Cetak PDF hanya memakai Lapis 1–2.

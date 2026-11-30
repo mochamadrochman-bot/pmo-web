@@ -170,6 +170,12 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .pep-tbl th{text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--tint);border-bottom:1px solid var(--line)}
 .pep-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pep-pchart{border:1px solid var(--line);border-radius:10px;background:var(--tint);padding:10px 10px 8px;margin-bottom:6px}
+.pep-pchart svg{width:100%;height:auto;display:block}
+.pep-pleg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);padding:4px 6px 0}
+.pep-pleg i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.pep-pleg i.d{width:9px;height:9px;background:var(--pep-warn);transform:rotate(45deg);border-radius:1px}
+.pep-pmt-sub{margin:12px 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 /* Bab 1 · WBS dari baseline EPCC */
 .pep-wbs{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
 .pep-wbs-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--tint)}
@@ -730,83 +736,56 @@ function renderRencanaHtml(babNo){
       '<div class="pep-wbs pep-noprint" id="pepWbsBox"><div class="pep-wbs-empty">Memuat WBS dari baseline EPCC…</div></div>';
   }
   if (babNo === 2) {
-    const tRows = d.termin.slice(0, 24);
-    const wHist = Array.isArray(w.history) ? w.history : [];
-    const msList = Array.isArray(p.milestones) ? p.milestones : [];
-    let svg = '';
-    if (tRows.length >= 2) {
-      const pts = tRows.map(function(r, i){
-        const x = 40 + (i / (tRows.length - 1)) * 560;
-        const y = 130 - Math.min(100, Math.max(0, Number(r.pct_cum || 0))) * 1.1;
-        return x.toFixed(1) + ',' + y.toFixed(1);
-      }).join(' ');
-      svg = '<svg viewBox="0 0 640 155" style="width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:10px;margin-bottom:10px">' +
-        '<line x1="40" y1="20" x2="40" y2="130" stroke="#94a3b8" stroke-width="1"/><line x1="40" y1="130" x2="610" y2="130" stroke="#94a3b8" stroke-width="1"/>' +
-        '<polyline points="' + pts + '" fill="none" stroke="var(--pri)" stroke-width="2.5"/>' +
-        '<text x="48" y="30" font-size="11" fill="var(--muted)" font-weight="700">Kurva Rencana Kumulatif Bulanan · ' + (d.terminSource === 'IMPOR' ? 'versi kontrak (impor)' : 'Tambah/Edit Proyek') + ' (' + tRows.length + ' bulan)</text></svg>';
-    } else if (wHist.length >= 2) {
-      const maxW = Math.max(wHist[wHist.length - 1].week || 1, 2);
-      const ptsP = wHist.filter(function(r){ return r.plan != null; }).map(function(r){
-        return (40 + ((r.week - 1) / (maxW - 1)) * 560).toFixed(1) + ',' + (130 - Math.min(100, Math.max(0, r.plan)) * 1.1).toFixed(1);
-      }).join(' ');
-      const ptsA = wHist.filter(function(r){ return r.actual != null; }).map(function(r){
-        return (40 + ((r.week - 1) / (maxW - 1)) * 560).toFixed(1) + ',' + (130 - Math.min(100, Math.max(0, r.actual)) * 1.1).toFixed(1);
-      }).join(' ');
-      svg = '<svg viewBox="0 0 640 155" style="width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:10px;margin-bottom:10px">' +
-        '<line x1="40" y1="20" x2="40" y2="130" stroke="#94a3b8" stroke-width="1"/><line x1="40" y1="130" x2="610" y2="130" stroke="#94a3b8" stroke-width="1"/>' +
-        (ptsP ? '<polyline points="' + ptsP + '" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>' : '') +
-        (ptsA ? '<polyline points="' + ptsA + '" fill="none" stroke="var(--pri)" stroke-width="2.5"/>' : '') +
-        '<text x="48" y="30" font-size="11" fill="var(--muted)" font-weight="700">Kurva S Mingguan Dashboard (W1–W' + maxW + ' · Putus = Rencana, Solid = Aktual)</text></svg>';
-    }
-    const msHtml = tRows.length
-      ? '<p style="font-size:12px;color:var(--muted);margin:0 0 6px">Sumber: ' + (d.terminSource === 'IMPOR' ? 'jadwal versi kontrak yang diimpor' : 'rencana kumulatif &amp; milestone fisik di <b>Tambah/Edit Proyek</b> (tanpa impor)') + '.</p>' +
-        '<table class="pep-tbl"><thead><tr><th>Bln</th><th>Periode</th><th class="n">Kumulatif</th><th>Milestone</th></tr></thead><tbody>' +
-        tRows.map(function(r){ return '<tr><td>' + r.no + '</td><td>' + esc(r.bulan) + '</td><td class="n">' + (r.pct_cum != null ? fmtNum(r.pct_cum) + '%' : '—') + '</td><td>' + esc(r.milestone || '—') + '</td></tr>'; }).join('') +
-        '</tbody></table>'
-      : (msList.length
-          ? '<table class="pep-tbl"><thead><tr><th>Bulan</th><th>Milestone Fisik (DATA BULANAN)</th><th>Status</th></tr></thead><tbody>' +
-            msList.map(function(m){ return '<tr><td><b>' + esc(m.bulan) + '</b></td><td>' + esc(m.milestone) + '</td><td>' + esc(m.status || '—') + '</td></tr>'; }).join('') +
-            '</tbody></table>'
-          : '<p style="font-size:12.5px;color:var(--muted);margin:0">Rencana kumulatif &amp; milestone bulanan belum diisi. Lengkapi di <b>Tambah/Edit Proyek → 3 · Rencana bulanan</b>.</p>');
-
-    return '<div class="pep-krow">' +
+    const rows = pepPlanRows(d);
+    const wPlan = (w.history || []).filter(function(r){ return r.plan != null; });
+    const durM = rows.length;
+    const totTag = rows.reduce(function(a, r){ return a + (r.nilai || 0); }, 0);
+    const kpi = '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>Tanggal Mulai (Efektif)</small><b>' + esc(p.startDate || '—') + '</b></div>' +
       '<div class="pep-kpi"><small>Target Selesai (Efektif)</small><b>' + esc(p.finishDate || '—') + '</b></div>' +
-      '<div class="pep-kpi"><small>Durasi / Week Terakhir</small><b>' + esc((p.maxWeek || w.planEndWeek || '—') + ' W · W' + (w.latestWeek || '-')) + '</b></div>' +
-      '<div class="pep-kpi"><small>Rencana vs Aktual (W' + (w.latestWeek || '-') + ')</small><b>' + (w.plan != null ? fmtNum(w.plan) + '%' : '—') + ' / ' + (w.actual != null ? fmtNum(w.actual) + '%' : '—') + '</b></div>' +
-      '<div class="pep-kpi"><small>Deviasi</small><b>' + (w.deviation != null ? (w.deviation >= 0 ? '+' : '') + fmtNum(w.deviation) + '%' : '—') + '</b></div>' +
+      '<div class="pep-kpi"><small>Durasi Rencana</small><b>' + (durM ? durM + ' bln' : '—') + ' · ' + esc((p.maxWeek || w.planEndWeek || '—') + ' W') + '</b></div>' +
+      '<div class="pep-kpi"><small>Cut-off Bulanan</small><b>' + (durM || '—') + '</b>' + (durM ? '<small>' + esc(rows[0].bulan + ' – ' + rows[durM - 1].bulan) + '</small>' : '') + '</div>' +
+      '<div class="pep-kpi"><small>Total Rencana Tagihan</small><b>' + (totTag ? fmtRpM(totTag) : '—') + '</b></div>' +
       '<div class="pep-kpi"><small>CPM Master Schedule</small><b>' + (ms.actCount ? (ms.actCount + ' akt · ' + (ms.criticalCount || 0) + ' kritis') : 'Belum impor XML') + '</b></div>' +
-      '</div>' + svg + msHtml;
+      '</div>';
+    if (!rows.length) {
+      return kpi + (wPlan.length >= 2 ? pepWeekPlanSvg(wPlan, null) : '') +
+        '<p style="font-size:12.5px;color:var(--muted);margin:0">Rencana kumulatif &amp; milestone bulanan belum diisi. Lengkapi di <b>Tambah/Edit Proyek → Rencana bulanan</b>.</p>';
+    }
+    const src = d.terminSource === 'IMPOR' ? 'jadwal versi kontrak (impor)' : 'rencana kumulatif bulanan &amp; milestone di <b>Tambah/Edit Proyek</b>';
+    return kpi + pepPlanChart(rows) +
+      '<p style="font-size:12px;color:var(--muted);margin:10px 0 6px">Rencana per cut-off bulanan (juta rupiah) · sumber: ' + src + '. Tagihan = % progres rencana bulan itu × nilai kontrak.</p>' +
+      '<div style="overflow:auto;max-height:420px"><table class="pep-tbl"><thead><tr><th>Bln</th><th>Cut-off</th><th class="n">Progres Bulan Ini</th><th class="n">Kumulatif</th><th class="n">Rencana Tagihan</th><th>Milestone Fisik</th></tr></thead><tbody>' +
+      rows.map(function(r){ return '<tr><td>' + r.no + '</td><td>' + esc(r.bulan) + '</td><td class="n">' + (r.pct != null ? fmtNum(r.pct) + '%' : '—') + '</td><td class="n">' + (r.pct_cum != null ? fmtNum(r.pct_cum) + '%' : '—') + '</td><td class="n">' + (r.nilai != null ? fmtNum(r.nilai / 1e6) : '—') + '</td><td>' + esc(r.milestone || '—') + '</td></tr>'; }).join('') +
+      '<tr><td colspan="2"><b>Total</b></td><td class="n"><b>' + fmtNum(rows.reduce(function(a, r){ return a + (r.pct || 0); }, 0)) + '%</b></td><td></td><td class="n"><b>' + (totTag ? fmtNum(totTag / 1e6) : '—') + '</b></td><td></td></tr>' +
+      '</tbody></table></div>';
   }
   if (babNo === 3) {
     return '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>Nilai Kontrak</small><b>' + fmtRpM(p.contract) + '</b>' + (p.contractNote ? '<small style="margin-top:3px">' + esc(p.contractNote) + '</small>' : '') + '</div>' +
       '<div class="pep-kpi"><small>Nilai Investasi FS</small><b>' + fmtRpM(p.fsTotal) + '</b></div>' +
       '<div class="pep-kpi"><small>RKAP Tahun Berjalan</small><b>' + fmtRpM(p.rkapYear) + '</b></div>' +
-      '<div class="pep-kpi"><small>Realisasi Investasi s.d. Kini</small><b>' + fmtRpM(p.actualToDate) + '</b></div>' +
       '<div class="pep-kpi"><small>Uang Muka / PPh</small><b>' + esc((k.um_pct || '—') + '% / ' + (k.pph_pct || '—') + '%') + '</b></div>' +
       '<div class="pep-kpi"><small>Jaminan / Asuransi</small><b>' + live.docs.bonds.length + ' Polis</b></div>' +
       '</div>' + pepPayTable(d) +
-      (live.docs.bonds.length ? '<table class="pep-tbl"><thead><tr><th>Kategori</th><th>Judul</th><th>Berlaku Sampai</th><th class="n">Sisa Hari</th></tr></thead><tbody>' +
+      (live.docs.bonds.length ? '<table class="pep-tbl"><thead><tr><th>Kategori</th><th>Judul</th><th>Berlaku Sampai</th></tr></thead><tbody>' +
         live.docs.bonds.slice(0, 12).map(function(b){
-          return '<tr><td>' + esc(b.kat) + '</td><td>' + esc(b.judul) + '</td><td>' + esc(b.berlakuSampai || '—') + '</td><td class="n">' + (b.daysLeft != null ? b.daysLeft + ' hr' : '—') + '</td></tr>';
+          return '<tr><td>' + esc(b.kat) + '</td><td>' + esc(b.judul) + '</td><td>' + esc(b.berlakuSampai || '—') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">Data jaminan &amp; asuransi ditarik otomatis dari Document Control.</p>');
   }
   if (babNo === 4) {
     const kSum = { E: 0, P: 0, C: 0, COM: 0 };
     d.bobot.forEach(function(x){ if (kSum[x.bidang] !== undefined) kSum[x.bidang] += Number(x.bobot || 0); });
     const isAutoSynced = !d.bobot.length || d.bobot.every(function(x){ return x.sumber === 'Dashboard'; });
-    const flds = w.fields || {};
     const rows = [['E','Engineering'],['P','Procurement'],['C','Construction'],['COM','Commissioning']].map(function(f){
       const dNum = w.bobot[f[0]] != null ? Number(w.bobot[f[0]]) : null;
       const kNum = d.bobot.length ? kSum[f[0]] : dNum;
       const kv = kNum != null ? fmtNum(kNum) + '%' : '—';
       const dv = dNum != null ? fmtNum(dNum) + '%' : '—';
       const diff = (kNum != null && dNum != null) ? Number((dNum - kNum).toFixed(2)) : null;
-      const fd = flds[f[0]] || {};
-      return '<tr><td><b>' + f[1] + '</b></td><td class="n">' + kv + '</td><td class="n">' + dv + '</td><td class="n">' + (diff != null ? (diff > 0 ? '+' : '') + fmtNum(diff) + '%' : '—') + '</td><td class="n">' + (fd.plan != null ? fmtNum(fd.plan) + '%' : '—') + '</td><td class="n">' + (fd.actual != null ? fmtNum(fd.actual) + '%' : '—') + '</td></tr>';
+      return '<tr><td><b>' + f[1] + '</b></td><td class="n">' + kv + '</td><td class="n">' + dv + '</td><td class="n">' + (diff != null ? (diff > 0 ? '+' : '') + fmtNum(diff) + '%' : '—') + '</td></tr>';
     }).join('');
-    return '<table class="pep-tbl"><thead><tr><th>Bidang</th><th class="n">Bobot Kontrak</th><th class="n">Bobot Dashboard</th><th class="n">Selisih</th><th class="n">Plan W' + (w.latestWeek || '-') + '</th><th class="n">Aktual W' + (w.latestWeek || '-') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    return '<table class="pep-tbl"><thead><tr><th>Bidang</th><th class="n">Bobot Kontrak</th><th class="n">Bobot Dashboard</th><th class="n">Selisih</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       (isAutoSynced ? '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Bobot kontrak diselaraskan otomatis dengan bobot dashboard (tidak perlu impor dari kontrak luar).</p>' : '');
   }
   if (babNo === 5) {
@@ -849,24 +828,15 @@ function renderRencanaHtml(babNo){
       '<div class="pep-fbox"><b>2. Review Pemilik</b><small>SLA ≤ ' + esc(k.review_days || 7) + ' Hari</small></div><span class="pep-farr">→</span>' +
       '<div class="pep-fbox"><b>3. Notifikasi</b><small>+' + esc(k.review_notif_days || 3) + ' Hari (Auto-Approved)</small></div><span class="pep-farr">→</span>' +
       '<div class="pep-fbox"><b>4. IFC</b><small>Siap Konstruksi</small></div></div>' +
-      '<div class="pep-krow"><div class="pep-kpi"><small>Total Dokumen ENG</small><b>' + live.eng.totalDocs + '</b></div><div class="pep-kpi"><small>Sedang Menunggu Review</small><b>' + live.eng.waiting + '</b></div></div>';
+      '<div class="pep-krow"><div class="pep-kpi"><small>Total Dokumen ENG</small><b>' + live.eng.totalDocs + '</b></div><div class="pep-kpi"><small>SLA Review</small><b>' + esc((k.review_days || 7) + ' + ' + (k.review_notif_days || 3) + ' hari') + '</b></div></div>';
   }
   if (babNo === 7) {
-    const cRows = (w.concerns || []).map(function(c){
-      return '<tr><td><b>' + esc(c.field) + '</b></td><td>' + esc(c.concern) + '</td><td>' + esc(c.mitigation || '—') + '</td></tr>';
-    }).join('');
-    const iRows = (live.openIssues || []).map(function(x){
-      return '<tr><td><b>' + esc(x.category) + '</b></td><td>' + esc(x.title) + '</td><td>' + esc(x.severity) + ' · ' + esc(x.status) + '</td></tr>';
-    }).join('');
-    return renderRegSection('RISIKO', 'Risk Register (Matriks 5×5)', true) +
-      (cRows ? '<h4 style="margin:14px 0 6px;font-size:13px">Concern &amp; Mitigasi Mingguan (W' + w.latestWeek + ')</h4><table class="pep-tbl"><thead><tr><th>Bidang</th><th>Concern</th><th>Mitigasi</th></tr></thead><tbody>' + cRows + '</tbody></table>' : '') +
-      (iRows ? '<h4 style="margin:14px 0 6px;font-size:13px">Isu Manajemen Terbuka (Presentasi)</h4><table class="pep-tbl"><thead><tr><th>Kategori</th><th>Judul Isu</th><th>Status</th></tr></thead><tbody>' + iRows + '</tbody></table>' : '');
+    return renderRegSection('RISIKO', 'Risk Register (Matriks 5×5)', true);
   }
   if (babNo === 8) {
     const vList = live.epc.procVendors || [];
     return '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>Item Procurement</small><b>' + live.epc.procCount + '</b></div>' +
-      '<div class="pep-kpi"><small>Pengiriman Tercatat</small><b>' + live.epc.shipCount + '</b></div>' +
       '<div class="pep-kpi"><small>Vendor Terdata (EPCC)</small><b>' + vList.length + '</b></div>' +
       '<div class="pep-kpi"><small>Jaminan TKDN</small><b>' + esc((k.jaminan_tkdn_pct || 5) + '%') + '</b></div></div>' +
       (vList.length ? '<table class="pep-tbl"><thead><tr><th>Pemasok / Vendor</th><th>Negara Asal</th><th>Contoh Item</th></tr></thead><tbody>' +
@@ -874,26 +844,20 @@ function renderRencanaHtml(babNo){
         '</tbody></table>' : '');
   }
   if (babNo === 9) {
-    return '<div class="pep-krow"><div class="pep-kpi"><small>Dokumen Mutu (ITP/PHDS)</small><b>' + (live.eng.qaDocs || 0) + '</b></div><div class="pep-kpi"><small>Total Punch List</small><b>' + live.epc.punchTotal + '</b></div><div class="pep-kpi"><small>Punch Cat. A Terbuka</small><b>' + live.epc.punchAOpen + '</b></div></div>' + renderRegSection('PUNCH', 'Catatan Mutu / Punch Tambahan', false);
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Dokumen Mutu (ITP/PHDS)</small><b>' + (live.eng.qaDocs || 0) + '</b></div></div>' + renderRegSection('PUNCH', 'Catatan Mutu / Punch Tambahan', false);
   }
   if (babNo === 10) {
     const hseBox = '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>Dokumen Acuan HSE Plan</small><b>' + esc(k.hse_plan_title || 'Belum Diisi') + '</b></div>' +
-      '<div class="pep-kpi"><small>Kumulatif Manhour</small><b>' + fmtNum(w.k3.manhour, 0) + '</b></div>' +
-      '<div class="pep-kpi"><small>Fatality</small><b>' + fmtNum(w.k3.fatality, 0) + '</b></div>' +
-      '<div class="pep-kpi"><small>Safety Talk / SMWT</small><b>' + fmtNum(w.k3.safetyTalk, 0) + ' / ' + fmtNum(w.k3.smwt, 0) + '</b></div>' +
       '</div>' + (k.hse_plan_url ? '<p style="margin:0 0 10px;font-size:12.5px"><a class="pep-btn" href="' + esc(k.hse_plan_url) + '" target="_blank" rel="noopener">Buka Dokumen HSE Plan ↗</a></p>' : '');
     return hseBox + renderRegSection('K3', 'Checklist Kepatuhan K3L (HSE Plan & Lampiran O)', false);
   }
-  if (babNo === 11) return '<div class="pep-krow"><div class="pep-kpi"><small>Tindak Lanjut MoM Terbuka</small><b>' + live.momOpenActions + '</b></div></div>' + renderRegSection('INTERFACE', 'Interface Register & Battery Limit (Lampiran P)', false);
+  if (babNo === 11) return renderRegSection('INTERFACE', 'Interface Register & Battery Limit (Lampiran P)', false);
   if (babNo === 12) {
-    const hlHtml = (w.highlights && w.highlights.length)
-      ? '<h4 style="margin:12px 0 6px;font-size:13px">Highlight Kegiatan Terbaru (W' + w.latestWeek + ')</h4><ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.55">' + w.highlights.map(function(h){ return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>'
-      : '';
-    return '<div class="pep-krow"><div class="pep-kpi"><small>Week Terakhir Diisi</small><b>W' + (w.latestWeek || '-') + '</b></div><div class="pep-kpi"><small>Batas Laporan Bulanan</small><b>Tgl ' + esc(k.monthly_report_day || 5) + '</b></div><div class="pep-kpi"><small>Batas Terbit MoM</small><b>≤ ' + esc(k.mom_days || 3) + ' Hari Kerja</b></div><div class="pep-kpi"><small>Tindak Lanjut MoM Terbuka</small><b>' + live.momOpenActions + '</b></div></div>' + hlHtml;
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Laporan Mingguan</small><b>Setiap minggu</b></div><div class="pep-kpi"><small>Batas Laporan Bulanan</small><b>Tgl ' + esc(k.monthly_report_day || 5) + '</b></div><div class="pep-kpi"><small>Batas Terbit MoM</small><b>≤ ' + esc(k.mom_days || 3) + ' Hari Kerja</b></div></div>';
   }
   if (babNo === 13) {
-    return '<div class="pep-krow"><div class="pep-kpi"><small>Total Register Dokumen</small><b>' + live.docs.total + '</b></div><div class="pep-kpi"><small>Dokumen Kategori Kontrak</small><b>' + live.docs.kontrakDocs.length + '</b></div><div class="pep-kpi"><small>As-Built Drawing</small><b>' + (live.docs.hasAsbuilt ? 'Ada' : 'Belum') + '</b></div><div class="pep-kpi"><small>Terindeks OCR (doc_text)</small><b>' + live.docTextStats.docs.length + '</b></div></div>';
+    return '<div class="pep-krow"><div class="pep-kpi"><small>Total Register Dokumen</small><b>' + live.docs.total + '</b></div><div class="pep-kpi"><small>Dokumen Kategori Kontrak</small><b>' + live.docs.kontrakDocs.length + '</b></div><div class="pep-kpi"><small>Terindeks OCR (doc_text)</small><b>' + live.docTextStats.docs.length + '</b></div></div>';
   }
   if (babNo === 14) {
     const addRows = (live.addenda || []).map(function(a){
@@ -905,10 +869,9 @@ function renderRencanaHtml(babNo){
   }
   if (babNo === 15) {
     return '<div class="pep-krow">' +
-      '<div class="pep-kpi"><small>Status Siklus Proyek</small><b>' + esc(p.stage) + '</b></div>' +
       '<div class="pep-kpi"><small>Target Uji Kinerja (PT)</small><b>' + esc((k.pt_min_ton || 1000) + ' ton · ' + (k.pt_days || 3) + ' hari') + '</b></div>' +
-      '<div class="pep-kpi"><small>PHO (BA_PA) / FHO (BA_PAK)</small><b>' + (live.docs.hasPho ? 'Ada' : 'Belum') + ' / ' + (live.docs.hasFho ? 'Ada' : 'Belum') + '</b></div>' +
-      '<div class="pep-kpi"><small>Link BAST</small><b>' + (p.bastUrl ? 'Tersedia' : 'Belum') + '</b></div></div>';
+      '<div class="pep-kpi"><small>Target Selesai (Efektif)</small><b>' + esc(p.finishDate || '—') + '</b></div>' +
+      '<div class="pep-kpi"><small>Dokumen Serah Terima</small><b>PHO (BA_PA) · FHO (BA_PAK)</b></div></div>';
   }
   return '<p style="font-size:12.5px;color:var(--muted);margin:0">Data terhubung otomatis ke modul dashboard terkait.</p>';
 }
@@ -943,9 +906,18 @@ function renderRegSection(jenis, title, withMatrix){
 function renderDetail(){
   const b = DATA.babs.find(function(x){ return x.no === curBab; }) || DATA.babs[0];
   const clObj = DATA.clusters.find(function(c){ return c.id === b.cl; });
-  const checksHtml = b.checks.length
-    ? b.checks.map(function(c){ return '<div class="pep-al ' + c.level + '">' + esc(c.text) + '</div>'; }).join('')
-    : '<div class="pep-al ok">Tidak ada peringatan otomatis pada bab ini.</div>';
+  const ckHtml = function(list, emptyTxt){
+    return list.length ? list.map(function(c){ return '<div class="pep-al ' + c.level + '">' + esc(c.text) + '</div>'; }).join('')
+      : '<div class="pep-al ok">' + esc(emptyTxt) + '</div>';
+  };
+  const planCk = b.checks.filter(function(c){ return c.kind !== 'pantau'; });
+  const monCk = b.checks.filter(function(c){ return c.kind === 'pantau'; });
+  const lapis3 = DATA.monitor
+    ? '<div class="pep-layer pep-noprint"><div class="pep-lhd"><span class="pep-ltag">Lapis 3 · Pemantauan (Aktual vs Rencana Beku Rev ' + DATA.doc.rev + ')</span><span class="pep-lsub">Hanya tampil di layar · tidak ikut dokumen cetak</span></div>' +
+        renderPantauHtml(b.no) + (monCk.length ? ckHtml(monCk, '') : '') +
+        '<div class="pep-pmt-sub">Kelengkapan dokumen rencana</div>' + ckHtml(planCk, 'Tidak ada catatan kelengkapan pada bab ini.') + '</div>'
+    : '<div class="pep-layer pep-noprint"><div class="pep-lhd"><span class="pep-ltag">Lapis 3 · Pemeriksaan Kelengkapan Draf</span><span class="pep-lsub">Data aktual &amp; deviasi tampil di sini setelah PEP disahkan</span></div>' +
+        ckHtml(planCk, 'Tidak ada catatan kelengkapan pada bab ini.') + '</div>';
 
   $('pepDet').innerHTML =
     '<div class="pep-det-hd">' +
@@ -961,8 +933,8 @@ function renderDetail(){
     '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 1 · Ketentuan &amp; Prosedur</span><span class="pep-lsub">' + (b.updatedBy ? 'Diperbarui oleh ' + esc(b.updatedBy) : 'Teks acuan bawaan') + '</span></div>' +
       '<p style="margin:0;white-space:pre-line;line-height:1.6">' + esc(b.ketentuan) + '</p>' +
       (b.catatan ? '<p style="margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)"><b>Catatan PIC:</b> ' + esc(b.catatan) + '</p>' : '') + '</div>' +
-    '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 2 · Data Rencana (' + (DATA.doc.isFrozen ? 'Snapshot Beku Rev ' + DATA.doc.rev : 'Draf Aktif') + ')</span><span class="pep-lsub">Terhubung read-only ke dashboard &amp; tabel pep_*</span></div>' + renderRencanaHtml(b.no) + '</div>' +
-    '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 3 · Pemantauan &amp; Pemeriksaan Otomatis</span><span class="pep-lsub">Dihitung dari data hidup</span></div>' + checksHtml + '</div>';
+    '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 2 · Data Rencana (' + (DATA.doc.isFrozen ? 'Snapshot Beku Rev ' + DATA.doc.rev : 'Draf Aktif') + ')</span><span class="pep-lsub">' + (DATA.doc.isFrozen ? 'Rencana yang disahkan · tanpa data aktual' : 'Rencana dari baseline &amp; kontrak · tanpa data aktual') + '</span></div>' + renderRencanaHtml(b.no) + '</div>' +
+    lapis3;
   if (b.no === 1) wbsMount();
 }
 
@@ -1030,6 +1002,120 @@ function submitKontrak(){
     .catch(function(e){ toast(e.message); });
 }
 
+/* ===== Mode Rencana: data rencana per cut-off bulanan & grafik ===== */
+function pepPlanRows(d){
+  const t = (d.termin || []).filter(function(r){ return r.pct_cum != null || r.pct != null; });
+  let prev = 0;
+  if (t.length) return t.map(function(r, i){
+    const cum = r.pct_cum != null ? Number(r.pct_cum) : prev + Number(r.pct || 0);
+    const pct = r.pct != null ? Number(r.pct) : Math.max(0, cum - prev);
+    prev = cum;
+    return { no: r.no || i + 1, key: r.key || '', bulan: r.bulan || ('Bln ' + (i + 1)), pct: pct, pct_cum: cum, nilai: r.nilai != null ? Number(r.nilai) : null, milestone: r.milestone || '' };
+  });
+  const m = ((d.live && d.live.profile && d.live.profile.monthly) || []).filter(function(x){ return x.cum != null; });
+  return m.map(function(x, i){
+    const pct = Math.max(0, x.cum - prev); prev = Math.max(prev, x.cum);
+    return { no: i + 1, key: x.key, bulan: x.label, pct: pct, pct_cum: x.cum, nilai: null, milestone: x.milestone || '' };
+  });
+}
+function pepPlanChart(rows){
+  const W = 760, H = 270, L = 46, R = 58, T = 30, B = 40, cw = W - L - R, ch = H - T - B, n = rows.length;
+  const useRp = rows.some(function(r){ return r.nilai != null; });
+  const bv = rows.map(function(r){ return useRp ? (r.nilai || 0) : (r.pct || 0); });
+  const bmax = Math.max.apply(null, bv.concat([1e-9]));
+  const slot = cw / n, bw = Math.max(2, Math.min(28, slot * 0.6));
+  const xc = function(i){ return L + slot * (i + 0.5); };
+  const yP = function(v){ return T + ch - Math.max(0, Math.min(100, v)) / 100 * ch; };
+  const yB = function(v){ return T + ch - v / bmax * ch; };
+  let g = '';
+  [0, 25, 50, 75, 100].forEach(function(v){ const y = yP(v).toFixed(1);
+    g += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>' +
+      '<text x="' + (L - 6) + '" y="' + (Number(y) + 3.5) + '" font-size="10" text-anchor="end" fill="var(--muted)">' + v + '%</text>'; });
+  [0.5, 1].forEach(function(f){ const v = bmax * f;
+    g += '<text x="' + (W - R + 6) + '" y="' + (yB(v) + 3.5).toFixed(1) + '" font-size="10" fill="var(--muted)">' + (useRp ? fmtNum(v / 1e9, 1) + ' M' : fmtNum(v, 1) + '%') + '</text>'; });
+  let bars = '', pts = [], mk = '', lab = '';
+  const step = Math.max(1, Math.ceil(n / 12));
+  const lastTick = Math.floor((n - 1) / step) * step;
+  const showLab = function(i){ if (i === n - 1) return true; if (i % step) return false; return !(i === lastTick && (n - 1 - i) < step * 0.75); };
+  rows.forEach(function(r, i){
+    const x = xc(i), y = yB(bv[i]);
+    bars += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (T + ch - y).toFixed(1) + '" rx="2" fill="var(--pri)" fill-opacity=".28"><title>' + esc(r.bulan) + ' · tagihan ' + (useRp ? fmtNum((r.nilai || 0) / 1e6) + ' juta' : fmtNum(r.pct) + '%') + '</title></rect>';
+    pts.push(x.toFixed(1) + ',' + yP(r.pct_cum).toFixed(1));
+    if (r.milestone) mk += '<path d="M' + x.toFixed(1) + ' ' + (yP(r.pct_cum) - 6).toFixed(1) + 'l5 6-5 6-5-6z" fill="var(--pep-warn)"><title>' + esc(r.bulan + ' · ' + r.milestone) + '</title></path>';
+    if (showLab(i)) lab += '<text x="' + x.toFixed(1) + '" y="' + (H - B + 16) + '" font-size="10" text-anchor="middle" fill="var(--muted)">' + esc(r.bulan) + '</text>';
+  });
+  return '<div class="pep-pchart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kurva S rencana kumulatif dan rencana tagihan per bulan">' + g + bars +
+    '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--pri)" stroke-width="2.5" stroke-linejoin="round"/>' +
+    rows.map(function(r, i){ return '<circle cx="' + xc(i).toFixed(1) + '" cy="' + yP(r.pct_cum).toFixed(1) + '" r="2.5" fill="var(--pri)"><title>' + esc(r.bulan) + ' · kumulatif ' + fmtNum(r.pct_cum) + '%</title></circle>'; }).join('') +
+    mk + lab + '</svg>' +
+    '<div class="pep-pleg"><span><i style="background:var(--pri)"></i>Kurva S rencana kumulatif (%)</span><span><i style="background:var(--pri);opacity:.3"></i>' + (useRp ? 'Rencana tagihan per bulan (Rp)' : 'Progres rencana per bulan (%)') + '</span><span><i class="d"></i>Milestone fisik</span></div></div>';
+}
+function pepWeekSvg(plan, actual){
+  const all = plan.concat(actual || []);
+  const maxW = Math.max.apply(null, all.map(function(r){ return r.week; }).concat([2]));
+  const X = function(wk){ return (40 + ((wk - 1) / (maxW - 1)) * 560).toFixed(1); };
+  const Y = function(v){ return (130 - Math.min(100, Math.max(0, v)) * 1.1).toFixed(1); };
+  const pP = plan.map(function(r){ return X(r.week) + ',' + Y(r.plan); }).join(' ');
+  const pA = (actual || []).map(function(r){ return X(r.week) + ',' + Y(r.actual); }).join(' ');
+  return '<svg viewBox="0 0 640 155" style="width:100%;height:auto;background:var(--tint);border:1px solid var(--line);border-radius:10px;margin-bottom:10px">' +
+    '<line x1="40" y1="20" x2="40" y2="130" stroke="#94a3b8" stroke-width="1"/><line x1="40" y1="130" x2="610" y2="130" stroke="#94a3b8" stroke-width="1"/>' +
+    (pP ? '<polyline points="' + pP + '" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>' : '') +
+    (pA ? '<polyline points="' + pA + '" fill="none" stroke="var(--pri)" stroke-width="2.5"/>' : '') +
+    '<text x="48" y="30" font-size="11" fill="var(--muted)" font-weight="700">Kurva S mingguan W1–W' + maxW + (actual ? ' · putus = rencana, solid = aktual' : ' · rencana') + '</text></svg>';
+}
+function pepWeekPlanSvg(plan){ return pepWeekSvg(plan, null); }
+
+/* ===== Lapis 3 · Pemantauan (hanya setelah DISAHKAN) ===== */
+function renderPantauHtml(babNo){
+  const mo = DATA.monitor; if (!mo) return '';
+  const mw = mo.weekly || {}, live = DATA.live, k = DATA.kontrak || {};
+  const kp = function(lbl, val, sub){ return '<div class="pep-kpi"><small>' + lbl + '</small><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+  const pc = function(v){ return v != null ? fmtNum(v) + '%' : '—'; };
+  if (babNo === 2) {
+    const planW = (live.weekly.history || []).filter(function(r){ return r.plan != null; });
+    const actW = (mw.history || []).filter(function(r){ return r.actual != null; });
+    const rows = pepPlanRows(DATA);
+    const act = {}; (mo.monthlyActual || []).forEach(function(a){ act[a.key] = a; });
+    const tbl = rows.length ? '<div style="overflow:auto;max-height:340px;margin-bottom:10px"><table class="pep-tbl"><thead><tr><th>Cut-off</th><th class="n">Rencana Kumulatif</th><th class="n">Aktual Kumulatif</th><th class="n">Deviasi</th><th>Milestone</th><th>Status</th></tr></thead><tbody>' +
+      rows.map(function(r){ const a = act[r.key] || {}; const dv = a.cum != null && r.pct_cum != null ? a.cum - r.pct_cum : null;
+        return '<tr><td>' + esc(r.bulan) + '</td><td class="n">' + pc(r.pct_cum) + '</td><td class="n">' + pc(a.cum) + '</td><td class="n">' + (dv != null ? (dv >= 0 ? '+' : '') + fmtNum(dv) + '%' : '—') + '</td><td>' + esc(r.milestone || '—') + '</td><td>' + esc(a.status || '—') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' : '';
+    return '<div class="pep-krow">' + kp('Rencana vs Aktual (W' + (mw.latestWeek || '-') + ')', pc(mw.plan) + ' / ' + pc(mw.actual)) +
+      kp('Deviasi', mw.deviation != null ? (mw.deviation >= 0 ? '+' : '') + fmtNum(mw.deviation) + '%' : '—') +
+      kp('Week Terakhir Diisi', 'W' + (mw.latestWeek || '-')) + '</div>' +
+      (planW.length >= 2 || actW.length ? pepWeekSvg(planW, actW) : '') + tbl;
+  }
+  if (babNo === 3) {
+    const bonds = (mo.docs && mo.docs.bonds) || [];
+    return '<div class="pep-krow">' + kp('Realisasi Investasi s.d. Kini', fmtRpM(mo.actualToDate)) + kp('Jaminan Berakhir ≤ 30 Hari', String((mo.docs.expiringBonds || []).length)) + '</div>' +
+      (bonds.length ? '<table class="pep-tbl"><thead><tr><th>Kategori</th><th>Judul</th><th>Berlaku Sampai</th><th class="n">Sisa Hari</th></tr></thead><tbody>' +
+        bonds.slice(0, 12).map(function(b){ return '<tr><td>' + esc(b.kat) + '</td><td>' + esc(b.judul) + '</td><td>' + esc(b.berlakuSampai || '—') + '</td><td class="n">' + (b.daysLeft != null ? b.daysLeft + ' hr' : '—') + '</td></tr>'; }).join('') + '</tbody></table>' : '');
+  }
+  if (babNo === 4) {
+    const f = mw.fields || {};
+    return '<table class="pep-tbl"><thead><tr><th>Bidang</th><th class="n">Rencana W' + (mw.latestWeek || '-') + '</th><th class="n">Aktual W' + (mw.latestWeek || '-') + '</th><th class="n">Deviasi</th></tr></thead><tbody>' +
+      [['E','Engineering'],['P','Procurement'],['C','Construction'],['COM','Commissioning']].map(function(x){ const v = f[x[0]] || {}; const dv = v.plan != null && v.actual != null ? v.actual - v.plan : null;
+        return '<tr><td><b>' + x[1] + '</b></td><td class="n">' + pc(v.plan) + '</td><td class="n">' + pc(v.actual) + '</td><td class="n">' + (dv != null ? (dv >= 0 ? '+' : '') + fmtNum(dv) + '%' : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  if (babNo === 6) return '<div class="pep-krow">' + kp('Dokumen Menunggu Review', String(mo.eng.waiting != null ? mo.eng.waiting : '—')) + '</div>';
+  if (babNo === 7) {
+    const cR = (mw.concerns || []).map(function(c){ return '<tr><td><b>' + esc(c.field) + '</b></td><td>' + esc(c.concern) + '</td><td>' + esc(c.mitigation || '—') + '</td></tr>'; }).join('');
+    const iR = (mo.openIssues || []).map(function(x){ return '<tr><td><b>' + esc(x.category) + '</b></td><td>' + esc(x.title) + '</td><td>' + esc(x.severity) + ' · ' + esc(x.status) + '</td></tr>'; }).join('');
+    return (cR ? '<h4 style="margin:0 0 6px;font-size:13px">Concern &amp; Mitigasi Mingguan (W' + mw.latestWeek + ')</h4><table class="pep-tbl"><thead><tr><th>Bidang</th><th>Concern</th><th>Mitigasi</th></tr></thead><tbody>' + cR + '</tbody></table>' : '') +
+      (iR ? '<h4 style="margin:14px 0 6px;font-size:13px">Isu Manajemen Terbuka</h4><table class="pep-tbl"><thead><tr><th>Kategori</th><th>Judul Isu</th><th>Status</th></tr></thead><tbody>' + iR + '</tbody></table>' : '');
+  }
+  if (babNo === 8) return '<div class="pep-krow">' + kp('Pengiriman Tercatat', String(mo.epc.shipCount != null ? mo.epc.shipCount : '—')) + '</div>';
+  if (babNo === 9) return '<div class="pep-krow">' + kp('Total Punch List', String(mo.epc.punchTotal || 0)) + kp('Punch Cat. A Terbuka', String(mo.epc.punchAOpen || 0)) + '</div>';
+  if (babNo === 10) { const k3 = mw.k3 || {};
+    return '<div class="pep-krow">' + kp('Kumulatif Manhour', fmtNum(k3.manhour, 0)) + kp('Fatality', fmtNum(k3.fatality, 0)) + kp('Safety Talk / SMWT', fmtNum(k3.safetyTalk, 0) + ' / ' + fmtNum(k3.smwt, 0)) + '</div>'; }
+  if (babNo === 11 || babNo === 12) {
+    const hl = babNo === 12 && mw.highlights && mw.highlights.length ? '<h4 style="margin:4px 0 6px;font-size:13px">Highlight Kegiatan Terbaru (W' + mw.latestWeek + ')</h4><ul style="margin:0 0 10px;padding-left:18px;font-size:12.5px;line-height:1.55">' + mw.highlights.map(function(h){ return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' : '';
+    return '<div class="pep-krow">' + (babNo === 12 ? kp('Week Terakhir Diisi', 'W' + (mw.latestWeek || '-')) : '') + kp('Tindak Lanjut MoM Terbuka', String(mo.momOpenActions != null ? mo.momOpenActions : '—')) + '</div>' + hl;
+  }
+  if (babNo === 13) return '<div class="pep-krow">' + kp('As-Built Drawing', mo.docs.hasAsbuilt ? 'Ada' : 'Belum') + '</div>';
+  if (babNo === 15) return '<div class="pep-krow">' + kp('Status Siklus Proyek', esc(mo.stage || '—')) + kp('PHO (BA_PA) / FHO (BA_PAK)', (mo.docs.hasPho ? 'Ada' : 'Belum') + ' / ' + (mo.docs.hasFho ? 'Ada' : 'Belum')) + kp('Link BAST', mo.bastUrl ? 'Tersedia' : 'Belum') + (mo.finishActual ? kp('Selesai Aktual', esc(mo.finishActual)) : '') + '</div>';
+  return '';
+}
 function pepPayTable(d){
   const rows = (d.termin || []).filter(function(r){ return r.nilai != null; });
   if (!rows.length) return '<p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Jadwal bayar bulanan tampil otomatis setelah nilai kontrak dan rencana kumulatif bulanan terisi di Tambah/Edit Proyek.</p>';
