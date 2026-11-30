@@ -103,6 +103,7 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-hbtn:hover{background:rgba(255,255,255,.24)}
 .pep-hbtn.pri{background:#fff;color:var(--navy,#0b3a66);border-color:#fff;font-weight:700}
 .pep-hbtn.ok{background:#10b981;border-color:#10b981;color:#fff}
+.pep-hbtn.pep-hdis,html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.pep-hdis{opacity:.5!important;cursor:not-allowed!important}
 .pep-hero-body{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .pep-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.82;font-weight:700;margin-bottom:4px}
 .pep-hero h1{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
@@ -170,6 +171,17 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .pep-tbl th{text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--tint);border-bottom:1px solid var(--line)}
 .pep-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pep-need-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pep-need-r:first-of-type{border-top:0}
+.pep-need-ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.pep-need-ic.ok{background:var(--pep-ok-bg);color:var(--pep-ok)}
+.pep-need-ic.miss{background:var(--pep-warn-bg);color:var(--pep-warn)}
+.pep-need-ic.opt{background:var(--tint);color:var(--muted);border:1px solid var(--line)}
+.pep-need-t{flex:1;min-width:0}
+.pep-need-t b{display:block;font-size:13px;font-weight:600}
+.pep-need-t b small{font-weight:400;color:var(--muted)}
+.pep-need-t>small{display:block;font-size:12px;color:var(--muted)}
+.pep-c15-need{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--pep-warn-bg);color:var(--pep-warn)}
 .pep-pchart{border:1px solid var(--line);border-radius:10px;background:var(--tint);padding:10px 10px 8px;margin-bottom:6px}
 .pep-pchart svg{width:100%;height:auto;display:block}
 .pep-pleg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);padding:4px 6px 0}
@@ -332,7 +344,7 @@ textarea.pep-inp{min-height:92px;resize:vertical}
         <div id="pepLegacyActs" style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="pep-hbtn" id="btnKontrak" hidden onclick="openKontrakModal()">Data Kontrak</button>
           <button type="button" class="pep-hbtn" id="btnImpor" hidden onclick="openImporModal()">Impor K / Q (opsional)</button>
-          <button type="button" class="pep-hbtn" onclick="printPep()">Cetak PDF</button>
+          <button type="button" class="pep-hbtn" id="btnCetak" onclick="printPep()">Cetak PDF</button>
           <button type="button" class="pep-hbtn" id="btnAjukan" hidden onclick="doAjukan()">Ajukan</button>
           <button type="button" class="pep-hbtn ok" id="btnSahkan" hidden onclick="doSahkan()">Sahkan</button>
           <button type="button" class="pep-hbtn" id="btnRevisi" hidden onclick="doRevisi()">Buat Revisi Baru</button>
@@ -385,7 +397,7 @@ textarea.pep-inp{min-height:92px;resize:vertical}
 <!-- Modal Editor Bab -->
 <div class="pep-mb" id="mBab" hidden>
   <div class="pep-dlg">
-    <div class="pep-dh"><h2 id="mBabTitle">Edit Bab</h2><button type="button" class="pep-btn" onclick="closeM('mBab')">Tutup</button></div>
+    <div class="pep-dh"><h2 id="mBabTitle">Edit Ketentuan Bab</h2><button type="button" class="pep-btn" onclick="closeM('mBab')">Tutup</button></div>
     <div class="pep-db">
       <div class="pep-form">
         <label class="pep-f full"><span>Ketentuan &amp; Prosedur (Lapis 1)</span><textarea class="pep-inp" id="fBabKet" rows="6"></textarea></label>
@@ -407,7 +419,7 @@ textarea.pep-inp{min-height:92px;resize:vertical}
 <div class="pep-mb" id="mKontrak" hidden>
   <div class="pep-dlg">
     <div class="pep-dh">
-      <h2>Data Kontrak &amp; Parameter PEP</h2>
+      <h2 id="mKontrakTitle">Data Kontrak &amp; Parameter PEP</h2>
       <div style="display:flex;gap:8px">
         <button type="button" class="pep-btn pri" id="btnUsulOcr" onclick="usulKontrakOcr()">Usulkan dari Lampiran OCR (Gratis)</button>
         <button type="button" class="pep-btn" onclick="closeM('mKontrak')">Tutup</button>
@@ -661,11 +673,16 @@ function renderAll(){
   $('pepStatWarn').textContent = d.summary.warnCount + ' Poin';
   $('pepStatOcr').textContent = (d.live.docTextStats.docs || []).length + ' Dok';
 
-  $('btnKontrak').hidden = !d.canEdit;
-  $('btnImpor').hidden = !d.canEdit;
-  $('btnAjukan').hidden = !d.canEdit;
+  // Header ringkas: satu tombol utama sesuai status + Cetak/Pratinjau. Input data pindah ke kartu Kebutuhan Data tiap bab.
+  $('btnKontrak').hidden = true;
+  $('btnImpor').hidden = true;
+  $('btnAjukan').hidden = !(d.canEdit && d.doc.status === 'DRAF');
+  $('btnAjukan').classList.toggle('pep-hdis', !d.summary.ready);
+  $('btnAjukan').title = d.summary.ready ? 'Ajukan PEP untuk pengesahan' : (d.summary.readyReason || '');
   $('btnSahkan').hidden = !d.canApprove;
   $('btnRevisi').hidden = !d.canCreateRevision;
+  $('btnCetak').textContent = d.doc.isFrozen ? 'Cetak PDF' : 'Pratinjau Draf (PDF)';
+  $('btnCetak').title = d.doc.isFrozen ? 'Cetak dokumen PEP lengkap yang disahkan' : 'Pratinjau dokumen PEP lengkap dengan watermark DRAF';
 
   // Klaster chips
   $('pepClBar').innerHTML = '<button type="button" class="pep-chip ' + (curCl === 'ALL' ? 'on' : '') + '" onclick="setCl(\'ALL\')">Semua (15)</button>' +
@@ -700,7 +717,7 @@ function renderGrid(){
       '<div class="pep-c15-top"><span class="pep-no">BAB ' + String(b.no).padStart(2,'0') + '</span><span class="pep-st ' + badgeCls + '">' + badgeTxt + '</span></div>' +
       '<h3>' + esc(b.title) + '</h3>' +
       '<p>' + esc(b.ketentuan) + '</p>' +
-      '<div class="pep-c15-ft"><span>' + esc(b.src) + '</span><b>Buka →</b></div>' +
+      '<div class="pep-c15-ft"><span>' + esc(b.src) + (!DATA.doc.isFrozen && pepNeedCount(b.no) ? '<span class="pep-c15-need">Butuh ' + pepNeedCount(b.no) + ' input</span>' : '') + '</span><b>Buka →</b></div>' +
     '</button>';
   }).join('');
 }
@@ -928,11 +945,12 @@ function renderDetail(){
         '<h2>' + esc(b.title) + '</h2><small style="color:var(--muted)">Sumber: ' + esc(b.src) + '</small></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button type="button" class="pep-btn" onclick="go(\'documents\')">Buka Document Control</button>' +
-        (DATA.canEdit ? '<button type="button" class="pep-btn pri" onclick="openBabModal(' + b.no + ')">Edit Bab</button>' : '') +
+        (DATA.canEdit ? '<button type="button" class="pep-btn pri" onclick="openBabModal(' + b.no + ')">Edit Ketentuan Bab</button>' : '') +
       '</div></div>' +
     '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 1 · Ketentuan &amp; Prosedur</span><span class="pep-lsub">' + (b.updatedBy ? 'Diperbarui oleh ' + esc(b.updatedBy) : 'Teks acuan bawaan') + '</span></div>' +
       '<p style="margin:0;white-space:pre-line;line-height:1.6">' + esc(b.ketentuan) + '</p>' +
       (b.catatan ? '<p style="margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)"><b>Catatan PIC:</b> ' + esc(b.catatan) + '</p>' : '') + '</div>' +
+    renderNeedHtml(b.no) +
     '<div class="pep-layer"><div class="pep-lhd"><span class="pep-ltag">Lapis 2 · Data Rencana (' + (DATA.doc.isFrozen ? 'Snapshot Beku Rev ' + DATA.doc.rev : 'Draf Aktif') + ')</span><span class="pep-lsub">' + (DATA.doc.isFrozen ? 'Rencana yang disahkan · tanpa data aktual' : 'Rencana dari baseline &amp; kontrak · tanpa data aktual') + '</span></div>' + renderRencanaHtml(b.no) + '</div>' +
     lapis3;
   if (b.no === 1) wbsMount();
@@ -941,7 +959,7 @@ function renderDetail(){
 /* ===== Modals & Actions ===== */
 function openBabModal(no){
   const b = DATA.babs.find(function(x){ return x.no === no; }); if (!b) return;
-  $('mBabTitle').textContent = 'Edit Bab ' + b.no + ' — ' + b.title;
+  $('mBabTitle').textContent = 'Edit Ketentuan Bab ' + b.no + ' — ' + b.title;
   $('fBabKet').value = b.ketentuan || '';
   $('fBabCat').value = b.catatan || '';
   $('fBabLen').checked = !!b.lengkap;
@@ -955,8 +973,14 @@ function submitBab(){
     .catch(function(e){ toast(e.message); });
 }
 
-function openKontrakModal(){
+function openKontrakModal(fields, title){
   const k = DATA.kontrak || {};
+  const only = Array.isArray(fields) && fields.length ? fields : null;
+  document.querySelectorAll('#mKontrak .pep-f').forEach(function(lb){
+    const inp = lb.querySelector('input,textarea,select');
+    lb.style.display = (only && inp && only.indexOf(inp.id) < 0) ? 'none' : '';
+  });
+  $('mKontrakTitle').textContent = title || 'Data Kontrak & Parameter PEP';
   $('kUm').value = k.um_pct ?? ''; $('kPph').value = k.pph_pct ?? '';
   $('kJpel').value = k.jaminan_pelaksanaan_pct ?? ''; $('kJtkdn').value = k.jaminan_tkdn_pct ?? '';
   $('kRevD').value = k.review_days ?? ''; $('kRevN').value = k.review_notif_days ?? '';
@@ -1002,6 +1026,67 @@ function submitKontrak(){
     .catch(function(e){ toast(e.message); });
 }
 
+/* ===== Kebutuhan Data per bab (pengganti tombol Data Kontrak / Impor di header) ===== */
+function pepHas(v){ return v !== null && v !== undefined && v !== ''; }
+function pepNeeds(no){
+  const d = DATA, k = d.kontrak || {}, L = d.live, p = L.profile || {};
+  const N = function(label, ok, info, act, opt){ return { label: label, ok: !!ok, info: info || '', act: act || null, opt: !!opt }; };
+  const kf = function(fields){ return { form: fields }; };
+  const both = function(a, b){ return pepHas(k[a]) && pepHas(k[b]); };
+  const mPlan = (p.monthly || []).filter(function(m){ return m.cum != null; }).length;
+  const mMs = (p.monthly || []).filter(function(m){ return m.milestone; }).length;
+  const org = (k.org && k.org.owner) || {};
+  switch (no) {
+    case 1: return [
+      N('Baseline Engineering (EDL)', L.eng.totalDocs > 0, L.eng.totalDocs ? L.eng.totalDocs + ' dokumen' : 'belum diunggah', { go: 'engineering' }),
+      N('Baseline EPCC (Procurement, Construction, Commissioning)', L.epc.totalItems > 0, L.epc.totalItems ? L.epc.totalItems + ' item' : 'belum diunggah', { go: 'epcc' })];
+    case 2: return [
+      N('Tanggal mulai & target selesai efektif', pepHas(p.startDate) && pepHas(p.finishDate), p.startDate ? p.startDate + ' s.d. ' + (p.finishDate || '?') : 'Tambah/Edit Proyek', { go: 'project' }),
+      N('Rencana kumulatif bulanan (cut-off)', mPlan > 0, mPlan ? mPlan + ' bulan' : 'Tambah/Edit Proyek → Rencana bulanan', { go: 'project' }),
+      N('Milestone fisik bulanan', mMs > 0, mMs ? mMs + ' milestone' : 'Tambah/Edit Proyek → Rencana bulanan', { go: 'project' }),
+      N('Master Schedule (XML P6/MSP) untuk jalur kritis', L.ms.actCount > 0, L.ms.actCount ? L.ms.actCount + ' aktivitas' : 'belum diimpor', { go: 'master' })];
+    case 3: return [
+      N('Nilai kontrak', pepHas(p.contract), p.contract ? fmtRpM(p.contract) : 'Tambah/Edit Proyek', { go: 'project' }),
+      N('Uang Muka & PPh (%)', both('um_pct', 'pph_pct'), both('um_pct', 'pph_pct') ? k.um_pct + '% / ' + k.pph_pct + '%' : 'dari kontrak', kf(['kUm', 'kPph'])),
+      N('Jaminan Pelaksanaan (%)', pepHas(k.jaminan_pelaksanaan_pct), pepHas(k.jaminan_pelaksanaan_pct) ? k.jaminan_pelaksanaan_pct + '%' : 'dari kontrak', kf(['kJpel'])),
+      N('Jaminan & polis asuransi', L.docs.bonds.length > 0, L.docs.bonds.length ? L.docs.bonds.length + ' polis' : 'Document Control', { go: 'documents' }),
+      N('Jadwal bayar versi kontrak (Lampiran K)', d.terminSource === 'IMPOR', d.terminSource === 'IMPOR' ? 'terimpor' : 'otomatis dari rencana bulanan', { imp: 'termin' }, true)];
+    case 4: return [
+      N('Bobot 4 bidang EPCC', (d.bobot || []).length > 0, (d.bobot || []).length ? 'tersedia' : 'Weekly / Tambah/Edit Proyek', { go: 'project' }),
+      N('Bobot versi kontrak (Lampiran Q)', (d.bobot || []).some(function(x){ return x.sumber && x.sumber !== 'Dashboard'; }), 'otomatis dari bobot dashboard', { imp: 'bobot' }, true)];
+    case 5: return [
+      N('Struktur tim pemilik (PM Proyek + manager)', pepHas(org.pm && String(org.pm.nama || '').trim()) && (org.managers || []).some(function(m){ return String(m.nama || '').trim(); }), (org.pm && org.pm.nama) || 'belum diisi', { fn: 'openOrgModal' })];
+    case 6: return [N('Batas review & notifikasi auto-approved', both('review_days', 'review_notif_days'), both('review_days', 'review_notif_days') ? k.review_days + ' + ' + k.review_notif_days + ' hari' : 'bawaan 7 + 3 hari', kf(['kRevD', 'kRevN']))];
+    case 8: return [N('Jaminan TKDN (%)', pepHas(k.jaminan_tkdn_pct), pepHas(k.jaminan_tkdn_pct) ? k.jaminan_tkdn_pct + '%' : 'bawaan 5%', kf(['kJtkdn']))];
+    case 10: return [N('Dokumen acuan HSE Plan', pepHas(k.hse_plan_title), k.hse_plan_title || 'belum diisi', kf(['kHseTitle', 'kHseUrl']))];
+    case 12: return [N('Batas laporan bulanan & terbit MoM', both('monthly_report_day', 'mom_days'), both('monthly_report_day', 'mom_days') ? 'tgl ' + k.monthly_report_day + ' · MoM ≤ ' + k.mom_days + ' hk' : 'bawaan tgl 5 · 3 hk', kf(['kLapTgl', 'kMomD']))];
+    case 13: return [N('Lampiran kontrak terindeks OCR', (L.docTextStats.docs || []).length > 0, (L.docTextStats.docs || []).length ? L.docTextStats.docs.length + ' dokumen' : 'unggah ke Document Control', { go: 'documents' })];
+    case 14: return [N('SLA Change Order & evaluasi', both('co_owner_days', 'co_eval_days'), both('co_owner_days', 'co_eval_days') ? k.co_owner_days + ' / ' + k.co_eval_days + ' hari kerja' : 'bawaan 14 / 7 hari kerja', kf(['kCoOwn', 'kCoEv']))];
+    case 15: return [N('Target performance test', both('pt_min_ton', 'pt_days'), both('pt_min_ton', 'pt_days') ? k.pt_min_ton + ' ton · ' + k.pt_days + ' hari' : 'bawaan 1000 ton · 3 hari', kf(['kPtTon', 'kPtDays']))];
+  }
+  return [];
+}
+function pepNeedCount(no){ return pepNeeds(no).filter(function(x){ return !x.ok && !x.opt; }).length; }
+function pepNeedAct(no, i){
+  const it = pepNeeds(no)[i]; if (!it || !it.act) return;
+  if (it.act.form) return openKontrakModal(it.act.form, 'Isi Data · Bab ' + no + ' — ' + it.label);
+  if (it.act.imp) return openImporModal(it.act.imp);
+  if (it.act.fn && typeof window[it.act.fn] === 'function') return window[it.act.fn]();
+  if (it.act.go) return go(it.act.go);
+}
+function renderNeedHtml(no){
+  if (DATA.doc.isFrozen) return '';
+  const list = pepNeeds(no); if (!list.length) return '';
+  const miss = list.filter(function(x){ return !x.ok && !x.opt; }).length;
+  return '<div class="pep-layer pep-need pep-noprint"><div class="pep-lhd"><span class="pep-ltag">Kebutuhan Data Bab Ini</span><span class="pep-lsub">' +
+    (miss ? miss + ' data perlu dilengkapi' : 'Semua data wajib sudah tersedia') + '</span></div>' +
+    list.map(function(x, i){
+      const lbl = x.act ? (x.act.form ? (x.ok ? 'Ubah' : 'Isi di sini') : x.act.imp ? 'Impor' : x.act.fn ? 'Atur' : 'Buka modul') : '';
+      return '<div class="pep-need-r"><span class="pep-need-ic ' + (x.ok ? 'ok' : x.opt ? 'opt' : 'miss') + '">' + (x.ok ? '✓' : x.opt ? '○' : '!') + '</span>' +
+        '<div class="pep-need-t"><b>' + esc(x.label) + (x.opt ? ' <small>(opsional)</small>' : '') + '</b><small>' + esc(x.info) + '</small></div>' +
+        (DATA.canEdit && x.act ? '<button type="button" class="pep-btn' + (!x.ok && !x.opt ? ' pri' : '') + '" onclick="pepNeedAct(' + no + ',' + i + ')">' + lbl + '</button>' : '') + '</div>';
+    }).join('') + '</div>';
+}
 /* ===== Mode Rencana: data rencana per cut-off bulanan & grafik ===== */
 function pepPlanRows(d){
   const t = (d.termin || []).filter(function(r){ return r.pct_cum != null || r.pct != null; });
@@ -1129,7 +1214,7 @@ function pepPayTable(d){
     '<tr><td colspan="3"><b>Total</b></td><td class="n"><b>' + jt(sum('nilai')) + '</b></td><td class="n"><b>' + (has('um_potong') ? jt(sum('um_potong')) : '—') + '</b></td><td class="n"><b>' + (has('pph') ? jt(sum('pph')) : '—') + '</b></td><td class="n"><b>' + (has('bersih') ? jt(sum('bersih')) : '—') + '</b></td></tr>' +
     '</tbody></table></div>';
 }
-function openImporModal(){ setImpKind('termin'); $('impText').value = ''; $('impFile').value = ''; $('mImpor').hidden = false; }
+function openImporModal(kind){ setImpKind(kind === 'bobot' ? 'bobot' : 'termin'); $('impText').value = ''; $('impFile').value = ''; $('mImpor').hidden = false; }
 function setImpKind(k){
   impKind = k;
   $('impTabK').classList.toggle('on', k === 'termin');
@@ -1242,6 +1327,7 @@ function submitOrg(){
 }
 
 function doAjukan(){
+  if (!DATA.summary.ready) { toast(DATA.summary.readyReason || 'PEP belum dapat diajukan.'); return; }
   if (!confirm('Ajukan PEP Rev ' + DATA.doc.rev + ' untuk pengesahan Admin?')) return;
   api('/api/pep/ajukan', { method: 'POST', body: JSON.stringify({ projectId: curPid, rev: DATA.doc.rev }) })
     .then(function(){ toast('PEP diajukan.'); loadPep(curPid, DATA.doc.rev); }).catch(function(e){ toast(e.message); });
@@ -1391,14 +1477,123 @@ function wbsPdf(){
   setTimeout(function(){ try { W.focus(); W.print(); } catch (e) {} }, 400);
 }
 
+/* ===== Cetak PDF PEP lengkap (disahkan) / Pratinjau Draf (watermark) =====
+   Catatan: jangan menulis tag penutup body/head/html/style utuh di string JS (lihat HANDOVER). Pakai pepEnd(). */
+function pepEnd(t){ return '<' + '/' + t + '>'; }
+function wbsPrintRows(root, maxLv, withSteps){
+  const rows = [];
+  const walk = function(n){
+    if (n.lv > maxLv) return;
+    const wf = []; for (let i = 1; i <= maxLv; i++) wf.push('<td class="n">' + (i === n.lv ? wbsPct(n.w, 4) : '') + '</td>');
+    rows.push('<tr class="l' + n.lv + '"><td class="c">' + esc(n.code) + '</td><td style="padding-left:' + (4 + (n.lv - 1) * 9) + 'px">' + esc(n.name) + '</td>' + wf.join('') + (withSteps ? '<td></td>' : '') + '</tr>');
+    if (withSteps && n.lv === 6 && n.steps) n.steps.forEach(function(s2){
+      const w7 = []; for (let i = 1; i <= maxLv; i++) w7.push('<td class="n">' + (i === 7 ? wbsPct(n.w * s2.p / 100, 4) : '') + '</td>');
+      rows.push('<tr class="l7"><td></td><td style="padding-left:' + (4 + 6 * 9) + 'px">' + esc(s2.n) + '</td>' + w7.join('') + '<td class="n">' + fmtNum(s2.p, 2) + '%</td></tr>');
+    });
+    n.kids.forEach(walk);
+  };
+  walk(root);
+  let th = ''; for (let i = 1; i <= maxLv; i++) th += '<th class="wf">WF ' + i + '</th>';
+  return '<table class="pr-wbs-t' + (withSteps ? ' full' : '') + '"><thead><tr><th class="cd">Kode</th><th>Uraian</th>' + th + (withSteps ? '<th class="wf">% L7</th>' : '') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+}
+function pepDate(v){ if (!v) return '—'; const t = new Date(v); return isNaN(t.getTime()) ? String(v) : t.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); }
+function pepCssStr(v){ return '"' + String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ') + '"'; }
+function pepPrintDoc(wbs){
+  const d = DATA, k = d.kontrak || {}, p = d.live.profile || {}, frozen = d.doc.isFrozen;
+  const org = (k.org && k.org.owner) || {}, pm = org.pm || {};
+  const title = d.projectName || d.projectId;
+  const kv = function(rows){ return '<table class="pr-kv">' + rows.map(function(r){ return '<tr><th>' + esc(r[0]) + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; };
+  const babs = d.babs || [];
+  const lampiran = [['A', 'Work Breakdown Structure (WBS) lengkap L1–L7'], ['B', 'Jadwal bayar bulanan'], ['C', 'Register PEP (risiko, interface, K3, perubahan, mutu)'], ['D', 'Dokumen kontrak acuan']];
+  let h = '';
+  if (!frozen) h += '<div class="pr-wm">DRAF</div>';
+  // Sampul
+  h += '<section class="pr-cover"><div class="pr-org">PMO Infrastruktur &amp; Process Plant · PT Petrokimia Gresik</div>' +
+    '<div class="pr-ttl">PROJECT EXECUTION PLAN</div><div class="pr-prj">' + esc(title) + '</div>' +
+    kv([['Kontraktor', esc(p.contractor || '—')], ['Nilai Kontrak', esc(p.contract ? fmtRpM(p.contract) : '—') + (p.contractNote ? '<br><small>' + esc(p.contractNote) + '</small>' : '')],
+      ['Periode Kontrak', esc((p.startDate || '—') + ' s.d. ' + (p.finishDate || '—'))], ['Revisi PEP', 'Rev ' + esc(d.doc.rev)],
+      ['Status', frozen ? 'DISAHKAN · ' + esc(pepDate(d.doc.approvedAt)) : 'DRAF (pratinjau, belum disahkan)']]) + '</section>';
+  // Lembar pengesahan + riwayat revisi
+  const sign = function(role, name, jab, tgl){ return '<td><div class="pr-sg-r">' + role + '</div><div class="pr-sg-sp"></div><div class="pr-sg-n">' + esc(name || '……………………………') + '</div><div class="pr-sg-j">' + esc(jab) + '</div><div class="pr-sg-d">Tanggal: ' + esc(tgl) + '</div></td>'; };
+  h += '<section class="pr-page"><h2>Lembar Pengesahan</h2><table class="pr-sg"><tr>' +
+    sign('Disusun oleh', d.doc.submittedByName, 'PIC / Input Proyek', d.doc.submittedAt ? pepDate(d.doc.submittedAt) : '—') +
+    sign('Disetujui oleh', String(pm.nama || '').trim(), pm.jabatan || 'PM Proyek', frozen ? pepDate(d.doc.approvedAt) : '—') +
+    '</tr></table><h3>Riwayat Revisi</h3><table class="pep-tbl"><thead><tr><th>Rev</th><th>Status</th><th>Alasan</th><th>Diajukan</th><th>Disahkan</th></tr></thead><tbody>' +
+    (d.revs || []).slice().sort(function(a, b){ return a.rev - b.rev; }).map(function(r){ return '<tr><td>' + r.rev + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.alasan || (r.rev === 0 ? 'Penerbitan awal' : '—')) + '</td><td>' + esc(r.submittedAt ? pepDate(r.submittedAt) : '—') + '</td><td>' + esc(r.approvedAt ? pepDate(r.approvedAt) : '—') + '</td></tr>'; }).join('') +
+    '</tbody></table></section>';
+  // Daftar isi + ringkasan
+  h += '<section class="pr-page"><h2>Daftar Isi</h2><ul class="pr-toc"><li>Ringkasan Proyek</li>' + babs.map(function(b){ return '<li>Bab ' + String(b.no).padStart(2, '0') + ' · ' + esc(b.title) + '</li>'; }).join('') + '</ul>' +
+    '<div class="pr-toc-l">' + lampiran.map(function(l){ return '<div>Lampiran ' + l[0] + ' · ' + esc(l[1]) + '</div>'; }).join('') + '</div>' +
+    '<h2 style="margin-top:22px">Ringkasan Proyek</h2>' +
+    kv([['Proyek', esc(title)], ['Kontraktor', esc(p.contractor || '—')], ['Nilai kontrak', esc(p.contract ? fmtRpM(p.contract) : '—')], ['Periode', esc((p.startDate || '—') + ' s.d. ' + (p.finishDate || '—'))],
+      ['Uang muka / PPh', esc((pepHas(k.um_pct) ? k.um_pct + '%' : '—') + ' / ' + (pepHas(k.pph_pct) ? k.pph_pct + '%' : '—'))],
+      ['Jaminan pelaksanaan / TKDN', esc((pepHas(k.jaminan_pelaksanaan_pct) ? k.jaminan_pelaksanaan_pct + '%' : '—') + ' / ' + (k.jaminan_tkdn_pct || 5) + '%')],
+      ['SLA review dokumen', esc((k.review_days || 7) + ' hari + notifikasi ' + (k.review_notif_days || 3) + ' hari')],
+      ['Pelaporan', esc('Laporan bulanan tgl ' + (k.monthly_report_day || 5) + ' · MoM ≤ ' + (k.mom_days || 3) + ' hari kerja')],
+      ['Target performance test', esc((k.pt_min_ton || 1000) + ' ton · ' + (k.pt_days || 3) + ' hari')],
+      ['PM Proyek (Pemilik)', esc(String(pm.nama || '').trim() || '—')]]) + '</section>';
+  // Bab 1–15 (Lapis 1 + catatan + Lapis 2)
+  babs.forEach(function(b){
+    let body = renderRencanaHtml(b.no);
+    if (b.no === 1 && wbs && wbs.root) body += '<h3>Ringkasan WBS (L1–L3: fase &amp; disiplin) · rincian L1–L7 di Lampiran A</h3>' + wbsPrintRows(wbs.root, 3, false);
+    h += '<section class="pr-page pr-bab"><div class="pr-bab-no">BAB ' + String(b.no).padStart(2, '0') + '</div><h2>' + esc(b.title) + '</h2><div class="pr-src">Sumber: ' + esc(b.src) + '</div>' +
+      '<h3>Ketentuan &amp; Prosedur</h3><p class="pr-ket">' + esc(b.ketentuan) + '</p>' +
+      (b.catatan ? '<p class="pr-cat"><b>Catatan PIC:</b> ' + esc(b.catatan) + '</p>' : '') +
+      '<h3>Data Rencana</h3>' + body + '</section>';
+  });
+  // Lampiran
+  h += '<section class="pr-page pr-wbs"><div class="pr-bab-no">LAMPIRAN A</div><h2>Work Breakdown Structure (WBS) L1–L7</h2>' +
+    (wbs && wbs.root ? '<div class="pr-src">Bobot = Weight Factor (% terhadap proyek) · ' + (wbs.source === 'SNAPSHOT' ? 'snapshot beku' : 'dari baseline aktif') + '</div>' + wbsPrintRows(wbs.root, 7, true) : '<p>WBS belum tersedia.</p>') + '</section>';
+  h += '<section class="pr-page"><div class="pr-bab-no">LAMPIRAN B</div><h2>Jadwal Bayar Bulanan</h2>' + pepPayTable(d) + '</section>';
+  const reg = (d.registers || []);
+  h += '<section class="pr-page"><div class="pr-bab-no">LAMPIRAN C</div><h2>Register PEP</h2>' +
+    (reg.length ? '<table class="pep-tbl"><thead><tr><th>Jenis</th><th>No</th><th>Judul</th><th>PIC</th><th>Target</th><th>Status</th></tr></thead><tbody>' +
+      reg.map(function(r){ return '<tr><td>' + esc(r.jenis) + '</td><td>' + esc(r.no || '—') + '</td><td>' + esc(r.judul || '—') + '</td><td>' + esc(r.pic || '—') + '</td><td>' + esc(r.due ? pepDate(r.due) : '—') + '</td><td>' + esc(r.status || '—') + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<p>Belum ada item register.</p>') + '</section>';
+  const kd = (d.live.docs && d.live.docs.kontrakDocs) || [];
+  h += '<section class="pr-page"><div class="pr-bab-no">LAMPIRAN D</div><h2>Dokumen Kontrak Acuan</h2>' +
+    (kd.length ? '<table class="pep-tbl"><thead><tr><th>No</th><th>Judul</th><th>Nomor</th></tr></thead><tbody>' +
+      kd.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.judul) + '</td><td>' + esc(x.nomor || '—') + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<p>Belum ada dokumen kategori KONTRAK di Document Control.</p>') + '</section>';
+
+  const styles = Array.prototype.map.call(document.querySelectorAll('style'), function(x){ return x.textContent; }).join('\n');
+  const hdr = title + ' · PEP Rev ' + d.doc.rev + (frozen ? ' · DISAHKAN ' + pepDate(d.doc.approvedAt) : ' · DRAF');
+  const css = '@page{size:A4 portrait;margin:18mm 14mm 16mm 14mm;@top-left{content:' + pepCssStr(hdr) + ';font:9px Arial,sans-serif;color:#555}@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:9px Arial,sans-serif;color:#555}}' +
+    '@page wbs{size:A3 landscape;margin:14mm 12mm 14mm 12mm}' +
+    ':root{color-scheme:light;--line:#d5dbe5;--tint:#f4f6fa;--card:#fff;--ink:#111827;--muted:#5b6678;--pri:#0b5cad;--pri-ink:#0b5cad;--pep-ok:#0e7a56;--pep-ok-bg:#dcf5ec;--pep-warn:#9a5b00;--pep-warn-bg:#fef3c7;--pep-bad:#b42318;--pep-bad-bg:#fee4e2}' +
+    'html,body{display:block!important;background:#fff!important;color:#111827!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}' +
+    'body{font:11px/1.5 Arial,Helvetica,sans-serif!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'button,.pep-noprint,.pep-btn{display:none!important}' +
+    '.pr-page{break-before:page}.pr-cover{height:240mm;display:flex;flex-direction:column;justify-content:center}' +
+    '.pr-org{font-size:12px;color:#5b6678;letter-spacing:.04em;text-transform:uppercase}.pr-ttl{font-size:30px;font-weight:800;margin:18px 0 6px;color:#0b3a66}.pr-prj{font-size:20px;font-weight:700;margin-bottom:26px}' +
+    '.pr-kv{border-collapse:collapse;width:100%;font-size:12px}.pr-kv th{text-align:left;width:38%;padding:6px 8px;background:#f4f6fa;border:1px solid #d5dbe5}.pr-kv td{padding:6px 8px;border:1px solid #d5dbe5}' +
+    'h2{font-size:17px;margin:0 0 6px;color:#0b3a66}h3{font-size:12.5px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em;color:#334155}' +
+    '.pr-bab-no{font-size:10.5px;font-weight:700;color:#0b5cad;letter-spacing:.06em}.pr-src{font-size:10.5px;color:#5b6678;margin-bottom:8px}.pr-ket{white-space:pre-line;margin:0}.pr-cat{margin:8px 0 0;color:#334155}' +
+    '.pr-sg{width:100%;border-collapse:collapse;margin:14px 0 18px}.pr-sg td{width:50%;border:1px solid #d5dbe5;padding:12px;vertical-align:top;text-align:center}.pr-sg-r{font-weight:700}.pr-sg-sp{height:70px}.pr-sg-n{font-weight:700;text-decoration:underline}.pr-sg-j,.pr-sg-d{font-size:10.5px;color:#5b6678}' +
+    '.pr-toc{margin:0;padding-left:0;list-style:none;line-height:1.9}.pr-toc-l{margin-top:8px;line-height:1.9}' +
+    '.pep-krow{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important}.pep-kpi{padding:6px 8px!important;break-inside:avoid}.pep-tbl{font-size:10px!important}.pep-tbl th,.pep-tbl td{padding:4px 6px!important}' +
+    '.pep-tbl tr,.pr-wbs-t tr{break-inside:avoid}div[style*="max-height"]{max-height:none!important;overflow:visible!important}.pep-pchart{break-inside:avoid}' +
+    '.pr-wbs{page:wbs}.pr-wbs-t{width:100%;border-collapse:collapse;font-size:9.5px;table-layout:fixed}.pr-wbs-t th,.pr-wbs-t td{border:1px solid #9ca3af;padding:2px 4px;vertical-align:top;overflow-wrap:anywhere}.pr-wbs-t th{background:#e5e7eb;font-size:9px;text-transform:uppercase}.pr-wbs-t th.cd{width:78px}.pr-wbs-t th.wf{width:58px}.pr-wbs-t.full{font-size:7.6px;line-height:1.2}.pr-wbs-t.full th,.pr-wbs-t.full td{padding:0 3px}.pr-wbs-t.full th.cd{width:74px}.pr-wbs-t.full th.wf{width:50px}.pr-wbs-t thead{display:table-header-group}.pr-wbs-t td.n{text-align:right;white-space:nowrap}.pr-wbs-t td.c{white-space:nowrap}' +
+    '.pr-wbs-t tr.l1 td{background:#1f2937;color:#fff;font-weight:700}.pr-wbs-t tr.l2 td{background:#d1d5db;font-weight:700}.pr-wbs-t tr.l3 td{background:#e5e7eb;font-weight:700}.pr-wbs-t tr.l4 td{background:#f3f4f6;font-weight:600}.pr-wbs-t tr.l5 td{font-weight:600}.pr-wbs-t tr.l7 td{color:#444;font-size:9px}.pr-wbs-t.full tr.l7 td{font-size:7.2px}' +
+    '.pr-wm{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50;font:800 150px/1 Arial,sans-serif;color:rgba(220,38,38,.10);transform:rotate(-32deg)}';
+  return '<!doctype html><' + 'html lang="id"><' + 'head><meta charset="utf-8"><title>' + esc('PEP ' + title + ' Rev ' + d.doc.rev + (frozen ? '' : ' (DRAF)')) + '</title>' +
+    '<' + 'style>' + styles + '\n' + css + pepEnd('style') + pepEnd('head') + '<' + 'body>' + h + pepEnd('body') + pepEnd('html');
+}
 function printPep(){
   if (!DATA || DATA.lockedDraft) return;
-  $('pepPrintAll').innerHTML = DATA.babs.map(function(b){
-    return '<div class="pep-pbab"><h3 style="margin:0 0 6px">Bab ' + b.no + ' — ' + esc(b.title) + '</h3>' +
-      '<p style="margin:0 0 8px;white-space:pre-line;font-size:12.5px">' + esc(b.ketentuan) + '</p>' +
-      renderRencanaHtml(b.no) + '</div>';
-  }).join('');
-  window.print();
+  const W = window.open('', '_blank');
+  if (!W) { toast('Jendela cetak diblokir browser. Izinkan pop-up untuk situs ini.'); return; }
+  W.document.write('<p style="font:14px Arial,sans-serif;padding:24px">Menyiapkan dokumen PEP…</p>');
+  const key = wbsKey();
+  const wp = (WBS && WBS_KEY === key) ? Promise.resolve(WBS)
+    : api('/api/pep/wbs?projectId=' + encodeURIComponent(curPid) + '&rev=' + encodeURIComponent(DATA.doc.rev)).then(function(w){ WBS = w; WBS_KEY = key; WBS_OPEN = {}; wbsIndex(WBS.root, 'r'); return w; }).catch(function(){ return null; });
+  wp.then(function(w){
+    const ce = DATA.canEdit; DATA.canEdit = false;
+    let html;
+    try { html = pepPrintDoc(w); } finally { DATA.canEdit = ce; }
+    W.document.open(); W.document.write(html); W.document.close();
+    setTimeout(function(){ try { W.focus(); W.print(); } catch (e) {} }, 700);
+  }).catch(function(e){ try { W.document.body.textContent = 'Gagal menyiapkan dokumen: ' + e.message; } catch (x) {} });
 }
 
 $('pepProjSel').addEventListener('change', function(e){ loadPep(e.target.value, ''); });

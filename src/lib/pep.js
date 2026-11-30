@@ -1062,6 +1062,15 @@ async function getPepData(user, projectId, reqRev) {
   });
 
   const lengkapCount = babs.filter((b) => b.lengkap).length;
+  const readiness = pepReadiness(babs);
+  const nameOf = {};
+  try {
+    const un = [activeDoc.submitted_by, activeDoc.approved_by].filter(Boolean);
+    if (un.length) {
+      const uq = await db.query('select username, full_name, legacy_role, role from users where username = any($1::text[])', [un]);
+      uq.rows.forEach((u) => { nameOf[u.username] = { name: u.full_name || u.username, role: u.role === 'admin' ? 'Admin' : String(u.legacy_role || u.role || '').toUpperCase() }; });
+    }
+  } catch (e) {}
   const warnCount = Object.values(checks).flat().filter((c) => c.level === 'warn' || c.level === 'bad').length;
 
   return {
@@ -1073,6 +1082,8 @@ async function getPepData(user, projectId, reqRev) {
       status: activeDoc.status,
       alasan: activeDoc.alasan,
       submittedBy: activeDoc.submitted_by,
+      submittedByName: activeDoc.submitted_by ? ((nameOf[activeDoc.submitted_by] || {}).name || activeDoc.submitted_by) : null,
+      submittedByRole: activeDoc.submitted_by ? ((nameOf[activeDoc.submitted_by] || {}).role || '') : '',
       submittedAt: activeDoc.submitted_at,
       approvedBy: activeDoc.approved_by,
       approvedAt: activeDoc.approved_at,
@@ -1080,9 +1091,9 @@ async function getPepData(user, projectId, reqRev) {
       isFrozen: isApproved,
     },
     revs: (editor ? allRevs : allRevs.filter((r) => r.status === 'DISAHKAN')).map((r) => ({
-      rev: r.rev, status: r.status, alasan: r.alasan, updatedAt: r.updated_at,
+      rev: r.rev, status: r.status, alasan: r.alasan, updatedAt: r.updated_at, approvedAt: r.approved_at, submittedAt: r.submitted_at,
     })),
-    summary: { lengkapCount, totalBabs: 15, warnCount },
+    summary: { lengkapCount, totalBabs: 15, warnCount, ready: readiness.ok, readyReason: readiness.reason },
     clusters: CLUSTERS,
     orgPresets: ORG_PRESET_MANAGERS,
     babs,
@@ -1389,12 +1400,26 @@ async function ajukan(user, body) {
   const rev = Number(body.rev || 0);
   if (!canEdit(user, pid)) throw err('Hanya Admin/PIC proyek yang dapat mengajukan PEP.', 403);
   await ensureRev0(pid);
+  const cur = await getPepData(user, pid, rev);
+  if (cur.doc.status !== 'DRAF') throw err(`Revisi ini berstatus ${cur.doc.status}; hanya DRAF yang dapat diajukan.`, 400);
+  const ready = pepReadiness(cur.babs);
+  if (!ready.ok) throw err(ready.reason, 400);
   await db.query(
     `update pep_docs set status = 'DIAJUKAN', submitted_by = $1, submitted_at = now(), updated_at = now()
      where project_id = $2 and rev = $3 and status in ('DRAF','DIAJUKAN')`,
     [user.username, pid, rev]
   );
   return { ok: true, status: 'DIAJUKAN' };
+}
+
+/** Syarat Ajukan: 15/15 bab Lengkap dan tidak ada pemeriksaan merah (bad). */
+function pepReadiness(babs) {
+  const belum = babs.filter((b) => !b.lengkap).map((b) => b.no);
+  const merah = babs.filter((b) => b.checks.some((c) => c.level === 'bad')).map((b) => b.no);
+  const parts = [];
+  if (belum.length) parts.push(`${belum.length} bab belum ditandai Lengkap (Bab ${belum.join(', ')})`);
+  if (merah.length) parts.push(`pemeriksaan merah di Bab ${merah.join(', ')}`);
+  return { ok: !parts.length, belum, merah, reason: parts.length ? `PEP belum dapat diajukan: ${parts.join('; ')}.` : '' };
 }
 
 // ===== Bab 1 · WBS lengkap dari baseline EPCC (PEP-KONSEP §12) =====

@@ -387,3 +387,38 @@ Bab 1, 5, 14, 15 tidak berubah.
   - Lapis 2 semua bab tanpa data aktual; Bab 2 baru (KPI rencana, grafik kurva S + batang tagihan + penanda milestone, tabel cut-off bulanan).
   - Lapis 3: draf = "Pemeriksaan Kelengkapan Draf"; disahkan = "Pemantauan" (`renderPantauHtml`) + cek pantau + cek kelengkapan. Lapis 3 `pep-noprint`.
   - Cetak PDF hanya memakai Lapis 1–2.
+
+## 14. Header ringkas, Kebutuhan Data per bab, dan Cetak PDF lengkap (30 Nov 2026)
+
+Keputusan pemilik: (1) Ajukan dikunci sampai 15/15 bab Lengkap dan tidak ada pemeriksaan merah; (2) saat draf tersedia Pratinjau PDF ber-watermark DRAF; (3) lembar pengesahan hanya **Disusun oleh PIC/Input** dan **Disetujui oleh PM Proyek** masing-masing.
+
+### 14.1 Header
+Satu tombol utama sesuai status: DRAF → Ajukan (tampil nonaktif + alasan bila belum siap), DIAJUKAN → Sahkan (Admin), DISAHKAN → Buat Revisi. Ditambah "Pratinjau Draf (PDF)" / "Cetak PDF". Tombol Data Kontrak dan Impor K/Q dihapus dari header.
+
+### 14.2 Kartu "Kebutuhan Data Bab Ini" (Lapis 1 dan 2, hanya saat belum disahkan, tidak ikut cetak)
+Setiap butir: ✓ tersedia (dengan sumbernya), ! perlu dilengkapi, ○ opsional. Aksi: formulir kecil berisi isian bab itu saja (memakai modal Data Kontrak yang disaring), impor Lampiran K/Q (opsional, Bab 3/4), Atur Struktur Tim (Bab 5), atau tautan ke modul sumber (Tambah/Edit Proyek, Engineering, EPCC, Master Schedule, Document Control). Kartu bab di Ringkasan 15 Bab memberi lencana "Butuh N input".
+
+| Bab | Isian di PEP | Dari modul |
+|---|---|---|
+| 1 | — | Baseline Engineering, EPCC |
+| 2 | — | Tambah/Edit Proyek (tanggal, rencana bulanan, milestone), Master Schedule |
+| 3 | UM & PPh, jaminan pelaksanaan · opsional Lampiran K | Tambah/Edit Proyek (nilai kontrak), Document Control (jaminan) |
+| 4 | opsional Lampiran Q | bobot dashboard |
+| 5 | Struktur tim | — |
+| 6 | Batas review + notifikasi | — |
+| 8 | Jaminan TKDN | — |
+| 10 | HSE Plan | — |
+| 12 | Batas laporan bulanan + MoM | — |
+| 13 | — | Document Control (OCR lampiran kontrak) |
+| 14 | SLA CO + evaluasi | — |
+| 15 | Target performance test | — |
+
+### 14.3 Tombol "Edit Ketentuan Bab" (sebelumnya "Edit Bab")
+Mengubah teks Ketentuan & Prosedur (Lapis 1, ikut tercetak), Catatan PIC, dan centang Lengkap (penghitung 15/15 dan syarat Ajukan).
+
+### 14.4 Dokumen cetak (jendela cetak terpisah, Chrome)
+Sampul → Lembar Pengesahan + riwayat revisi → Daftar Isi + Ringkasan Proyek → Bab 1–15 (ketentuan, catatan PIC, data rencana; Bab 1 + ringkasan WBS L1–L3) → Lampiran A WBS L1–L7 (A3 landscape, `@page wbs`) → B jadwal bayar → C register → D dokumen kontrak acuan. Header/footer halaman lewat `@page` margin box. Data aktual, kartu Kebutuhan Data, dan tombol tidak pernah tercetak. Sumber data: snapshot beku bila DISAHKAN; draf diberi watermark DRAF.
+
+### 14.5 Teknis
+- `src/lib/pep.js`: `pepReadiness(babs)`; `ajukan` menolak bila belum siap atau status bukan DRAF; `summary.ready/readyReason`; `doc.submittedByName`; daftar revisi membawa tanggal diajukan/disahkan.
+- `src/gas/pep.html`: `pepNeeds/renderNeedHtml/pepNeedAct`, `openKontrakModal(fields, title)`, `openImporModal(kind)`, `printPep/pepPrintDoc/wbsPrintRows`. Tag penutup di string JS dibuat lewat `pepEnd()`.
