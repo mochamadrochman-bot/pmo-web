@@ -11,6 +11,10 @@ export type PmoPresentationProps = {
   externalCctvFile?: string;
 };
 
+// Total durasi (frame @30fps) dipakai Root.tsx. Ubah juga bila durasi babak di bawah diubah.
+// 01 570 + 02 450 + 03 750 + 04 360 + 05 600 + 06 525+210 + 07 390 + 08 405+375
+export const TOTAL_FRAMES = 4635;
+
 export const PmoPresentation: React.FC<PmoPresentationProps> = ({
   externalCctvFile,
 }) => {
@@ -24,17 +28,18 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
   const s2Dur = 15 * fps; // 450: Reveal Portal -> Executive (VO ~14.0s)
 
   const s3Start = s2Start + s2Dur;
-  const s3Sub = Math.round(3.3 * fps); // 99 frames per EPCC sub-menu
-  const s3Dur = s3Sub * 5; // 495 (16.5s): E, P, C, Comm, Master Schedule
+  const s3Sub = 5 * fps; // 150 frame (5 dtk) per sub-menu EPCC & Master Schedule
+  const s3Dur = s3Sub * 5; // 750 (25 dtk): E, P, C, Comm, Master Schedule
 
   const s4Start = s3Start + s3Dur;
   const s4Dur = 12 * fps; // 360: Management & Monthly Report
 
   const s5Start = s4Start + s4Dur;
-  const s5Dur = 10 * fps; // 300: Gallery + 3D Model / CCTV slot
+  const s5Sub = 10 * fps; // 300: Galeri 10 dtk, lalu 3D 10 dtk
+  const s5Dur = s5Sub * 2; // 600
 
   const s6Start = s5Start + s5Dur;
-  const s6SenaDur = 13 * fps; // 390: AI Sena full question + full answer + right-drawer zoom
+  const s6SenaDur = Math.round(17.5 * fps); // 525: kursor ke Sena -> ketik pertanyaan -> jawaban (footage/Sena.mp4)
   const s6SpotDur = 7 * fps; // 210: Spotlight Lobby (trimmed past loading)
   const s6Dur = s6SenaDur + s6SpotDur; // 600 (20s)
 
@@ -43,7 +48,7 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
 
   const s8Start = s7Start + s7Dur;
   const s8MobileDur = Math.round(13.5 * fps); // 405: Dual Mobile Split + selesai VO-08 sebelum Sena bicara
-  const s8CloseDur = 11 * fps; // 330: Closing with Sena Video (bersuara) + Glowing PMO Logo
+  const s8CloseDur = Math.round(12.5 * fps); // 375: video Sena 02 layar penuh (10 dtk) + logo PMO tanpa tagline
 
   return (
     <div style={{ flex: 1, position: 'relative', background: '#040d18' }}>
@@ -79,8 +84,8 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           title="Progres Disiplin Engineering"
           subtitle="Proyek: Tangki Asam Sulfat 2x20.000 Ton"
           urlLabel="pmopetrokimia.tech/app?page=engineering"
-          playbackRate={1.3}
-          startFrom={2 * fps}
+          // lewati layar loading saat halaman dimuat ulang (±dtk 5-7 di klip)
+          segments={[{ from: 2.2, dur: 2.3, rate: 1.1 }, { from: 6.0, dur: 2.7, rate: 1.3 }]}
         />
       </Sequence>
       <Sequence name="03b. EPCC Procurement" from={s3Start + s3Sub} durationInFrames={s3Sub}>
@@ -90,8 +95,8 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           title="Progres Disiplin Procurement"
           subtitle="Proyek: Tangki Asam Sulfat 2x20.000 Ton"
           urlLabel="pmopetrokimia.tech/app?page=procurement"
-          playbackRate={1.3}
-          startFrom={2 * fps}
+          // lewati layar loading saat halaman dimuat ulang (±dtk 5-7 di klip)
+          segments={[{ from: 2.0, dur: 2.5, rate: 1.3 }, { from: 7.5, dur: 2.5, rate: 1.6 }]}
         />
       </Sequence>
       <Sequence name="03c. EPCC Construction" from={s3Start + s3Sub * 2} durationInFrames={s3Sub}>
@@ -101,8 +106,8 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           title="Progres Disiplin Construction"
           subtitle="Proyek: Tangki Asam Sulfat 2x20.000 Ton"
           urlLabel="pmopetrokimia.tech/app?page=construction"
-          playbackRate={1.3}
-          startFrom={2 * fps}
+          // lewati layar loading saat halaman dimuat ulang (±dtk 5-7 di klip)
+          segments={[{ from: 2.0, dur: 2.5, rate: 1.6 }, { from: 8.0, dur: 2.5, rate: 1.6 }]}
         />
       </Sequence>
       <Sequence name="03d. EPCC Commissioning" from={s3Start + s3Sub * 3} durationInFrames={s3Sub}>
@@ -112,8 +117,8 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           title="Progres Disiplin Commissioning"
           subtitle="Proyek: Tangki Asam Sulfat 2x20.000 Ton"
           urlLabel="pmopetrokimia.tech/app?page=commissioning"
-          playbackRate={1.3}
-          startFrom={2 * fps}
+          // lewati layar loading saat halaman dimuat ulang (±dtk 5-7 di klip)
+          segments={[{ from: 2.0, dur: 2.4, rate: 1.4 }, { from: 7.0, dur: 2.6, rate: 1.6 }]}
         />
       </Sequence>
       <Sequence name="03e. Master Schedule" from={s3Start + s3Sub * 4} durationInFrames={s3Sub}>
@@ -148,22 +153,22 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
       </Sequence>
 
       {/* Babak 3C: Galeri Foto Penuh (5s) + Model 3D Tangki Layar Penuh & Zoom (5s) */}
-      <Sequence name="05a. Galeri Foto Lapangan" from={s5Start} durationInFrames={5 * fps}>
+      <Sequence name="05a. Galeri Foto Lapangan" from={s5Start} durationInFrames={s5Sub}>
         <Device3DFrame
           clipSrc="clips/clip4b-gallery.webm"
           eyebrow="Visual Verification • Galeri"
           title="Galeri Dokumentasi Foto Lapangan"
           subtitle="Rekam jejak visual progres fisik proyek tersimpan rapi"
           urlLabel="pmopetrokimia.tech/app?page=executive"
-          playbackRate={1.0}
+          playbackRate={0.85} // 8,5 dtk foto galeri (klip habis di 26,8 dtk) direntang jadi 10 dtk
           startFrom={Math.round(18.3 * fps)}
           zoomSteps={[
             { atSec: 0, scale: 1.0, originX: 50, originY: 40 },
-            { atSec: 5, scale: 1.08, originX: 50, originY: 40 },
+            { atSec: 10, scale: 1.12, originX: 50, originY: 40 },
           ]}
         />
       </Sequence>
-      <Sequence name="05b. Model 3D Tangki" from={s5Start + 5 * fps} durationInFrames={5 * fps}>
+      <Sequence name="05b. Model 3D Tangki" from={s5Start + s5Sub} durationInFrames={s5Sub}>
         <Device3DFrame
           clipSrc={externalCctvFile || 'clips/clip4-visual-3d.webm'}
           eyebrow="Visual Verification • 3D"
@@ -171,13 +176,17 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           subtitle="Visualisasi model 3D interaktif langsung di dalam browser"
           urlLabel="pmopetrokimia.tech/app?page=visual3d"
           playbackRate={1.0}
-          startFrom={externalCctvFile ? 0 : Math.round(23.9 * fps)}
+          startFrom={0}
+          // Klip 3D: model di jendela (17,6-21,8 dtk) lalu layar penuh (24-29,8 dtk)
+          segments={externalCctvFile ? undefined : [{ from: 17.6, dur: 4.2 }, { from: 24.0, dur: 5.8 }]}
           zoomSteps={
             externalCctvFile
               ? undefined
               : [
-                  { atSec: 0, scale: 1.0, originX: 52, originY: 50 },
-                  { atSec: 5, scale: 1.3, originX: 52, originY: 50 },
+                  { atSec: 0, scale: 1.0, originX: 45, originY: 50 },
+                  { atSec: 4.0, scale: 1.18, originX: 45, originY: 50 },
+                  { atSec: 4.25, scale: 1.0, originX: 52, originY: 50 },
+                  { atSec: 10, scale: 1.3, originX: 52, originY: 50 },
                 ]
           }
         />
@@ -189,22 +198,28 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
       {/* Babak 3D: AI Sena (speed up 1.8x agar ketikan & jawaban penuh tampil) & Spotlight Lobby (skip 15s awal) */}
       <Sequence name="06a. AI Assistant Sena" from={s6Start} durationInFrames={s6SenaDur}>
         <Device3DFrame
-          clipSrc="clips/clip7-ai-sena.webm"
+          clipSrc="media/sena-demo.mp4"
           eyebrow="AI Assistant • Sena"
           title="Tanya Jawab Data Proyek Secara Instan"
           subtitle="Sena merangkum progres & deviasi proyek langsung dari data terbaru"
           urlLabel="pmopetrokimia.tech/app?page=executive"
-          // Titik potong diisi otomatis oleh record-clips.mjs (src/sena-times.json)
+          // Sumber: footage/Sena.mp4 (1920x1080). Detik sumber: kursor 0-2, ketik 4-14,5, jawaban 30,8-40
           segments={[
-            { from: senaTimes.typingFrom, dur: 4.5, rate: 1.0 }, // panel Sena terbuka + pertanyaan diketik
-            { from: senaTimes.answerFrom, dur: 8.5, rate: 1.0 }, // jawaban tampil lalu digulir
+            { from: 0, dur: 3.0, rate: 1.0 }, // kursor menuju tombol Sena, panel terbuka
+            { from: 4.0, dur: 5.0, rate: 2.1 }, // pertanyaan diketik (dipercepat)
+            { from: 30.8, dur: 9.5, rate: 0.97 }, // jawaban tampil lalu digulir
           ]}
           zoomSteps={[
-            { atSec: 0, scale: 1.0, originX: 100, originY: 50 },
-            { atSec: 1.0, scale: 3.0, originX: 100, originY: 100 }, // kotak tanya Sena
-            { atSec: 4.3, scale: 3.0, originX: 100, originY: 100 },
-            { atSec: 5.0, scale: 3.0, originX: 100, originY: 0 }, // awal jawaban
-            { atSec: 13, scale: 3.0, originX: 100, originY: 35 },
+            { atSec: 0, scale: 1.0, originX: 50, originY: 50 },
+            { atSec: 0.5, scale: 1.0, originX: 98, originY: 95 },
+            { atSec: 1.5, scale: 2.4, originX: 98, originY: 95 }, // kursor mendekati tombol Sena
+            { atSec: 2.6, scale: 2.4, originX: 98, originY: 95 },
+            { atSec: 3.4, scale: 2.2, originX: 100, originY: 91 }, // kotak tanya: pertanyaan diketik
+            { atSec: 7.8, scale: 2.2, originX: 100, originY: 91 },
+            { atSec: 8.4, scale: 1.3, originX: 100, originY: 40 },
+            { atSec: 9.2, scale: 1.8, originX: 100, originY: 30 }, // jawaban muncul
+            { atSec: 12.5, scale: 1.8, originX: 100, originY: 30 },
+            { atSec: 16.5, scale: 1.8, originX: 100, originY: 70 }, // ikuti jawaban yang digulir
           ]}
         />
         <Audio src={staticFile('audio/vo-06a-sena.mp3')} />
@@ -232,6 +247,17 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           urlLabel="pmopetrokimia.tech/arsip"
           playbackRate={1.0}
           startFrom={4 * fps}
+          // Halaman Kelola Akun tampil mulai dtk 8 scene: sorot peran Admin lalu Input/PIC.
+          // Viewer & Kontraktor menyusul setelah clip5 direkam ulang (daftar akun digulir).
+          zoomSteps={[
+            { atSec: 0, scale: 1.0, originX: 50, originY: 50 },
+            { atSec: 8.2, scale: 1.0, originX: 30, originY: 55 },
+            { atSec: 9.0, scale: 1.9, originX: 30, originY: 55 }, // Admin
+            { atSec: 10.4, scale: 1.9, originX: 30, originY: 55 },
+            { atSec: 11.2, scale: 1.9, originX: 30, originY: 88 }, // Input / PIC
+            { atSec: 12.4, scale: 1.9, originX: 30, originY: 88 },
+            { atSec: 13, scale: 1.0, originX: 50, originY: 50 },
+          ]}
         />
         <Audio src={staticFile('audio/vo-07-governance.mp3')} />
       </Sequence>

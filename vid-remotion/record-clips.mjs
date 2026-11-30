@@ -249,7 +249,20 @@ async function main() {
       await smoothScroll(page, 350, 30, 50);
       await page.waitForTimeout(2000);
       await page.goto(`${BASE_URL}/admin/akun`, { waitUntil: 'networkidle' }).catch(() => {});
-      await page.waitForTimeout(4000);
+      await page.waitForTimeout(4000); // baris Admin & Input/PIC terlihat di atas
+      // Gulir ke baris peran Kontraktor lalu Viewer supaya keempat peran terekam untuk zoom di scene 07
+      for (const role of ['Kontraktor', 'Viewer']) {
+        const y = await page.evaluate((r) => {
+          const el = [...document.querySelectorAll('tbody td span, tbody td div, tbody td')]
+            .find((e) => e.children.length === 0 && e.textContent.trim().length < 30 && e.textContent.includes(r));
+          if (!el) return null;
+          return window.scrollY + el.getBoundingClientRect().top - 260;
+        }, role);
+        if (y != null) {
+          await smoothScroll(page, y, 30, 45);
+          await page.waitForTimeout(3000);
+        }
+      }
     });
 
     // Clip 6a & 6b: Dual Mobile View (Portal Mobile + Executive Monthly Mobile)
