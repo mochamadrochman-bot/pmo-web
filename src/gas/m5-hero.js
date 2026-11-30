@@ -47,6 +47,7 @@ html.ex-hero-hdr[data-m5-page="report"] #content>.panel>.tool,
 html.ex-hero-hdr[data-m5-page="weeklyprint"] main.wrap>.toolbar,
 html.ex-hero-hdr[data-m5-page="monthlydoc"] main.wrap>.toolbar,
 html.ex-hero-hdr #m5Hero header.top .t,
+html.ex-hero-hdr :is(#m5Hero,#exStuckHost) header.top .hamb,
 html.ex-hero-hdr :is(#m5Hero,#exStuckHost) header.top .tbtn,
 html.ex-hero-hdr .pmo-pbar .pmo-crumb{display:none!important}
 
@@ -54,7 +55,7 @@ html.ex-hero-hdr .pmo-pbar .pmo-crumb{display:none!important}
 html.ex-hero-hdr main.wrap>#m5Hero{
   position:relative;overflow:visible!important;z-index:34;
   display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
-  align-items:end;column-gap:18px;padding:12px 24px 20px;min-height:172px;
+  align-items:end;justify-items:stretch;text-align:left;column-gap:18px;padding:12px 24px 20px;min-height:172px;
   border:0!important;border-radius:var(--r,16px);margin:0 0 14px!important;color:#fff;
   background:#073b63 url('/media/m5-report-banner.jpg') center 50%/cover no-repeat;
   box-shadow:0 12px 30px rgba(8,24,42,.18);
@@ -177,16 +178,16 @@ html.ex-hero-hdr .m5-pop-opt:hover{background:var(--tint,#f3f7fb);color:var(--pr
 html.ex-hero-hdr .m5-pop-opt.on{background:var(--soft,#e8f3fb);color:var(--pri-ink,#0f5fa8);font-weight:700}
 
 /* Teks & Aksi Hero */
-html.ex-hero-hdr #m5Hero .m5-hero-txt{grid-column:1;grid-row:2;position:relative;z-index:5;min-width:0}
+html.ex-hero-hdr #m5Hero .m5-hero-txt{grid-column:1;grid-row:2;position:relative;z-index:5;min-width:0;text-align:left;justify-self:start}
 html.ex-hero-hdr #m5Hero .m5-hero-ey{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;
   font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   color:rgba(219,234,254,.90);margin-bottom:5px;
 }
 html.ex-hero-hdr #m5Hero h1{
-  margin:0 0 6px;font-size:clamp(21px,2.3vw,30px);line-height:1.14;font-weight:800;letter-spacing:-.015em;color:#fff!important;
+  margin:0 0 6px;font-size:clamp(21px,2.3vw,30px);line-height:1.14;font-weight:800;letter-spacing:-.015em;color:#fff!important;text-align:left;
 }
-html.ex-hero-hdr #m5Hero .m5-hero-sub{margin:0;color:#dcecf7!important;font-size:13px;max-width:70ch;line-height:1.45}
+html.ex-hero-hdr #m5Hero .m5-hero-sub{margin:0!important;color:#dcecf7!important;font-size:13px;max-width:70ch;line-height:1.45;text-align:left}
 
 html.ex-hero-hdr #m5Hero .m5-hero-right{
   grid-column:2;grid-row:2;align-self:end;justify-self:end;z-index:10;
