@@ -104,7 +104,10 @@ if (runtime && typeof runtime.htmlPages === 'function') {
 console.log('4) Modul CPM PEP = Master Schedule');
 try {
   const M = require(path.join(ROOT, 'src', 'lib', 'cpm.js')).msc();
-  if (typeof M.cpm === 'function') ok('window.MSC termuat dari legacy/MasterSchedule.html'); else bad('window.MSC.cpm tidak ditemukan');
+  if (typeof M.cpm !== 'function') bad('window.MSC.cpm tidak ditemukan');
+  else if (M.__via !== 'patched') bad('cpm.js memakai MasterSchedule.html mentah, bukan halaman hasil patch (angka PEP bisa beda dengan Master Schedule)');
+  else if (typeof M.fixStatus !== 'function') bad('MSC.fixStatus tidak ada (patch src/gas/ms-cpm-fix.js tidak terpasang?)');
+  else ok('window.MSC (+fixStatus) termuat dari halaman Master Schedule hasil patch — sama dengan browser');
 } catch (e) { bad('cpm.js: ' + e.message); }
 
 if (warns.length) { console.log('\nPeringatan (bukan kegagalan, tapi periksa bila halaman itu diubah):'); warns.forEach((w) => console.log('  ! ' + w)); }

@@ -3,8 +3,9 @@
 /**
  * CPM server untuk PEP — memakai KODE YANG SAMA PERSIS dengan halaman Master Schedule.
  *
- * Modul `window.MSC` (parser XML, kalender kerja, forward/backward pass CPM) dibaca langsung dari
- * legacy/MasterSchedule.html lalu dijalankan di sandbox vm. Model disusun dengan aturan yang sama
+ * Modul `window.MSC` (parser XML, kalender kerja, forward/backward pass CPM, fixStatus) diambil dari
+ * halaman Master Schedule HASIL PATCH (runtime.htmlPages(), termasuk src/gas/ms-cpm-fix.js) — persis
+ * yang dijalankan browser — lalu dijalankan di sandbox vm. Cadangan: legacy/MasterSchedule.html mentah. Model disusun dengan aturan yang sama
  * dengan fungsi accept()/fixStatus()/build() di halaman itu, sehingga angka aktivitas, hubungan,
  * lintasan kritis, float negatif, tanggal mulai–selesai, dan hitung ulang CPM selalu identik
  * dengan yang ditampilkan Master Schedule.
@@ -17,23 +18,35 @@ const path = require('path');
 const vm = require('vm');
 
 const MS_FILE = path.join(__dirname, '..', '..', 'legacy', 'MasterSchedule.html');
-let cache = { mtime: 0, msc: null };
+let cache = { key: '', msc: null };
 
-/** Ambil modul MSC dari halaman Master Schedule (di-cache per mtime file). */
+/** Halaman Master Schedule seperti yang dikirim ke browser (sudah dipatch). */
+function pageSource() {
+  try {
+    const rt = require('../gas/runtime');
+    const h = typeof rt.htmlPages === 'function' ? rt.htmlPages().get('MasterSchedule') : null;
+    if (h) return { src: h, via: 'patched' };
+  } catch (e) { /* jatuh ke file mentah */ }
+  return { src: fs.readFileSync(MS_FILE, 'utf8').replace(/\r\n/g, '\n'), via: 'raw' };
+}
+
+/** Ambil modul MSC dari halaman Master Schedule (di-cache per isi modul). */
 function msc() {
-  const st = fs.statSync(MS_FILE);
-  if (cache.msc && cache.mtime === st.mtimeMs) return cache.msc;
-  const src = fs.readFileSync(MS_FILE, 'utf8').replace(/\r\n/g, '\n');
+  const ps = pageSource();
+  const src = ps.src;
   const a = src.indexOf('window.MSC=(function(){');
   if (a < 0) throw new Error('Modul CPM Master Schedule (window.MSC) tidak ditemukan.');
   const b = src.indexOf('\n})();', a);
   if (b < 0) throw new Error('Akhir modul CPM Master Schedule tidak ditemukan.');
   const code = src.slice(a, b + '\n})();'.length);
+  const key = ps.via + ':' + code.length + ':' + code.slice(-400);
+  if (cache.msc && cache.key === key) return cache.msc;
   const sandbox = { window: {}, TextDecoder, setTimeout, clearTimeout, Promise, console };
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox, { filename: 'MasterSchedule.html#MSC', timeout: 5000 });
   if (!sandbox.window.MSC || typeof sandbox.window.MSC.cpm !== 'function') throw new Error('Modul CPM Master Schedule tidak valid.');
-  cache = { mtime: st.mtimeMs, msc: sandbox.window.MSC };
+  sandbox.window.MSC.__via = ps.via;
+  cache = { key, msc: sandbox.window.MSC };
   return cache.msc;
 }
 
@@ -88,14 +101,10 @@ function loadModel(book, projectId) {
     acts: rowsOf(book, 'MS_AKTIVITAS', COLS.ACT).filter(mine).map(cut),
     links: rowsOf(book, 'MS_LINK', COLS.LINK).filter(mine).map(cut),
   };
-  // fixStatus(d)
-  const r = d.rev, today = todayIso(), st = r.statusDate || r.dataDate || '';
-  let mx = '';
-  d.acts.forEach((a) => { [a[10], a[11]].forEach((v) => { if (!v) return; if (v > today) return; if (v > mx) mx = v; }); });
-  if (!(st && st <= today)) {
-    if (r.dataDate && r.dataDate <= today && r.dataDate > mx) mx = r.dataDate;
-    r.statusRaw = st; r.statusDate = mx || today;
-  }
+  // fixStatus(d) — kode bersama dari halaman (MSC.fixStatus, src/gas/ms-cpm-fix.js)
+  const r = d.rev;
+  const M = msc();
+  if (typeof M.fixStatus === 'function') M.fixStatus(d, todayIso());
   // accept(d)
   const all = d.links.map((l) => [l[0], l[1], l[2], +l[3] || 0, String(l[4] || 'IMPORT').toUpperCase(), String(l[5] || 'DISETUJUI').toUpperCase(), l[6] || '', l[7] || '', l[8] || '']);
   const revManual = String(r.source || '').toUpperCase() === 'MANUAL';
@@ -108,7 +117,7 @@ function loadModel(book, projectId) {
       const a = a0.slice();
       a[1] = String(a[1]).trim(); a[2] = String(a[2]).trim(); a[5] = +a[5] || 0; a[12] = +a[12] || 0;
       const ft = revManual ? '' : String(a[17] == null ? '' : a[17]).trim();
-      a[17] = ft !== '' && isFinite(Number(ft)) ? Math.round(Number(ft)) : null;
+      a[17] = ft !== '' && isFinite(Number(ft)) ? Math.round(Number(ft) * 100) / 100 : null;
       return a;
     }),
     links: all.filter((l) => l[5] !== 'NONAKTIF').map((l) => l.slice(0, 4)),
@@ -179,7 +188,8 @@ function summarize(book, projectId, opts) {
   const noP = m.acts.filter((a, i) => !c.pred[i].length).length;
   const noS = m.acts.filter((a, i) => !c.succ[i].length).length;
   return {
-    rev: { no: L.rev.no, source: L.rev.source, file: L.rev.file, projName: L.rev.projName, dataDate: L.rev.dataDate, statusDate: L.rev.statusDate, by: L.rev.by, at: L.rev.at },
+    rev: { no: L.rev.no, source: L.rev.source, file: L.rev.file, projName: L.rev.projName, dataDate: L.rev.dataDate, dataDateRaw: L.rev.dataDateRaw || '', statusDate: L.rev.statusDate, by: L.rev.by, at: L.rev.at },
+    floatSrc: c.floatSrc || (L.rev.source === 'MANUAL' ? 'hitung' : 'file'),
     actCount: m.acts.length,
     wbsCount: m.wbs.length,
     linkCount: m.links.length,

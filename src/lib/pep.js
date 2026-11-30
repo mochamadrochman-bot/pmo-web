@@ -439,7 +439,7 @@ function buildTerminFromDashboard(profile, kontrak) {
 function cpmPlan(c) {
   const strip = (x) => ({ kode: x.kode, nama: x.nama, tipe: x.tipe, dur: x.dur, rencMulai: x.rencMulai, rencSelesai: x.rencSelesai, tf: x.tf, wbs1: x.wbs1, wbs2: x.wbs2 });
   return {
-    rev: c.rev, actCount: c.actCount, wbsCount: c.wbsCount, linkCount: c.linkCount, noPred: c.noPred, noSucc: c.noSucc,
+    rev: c.rev, floatSrc: c.floatSrc, actCount: c.actCount, wbsCount: c.wbsCount, linkCount: c.linkCount, noPred: c.noPred, noSucc: c.noSucc,
     start: c.start, finish: c.finish, calcFinish: c.calcFinish, critical: c.critical, negFloat: c.negFloat,
     cycles: c.cycles, badLinks: c.badLinks, critPct: c.critPct,
     chain: c.chain.map(strip), chainTotal: c.chainTotal, groups: c.groups,
