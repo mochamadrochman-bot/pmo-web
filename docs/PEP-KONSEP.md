@@ -422,3 +422,27 @@ Sampul → Lembar Pengesahan + riwayat revisi → Daftar Isi + Ringkasan Proyek 
 ### 14.5 Teknis
 - `src/lib/pep.js`: `pepReadiness(babs)`; `ajukan` menolak bila belum siap atau status bukan DRAF; `summary.ready/readyReason`; `doc.submittedByName`; daftar revisi membawa tanggal diajukan/disahkan.
 - `src/gas/pep.html`: `pepNeeds/renderNeedHtml/pepNeedAct`, `openKontrakModal(fields, title)`, `openImporModal(kind)`, `printPep/pepPrintDoc/wbsPrintRows`. Tag penutup di string JS dibuat lewat `pepEnd()`.
+
+## 15. Bab 2 · Lintasan kritis dari file XML tim proyek (konsep, 30 Nov 2026, belum dikerjakan)
+
+Setiap tim proyek mengunggah file XML jadwalnya sendiri (Primavera P6 / MS Project) di modul **Master Schedule** (Admin/PIC). Modul itu sudah menyimpan jaringan aktivitas per revisi impor: `MS_REVISI`, `MS_WBS`, `MS_AKTIVITAS`, `MS_LINK` (predecessor), dan menghitung float/lintasan kritis di halamannya. PEP Bab 2 memakai data yang sama, tanpa unggah ulang.
+
+### 15.1 Temuan
+PEP saat ini menghitung "kritis" dari kolom `FLOAT_FILE ≤ 0` (contoh Tangki SA: 5.317 aktivitas, 4.478 kritis = 84%, tidak wajar; kolom float file sering kosong/0 untuk ringkasan atau aktivitas tanpa jadwal). Harus memakai perhitungan CPM yang sama dengan halaman Master Schedule (forward/backward pass dari `MS_LINK`), `FLOAT_FILE` hanya cadangan.
+
+### 15.2 Isi Bab 2 (Mode Rencana)
+- Kartu sumber jadwal: nama file XML, revisi Master Schedule, data date, jumlah aktivitas/link, tanggal selesai hasil CPM vs target selesai kontrak (selisih hari).
+- **Lintasan kritis**: rantai aktivitas float ≤ 0 berurutan dari mulai sampai selesai proyek (kode, nama, durasi, mulai–selesai rencana), dikelompokkan per WBS level 1–2.
+- **Gantt ringkas lintasan kritis** per bulan cut-off, sejajar dengan kurva S rencana dan milestone yang sudah ada.
+- Aktivitas near-critical (float 1–10 hari kerja) sebagai daftar pantau.
+- Pemeriksaan: XML belum diimpor; selesai CPM melewati target kontrak; ada siklus/link rusak; persentase aktivitas kritis > 30% (indikasi file tanpa relasi lengkap).
+- Kartu Kebutuhan Data Bab 2: "Master Schedule (XML)" → Buka modul Master Schedule.
+
+### 15.3 Setelah disahkan
+- Revisi Master Schedule yang dipakai dicatat dan lintasan kritis dibekukan di snapshot PEP.
+- Lapis 3 (layar saja): aktivitas kritis yang terlambat mulai/selesai menurut data aktual XML terbaru; peringatan bila tim mengimpor revisi XML baru yang menggeser tanggal selesai (indikasi perlu revisi PEP).
+- Cetak PDF: Bab 2 memuat tabel lintasan kritis; Lampiran E opsional daftar lengkap aktivitas kritis.
+
+### 15.4 Teknis
+- Pindahkan inti CPM (forward/backward pass, kalender kerja dari `KALENDER_JSON`) ke modul server bersama, misalnya `src/lib/cpm.js`, agar PEP dan Master Schedule memberi angka yang sama.
+- `getPepData`: `live.ms.critical` (rantai), `live.ms.finishCpm`, `live.ms.revisi`; snapshot menyimpan `msRev` + rantai kritis.
