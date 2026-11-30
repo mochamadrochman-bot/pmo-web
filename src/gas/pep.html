@@ -182,6 +182,13 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-need-t b small{font-weight:400;color:var(--muted)}
 .pep-need-t>small{display:block;font-size:12px;color:var(--muted)}
 .pep-c15-need{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--pep-warn-bg);color:var(--pep-warn)}
+.pep-cpm-h{margin:18px 0 6px;font-size:13.5px}
+.pep-cpm-h2{margin:14px 0 6px;font-size:12.5px;color:var(--muted);font-weight:700}
+.pep-cpm-src{font-size:12px;color:var(--muted);margin-bottom:8px}
+.pep-cpm-sc{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pep-cpm-sc .pep-tbl th{position:sticky;top:0;background:var(--tint);z-index:1}
+.pep-cpm-t td.c{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.pep-cpm-w{font-size:11px;color:var(--muted)}
 .pep-pchart{border:1px solid var(--line);border-radius:10px;background:var(--tint);padding:10px 10px 8px;margin-bottom:6px}
 .pep-pchart svg{width:100%;height:auto;display:block}
 .pep-pleg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);padding:4px 6px 0}
@@ -767,7 +774,7 @@ function renderRencanaHtml(babNo){
       '</div>';
     if (!rows.length) {
       return kpi + (wPlan.length >= 2 ? pepWeekPlanSvg(wPlan, null) : '') +
-        '<p style="font-size:12.5px;color:var(--muted);margin:0">Rencana kumulatif &amp; milestone bulanan belum diisi. Lengkapi di <b>Tambah/Edit Proyek → Rencana bulanan</b>.</p>';
+        '<p style="font-size:12.5px;color:var(--muted);margin:0">Rencana kumulatif &amp; milestone bulanan belum diisi. Lengkapi di <b>Tambah/Edit Proyek → Rencana bulanan</b>.</p>' + pepCpmHtml(ms.cpm, p.finishDate);
     }
     const src = d.terminSource === 'IMPOR' ? 'jadwal versi kontrak (impor)' : 'rencana kumulatif bulanan &amp; milestone di <b>Tambah/Edit Proyek</b>';
     return kpi + pepPlanChart(rows) +
@@ -775,7 +782,7 @@ function renderRencanaHtml(babNo){
       '<div style="overflow:auto;max-height:420px"><table class="pep-tbl"><thead><tr><th>Bln</th><th>Cut-off</th><th class="n">Progres Bulan Ini</th><th class="n">Kumulatif</th><th class="n">Rencana Tagihan</th><th>Milestone Fisik</th></tr></thead><tbody>' +
       rows.map(function(r){ return '<tr><td>' + r.no + '</td><td>' + esc(r.bulan) + '</td><td class="n">' + (r.pct != null ? fmtNum(r.pct) + '%' : '—') + '</td><td class="n">' + (r.pct_cum != null ? fmtNum(r.pct_cum) + '%' : '—') + '</td><td class="n">' + (r.nilai != null ? fmtNum(r.nilai / 1e6) : '—') + '</td><td>' + esc(r.milestone || '—') + '</td></tr>'; }).join('') +
       '<tr><td colspan="2"><b>Total</b></td><td class="n"><b>' + fmtNum(rows.reduce(function(a, r){ return a + (r.pct || 0); }, 0)) + '%</b></td><td></td><td class="n"><b>' + (totTag ? fmtNum(totTag / 1e6) : '—') + '</b></td><td></td></tr>' +
-      '</tbody></table></div>';
+      '</tbody></table></div>' + pepCpmHtml(ms.cpm, p.finishDate);
   }
   if (babNo === 3) {
     return '<div class="pep-krow">' +
@@ -1150,7 +1157,44 @@ function pepWeekSvg(plan, actual){
 }
 function pepWeekPlanSvg(plan){ return pepWeekSvg(plan, null); }
 
+/* ===== Bab 2 · Lintasan kritis dari XML Master Schedule (angka = halaman Master Schedule, src/lib/cpm.js) ===== */
+function pepD(s){ if (!s) return '—'; const M = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']; return s.slice(8, 10) + ' ' + M[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4); }
+function pepCpmHtml(c, finishTarget){
+  if (!c) return '<h4 class="pep-cpm-h">Lintasan Kritis (Master Schedule)</h4><p style="font-size:12.5px;color:var(--muted);margin:0">File XML jadwal (Primavera P6 / MS Project) belum diimpor di <b>Master Schedule</b>. Setelah tim proyek mengimpornya, lintasan kritis tampil otomatis di sini.</p>';
+  const gap = finishTarget && c.finish ? Math.round((Date.parse(c.finish) - Date.parse(finishTarget)) / 864e5) : null;
+  const head = '<h4 class="pep-cpm-h">Lintasan Kritis · Master Schedule Rev ' + esc(c.rev.no) + '</h4>' +
+    '<div class="pep-cpm-src">Sumber: <b>' + esc(c.rev.file || '(tanpa nama file)') + '</b> · ' + esc(c.rev.source || '') + ' · data date ' + esc(pepD(c.rev.dataDate)) + ' · diimpor ' + esc(c.rev.by || '—') + '. Angka sama dengan halaman Master Schedule.</div>' +
+    '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Aktivitas · Hubungan</small><b>' + fmtNum(c.actCount, 0) + ' · ' + fmtNum(c.linkCount, 0) + '</b><small>' + fmtNum(c.wbsCount, 0) + ' WBS · ' + fmtNum(c.noSucc, 0) + ' tanpa successor</small></div>' +
+      '<div class="pep-kpi"><small>Mulai – Selesai (jadwal file)</small><b>' + esc(pepD(c.start)) + ' – ' + esc(pepD(c.finish)) + '</b>' + (gap !== null ? '<small>' + (gap > 0 ? '+' + gap + ' hari melewati' : gap < 0 ? Math.abs(gap) + ' hari sebelum' : 'tepat') + ' target kontrak</small>' : '') + '</div>' +
+      '<div class="pep-kpi"><small>Lintasan Kritis</small><b>' + fmtNum(c.critical, 0) + ' aktivitas</b><small>float ≤ 0 · ' + fmtNum(c.negFloat, 0) + ' float negatif · ' + fmtNum(c.critPct, 1) + '% dari belum selesai</small></div>' +
+      '<div class="pep-kpi"><small>Hitung Ulang CPM</small><b>' + esc(pepD(c.calcFinish)) + '</b><small>dari data date jadwal</small></div>' +
+    '</div>';
+  const grp = (c.groups || []).length ? '<table class="pep-tbl"><thead><tr><th>WBS Level 1</th><th class="n">Aktivitas Kritis</th><th>Rentang</th></tr></thead><tbody>' +
+    c.groups.map(function(g){ return '<tr><td><b>' + esc(g.wbs) + '</b></td><td class="n">' + fmtNum(g.n, 0) + '</td><td>' + esc(pepD(g.mulai) + ' – ' + pepD(g.selesai)) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+  const row = function(x){ return '<tr><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + (x.wbs2 ? '<div class="pep-cpm-w">' + esc(x.wbs2) + '</div>' : '') + '</td><td class="n">' + (x.tipe === 'T' ? x.dur + ' hk' : 'milestone') + '</td><td>' + esc(pepD(x.rencMulai)) + '</td><td>' + esc(pepD(x.rencSelesai)) + '</td><td class="n">' + (x.tf == null ? '—' : x.tf) + '</td></tr>'; };
+  const th = '<thead><tr><th>Kode</th><th>Aktivitas</th><th class="n">Durasi</th><th>Rencana Mulai</th><th>Rencana Selesai</th><th class="n">Float</th></tr></thead>';
+  const chain = (c.chain || []).length ? '<h4 class="pep-cpm-h2">Rantai aktivitas kritis (urut tanggal' + (c.chainTotal > c.chain.length ? ', ' + c.chain.length + ' dari ' + c.chainTotal : '') + ')</h4>' +
+    '<div class="pep-cpm-sc"><table class="pep-tbl pep-cpm-t">' + th + '<tbody>' + c.chain.map(row).join('') + '</tbody></table></div>' : '<p style="font-size:12.5px;color:var(--muted)">Tidak ada aktivitas di lintasan kritis.</p>';
+  const near = (c.near || []).length ? '<h4 class="pep-cpm-h2">Near-critical · float 1–' + c.nearDays + ' hari kerja (' + c.nearTotal + ' aktivitas' + (c.nearTotal > c.near.length ? ', ditampilkan ' + c.near.length : '') + ')</h4>' +
+    '<div class="pep-cpm-sc"><table class="pep-tbl pep-cpm-t">' + th + '<tbody>' + c.near.map(row).join('') + '</tbody></table></div>' : '';
+  return head + grp + chain + near;
+}
 /* ===== Lapis 3 · Pemantauan (hanya setelah DISAHKAN) ===== */
+function pepCpmMonHtml(m){
+  if (!m) return '';
+  const fr = (DATA.live.ms && DATA.live.ms.cpm) || null;
+  const geser = fr && fr.calcFinish && m.calcFinish ? Math.round((Date.parse(m.calcFinish) - Date.parse(fr.calcFinish)) / 864e5) : null;
+  return '<h4 class="pep-cpm-h">Status Jadwal CPM (XML terbaru Rev ' + esc(m.rev.no) + ' · status ' + esc(pepD(m.statusDate)) + ')</h4>' +
+    '<div class="pep-krow">' +
+      '<div class="pep-kpi"><small>Status menurut file</small><b>' + fmtNum(m.done, 0) + ' selesai</b><small>' + fmtNum(m.running, 0) + ' berjalan · ' + fmtNum(m.notStarted, 0) + ' belum mulai</small></div>' +
+      '<div class="pep-kpi"><small>Lintasan kritis kini</small><b>' + fmtNum(m.critical, 0) + '</b>' + (fr ? '<small>saat disahkan ' + fmtNum(fr.critical, 0) + '</small>' : '') + '</div>' +
+      '<div class="pep-kpi"><small>Hitung ulang CPM kini</small><b>' + esc(pepD(m.calcFinish)) + '</b>' + (geser !== null ? '<small>' + (geser > 0 ? '+' : '') + geser + ' hari vs saat disahkan</small>' : '') + '</div>' +
+      '<div class="pep-kpi"><small>Kritis terlambat</small><b>' + fmtNum(m.lateTotal, 0) + '</b></div>' +
+    '</div>' +
+    ((m.late || []).length ? '<div class="pep-cpm-sc"><table class="pep-tbl"><thead><tr><th>Kode</th><th>Aktivitas</th><th>Rencana Mulai</th><th>Rencana Selesai</th><th>Mulai Aktual</th><th class="n">%</th></tr></thead><tbody>' +
+      m.late.map(function(x){ return '<tr><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(pepD(x.rencMulai)) + '</td><td>' + esc(pepD(x.rencSelesai)) + '</td><td>' + esc(x.aktMulai ? pepD(x.aktMulai) : 'belum') + '</td><td class="n">' + fmtNum(x.persen, 0) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '');
+}
 function renderPantauHtml(babNo){
   const mo = DATA.monitor; if (!mo) return '';
   const mw = mo.weekly || {}, live = DATA.live, k = DATA.kontrak || {};
@@ -1168,7 +1212,7 @@ function renderPantauHtml(babNo){
     return '<div class="pep-krow">' + kp('Rencana vs Aktual (W' + (mw.latestWeek || '-') + ')', pc(mw.plan) + ' / ' + pc(mw.actual)) +
       kp('Deviasi', mw.deviation != null ? (mw.deviation >= 0 ? '+' : '') + fmtNum(mw.deviation) + '%' : '—') +
       kp('Week Terakhir Diisi', 'W' + (mw.latestWeek || '-')) + '</div>' +
-      (planW.length >= 2 || actW.length ? pepWeekSvg(planW, actW) : '') + tbl;
+      (planW.length >= 2 || actW.length ? pepWeekSvg(planW, actW) : '') + tbl + pepCpmMonHtml(mo.ms);
   }
   if (babNo === 3) {
     const bonds = (mo.docs && mo.docs.bonds) || [];
@@ -1572,7 +1616,7 @@ function pepPrintDoc(wbs){
     '.pr-sg{width:100%;border-collapse:collapse;margin:14px 0 18px}.pr-sg td{width:50%;border:1px solid #d5dbe5;padding:12px;vertical-align:top;text-align:center}.pr-sg-r{font-weight:700}.pr-sg-sp{height:70px}.pr-sg-n{font-weight:700;text-decoration:underline}.pr-sg-j,.pr-sg-d{font-size:10.5px;color:#5b6678}' +
     '.pr-toc{margin:0;padding-left:0;list-style:none;line-height:1.9}.pr-toc-l{margin-top:8px;line-height:1.9}' +
     '.pep-krow{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important}.pep-kpi{padding:6px 8px!important;break-inside:avoid}.pep-tbl{font-size:10px!important}.pep-tbl th,.pep-tbl td{padding:4px 6px!important}' +
-    '.pep-tbl tr,.pr-wbs-t tr{break-inside:avoid}div[style*="max-height"]{max-height:none!important;overflow:visible!important}.pep-pchart{break-inside:avoid}' +
+    '.pep-tbl tr,.pr-wbs-t tr{break-inside:avoid}div[style*="max-height"],.pep-cpm-sc{max-height:none!important;overflow:visible!important;border:0!important}.pep-pchart{break-inside:avoid}' +
     '.pr-wbs{page:wbs}.pr-wbs-t{width:100%;border-collapse:collapse;font-size:9.5px;table-layout:fixed}.pr-wbs-t th,.pr-wbs-t td{border:1px solid #9ca3af;padding:2px 4px;vertical-align:top;overflow-wrap:anywhere}.pr-wbs-t th{background:#e5e7eb;font-size:9px;text-transform:uppercase}.pr-wbs-t th.cd{width:78px}.pr-wbs-t th.wf{width:58px}.pr-wbs-t.full{font-size:7.6px;line-height:1.2}.pr-wbs-t.full th,.pr-wbs-t.full td{padding:0 3px}.pr-wbs-t.full th.cd{width:74px}.pr-wbs-t.full th.wf{width:50px}.pr-wbs-t thead{display:table-header-group}.pr-wbs-t td.n{text-align:right;white-space:nowrap}.pr-wbs-t td.c{white-space:nowrap}' +
     '.pr-wbs-t tr.l1 td{background:#1f2937;color:#fff;font-weight:700}.pr-wbs-t tr.l2 td{background:#d1d5db;font-weight:700}.pr-wbs-t tr.l3 td{background:#e5e7eb;font-weight:700}.pr-wbs-t tr.l4 td{background:#f3f4f6;font-weight:600}.pr-wbs-t tr.l5 td{font-weight:600}.pr-wbs-t tr.l7 td{color:#444;font-size:9px}.pr-wbs-t.full tr.l7 td{font-size:7.2px}' +
     '.pr-wm{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50;font:800 150px/1 Arial,sans-serif;color:rgba(220,38,38,.10);transform:rotate(-32deg)}';

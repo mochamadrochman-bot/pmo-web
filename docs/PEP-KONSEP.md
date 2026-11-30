@@ -423,7 +423,7 @@ Sampul → Lembar Pengesahan + riwayat revisi → Daftar Isi + Ringkasan Proyek 
 - `src/lib/pep.js`: `pepReadiness(babs)`; `ajukan` menolak bila belum siap atau status bukan DRAF; `summary.ready/readyReason`; `doc.submittedByName`; daftar revisi membawa tanggal diajukan/disahkan.
 - `src/gas/pep.html`: `pepNeeds/renderNeedHtml/pepNeedAct`, `openKontrakModal(fields, title)`, `openImporModal(kind)`, `printPep/pepPrintDoc/wbsPrintRows`. Tag penutup di string JS dibuat lewat `pepEnd()`.
 
-## 15. Bab 2 · Lintasan kritis dari file XML tim proyek (konsep, 30 Nov 2026, belum dikerjakan)
+## 15. Bab 2 · Lintasan kritis dari file XML tim proyek (dikerjakan 30 Nov 2026)
 
 Setiap tim proyek mengunggah file XML jadwalnya sendiri (Primavera P6 / MS Project) di modul **Master Schedule** (Admin/PIC). Modul itu sudah menyimpan jaringan aktivitas per revisi impor: `MS_REVISI`, `MS_WBS`, `MS_AKTIVITAS`, `MS_LINK` (predecessor), dan menghitung float/lintasan kritis di halamannya. PEP Bab 2 memakai data yang sama, tanpa unggah ulang.
 
@@ -446,3 +446,9 @@ PEP saat ini menghitung "kritis" dari kolom `FLOAT_FILE ≤ 0` (contoh Tangki SA
 ### 15.4 Teknis
 - Pindahkan inti CPM (forward/backward pass, kalender kerja dari `KALENDER_JSON`) ke modul server bersama, misalnya `src/lib/cpm.js`, agar PEP dan Master Schedule memberi angka yang sama.
 - `getPepData`: `live.ms.critical` (rantai), `live.ms.finishCpm`, `live.ms.revisi`; snapshot menyimpan `msRev` + rantai kritis.
+
+### 15.5 Implementasi (30 Nov 2026)
+- `src/lib/cpm.js` (baru): **tidak menyalin algoritma**. Modul `window.MSC` (kalender kerja + forward/backward pass CPM) dibaca langsung dari `legacy/MasterSchedule.html` dan dijalankan di sandbox `vm` (cache per mtime file). Model disusun persis seperti `getMsCpm` (Code.gs) + `fixStatus()`/`accept()` di halaman: revisi AKTIF terbaru, link NONAKTIF dibuang, float file dipakai kecuali revisi MANUAL. KPI dihitung seperti `build()`: Aktivitas, Hubungan, Mulai–selesai (jadwal file), Status menurut file, Lintasan kritis + float negatif, Hitung ulang CPM. Bila CPM di halaman Master Schedule diubah, PEP otomatis ikut.
+- Uji kesetaraan: 9 jadwal sintetis (800 aktivitas, FS/SS/FF/SF + lag, SNET/FNLT, aktivitas selesai/berjalan, kalender Sen–Jum + libur, link rusak & nonaktif; float file sebagian/kosong/semua) → angka KPI server identik dengan halaman Master Schedule asli yang dijalankan di browser headless.
+- `src/lib/pep.js`: `live.ms.cpm` (rencana: rantai kritis dengan tanggal rencana, near-critical float 1–10 hk, ringkasan per WBS level 1) — status aktual per aktivitas hanya di `monitor.ms` (selesai/berjalan, aktivitas kritis terlambat, hitung ulang kini). `criticalCount` lama (`FLOAT_FILE ≤ 0`) diganti hasil CPM ini. Pemeriksaan Bab 2: XML belum ada; selesai jadwal file > target kontrak (merah, mengunci Ajukan); siklus/link rusak; kritis > 30%. Pantau: XML revisi baru setelah disahkan + pergeseran hari; hitung ulang CPM > target kontrak; kritis terlambat.
+- `src/gas/pep.html`: Bab 2 bagian "Lintasan Kritis · Master Schedule Rev n" (sumber file, KPI, tabel per WBS, rantai kritis, near-critical); Lapis 3 "Status Jadwal CPM"; ikut tercetak penuh di PDF (tanpa batas scroll).

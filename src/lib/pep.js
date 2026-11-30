@@ -18,6 +18,7 @@ const access = require('./access');
 const groups = require('./groups');
 const arsip = require('../arsip/service');
 const pepWbs = require('./pep-wbs');
+const cpm = require('./cpm');
 
 const CLUSTERS = [
   { id: 'C1', title: '1. Baseline (Lingkup, Jadwal, Biaya, Progres)', babs: [1, 2, 3, 4] },
@@ -434,6 +435,25 @@ function buildTerminFromDashboard(profile, kontrak) {
   });
 }
 
+/** Bagian rencana dari ringkasan CPM: tanpa status aktual per aktivitas. */
+function cpmPlan(c) {
+  const strip = (x) => ({ kode: x.kode, nama: x.nama, tipe: x.tipe, dur: x.dur, rencMulai: x.rencMulai, rencSelesai: x.rencSelesai, tf: x.tf, wbs1: x.wbs1, wbs2: x.wbs2 });
+  return {
+    rev: c.rev, actCount: c.actCount, wbsCount: c.wbsCount, linkCount: c.linkCount, noPred: c.noPred, noSucc: c.noSucc,
+    start: c.start, finish: c.finish, calcFinish: c.calcFinish, critical: c.critical, negFloat: c.negFloat,
+    cycles: c.cycles, badLinks: c.badLinks, critPct: c.critPct,
+    chain: c.chain.map(strip), chainTotal: c.chainTotal, groups: c.groups,
+    near: c.near.map(strip), nearTotal: c.nearTotal, nearDays: c.nearDays,
+  };
+}
+/** Bagian pantau: aktivitas kritis yang terlambat menurut status file XML terbaru. */
+function cpmMonitor(c) {
+  const st = (c.rev && (c.rev.statusDate || c.rev.dataDate)) || '';
+  const late = c.chain.filter((x) => !x.aktSelesai && ((x.rencSelesai && st && x.rencSelesai < st) || (!x.aktMulai && x.rencMulai && st && x.rencMulai < st)))
+    .map((x) => ({ kode: x.kode, nama: x.nama, rencMulai: x.rencMulai, rencSelesai: x.rencSelesai, aktMulai: x.aktMulai, persen: x.persen, tf: x.tf }));
+  return { rev: c.rev, statusDate: st, done: c.done, running: c.running, notStarted: c.notStarted, finish: c.finish, calcFinish: c.calcFinish, critical: c.critical, early: c.early, late: late.slice(0, 40), lateTotal: late.length };
+}
+
 /** Pisahkan data dashboard: `plan` (boleh tampil di dokumen PEP) dan `monitor` (aktual, hanya Lapis 3 setelah disahkan). */
 function splitLive(live) {
   const w = live.weekly || {};
@@ -452,6 +472,7 @@ function splitLive(live) {
       fields: fieldsPlan,
       history: (w.history || []).filter((h) => h.plan !== null).map((h) => ({ week: h.week, plan: h.plan })),
     },
+    ms: Object.assign({}, live.ms, { cpm: live.ms && live.ms.cpm ? cpmPlan(live.ms.cpm) : null }),
     eng: Object.assign({}, live.eng, { waiting: null }),
     epc: Object.assign({}, live.epc, { shipCount: null, punchTotal: null, punchAOpen: null }),
     docs: Object.assign({}, live.docs, {
@@ -469,6 +490,7 @@ function splitLive(live) {
     milestones: p.milestones || [],
     actualToDate: p.actualToDate, finishActual: p.finishActual, stage: p.stage, bastUrl: p.bastUrl,
     eng: { waiting: live.eng.waiting },
+    ms: live.ms && live.ms.cpm ? cpmMonitor(live.ms.cpm) : null,
     epc: { shipCount: live.epc.shipCount, punchTotal: live.epc.punchTotal, punchAOpen: live.epc.punchAOpen },
     docs: { bonds: live.docs.bonds || [], expiringBonds: live.docs.expiringBonds || [], hasPho: live.docs.hasPho, hasFho: live.docs.hasFho, hasAsbuilt: live.docs.hasAsbuilt },
     momOpenActions: live.momOpenActions, openIssues: live.openIssues || [], ktrHse: live.ktrHse,
@@ -626,10 +648,10 @@ async function readDashboardLive(pid) {
   const msRevNo = activeMsRev ? Number(activeMsRev.REVISI || 0) : null;
   const msWbs = msRevNo !== null ? sheetRows(book, 'MS_WBS').filter((r) => normKey(r.PROYEK_ID) === pid && Number(r.REVISI || 0) === msRevNo) : [];
   const msActs = msRevNo !== null ? sheetRows(book, 'MS_AKTIVITAS').filter((r) => normKey(r.PROYEK_ID) === pid && Number(r.REVISI || 0) === msRevNo) : [];
-  const msCritical = msActs.filter((r) => {
-    const fl = numVal(r.FLOAT_FILE, r.__D_FLOAT_FILE);
-    return fl !== null && fl <= 0;
-  }).length;
+  // Lintasan kritis: kode CPM yang sama persis dengan halaman Master Schedule (src/lib/cpm.js)
+  let msCpm = null;
+  try { msCpm = msRevNo !== null ? cpm.summarize(book, pid) : null; } catch (e) { console.warn(JSON.stringify({ ev: 'pep_cpm_fail', pid, msg: e.message })); msCpm = null; }
+  const msCritical = msCpm ? msCpm.critical : 0;
 
   // Engineering (Bab 1, 6, 9)
   const engBase = sheetRows(book, 'ENG_BASELINE').filter((r) => normKey(r.PROYEK_ID) === pid);
@@ -758,7 +780,7 @@ async function readDashboardLive(pid) {
 
   return {
     profile, weekly, grp,
-    ms: { revNo: msRevNo, wbsCount: msWbs.length, actCount: msActs.length, criticalCount: msCritical, file: activeMsRev ? String(activeMsRev.NAMA_FILE || '') : '' },
+    ms: { revNo: msRevNo, wbsCount: msWbs.length, actCount: msActs.length, criticalCount: msCritical, file: activeMsRev ? String(activeMsRev.NAMA_FILE || '') : '', cpm: msCpm },
     eng: { totalDocs: engBase.length, noWbs: engNoWbs, waiting: engWait, qaDocs: engQaDocs },
     epc: { totalItems: epcItems.length, noWbs: epcNoWbs, procCount: procItems.length, consCount: consItems.length, comCount: comItems.length, procVendors: procVendors.slice(0, 15), shipCount: epcShips.length, punchTotal: epcPunch.length, punchAOpen },
     docs: { total: docReg.length, kontrakDocs, bonds, expiringBonds, hasPho, hasFho, hasAsbuilt },
@@ -834,7 +856,25 @@ function buildChecks(live, monitor, kontrak, termin, bobot, registers, terminSou
   }
   const msCount = (prof.monthly || []).filter((m) => m.milestone).length;
   if (!msCount) add(2, 'warn', 'Milestone fisik bulanan belum diisi.');
-  if (!live.ms.actCount) add(2, 'warn', 'Master Schedule (XML P6/MSP) belum diimpor; jalur kritis belum tersedia.');
+  const cp = live.ms && live.ms.cpm;
+  if (!live.ms.actCount || !cp) add(2, 'warn', 'Master Schedule (XML P6/MSP) belum diimpor; jalur kritis belum tersedia.');
+  else {
+    add(2, 'ok', `Jadwal CPM Rev ${cp.rev.no}${cp.rev.file ? ' (' + cp.rev.file + ')' : ''}: ${cp.actCount} aktivitas, ${cp.critical} di lintasan kritis, selesai hitung ulang CPM ${cp.calcFinish}.`);
+    if (prof.finishDate && cp.finish && cp.finish > prof.finishDate) {
+      const hari = Math.round((Date.parse(cp.finish) - Date.parse(prof.finishDate)) / 864e5);
+      add(2, 'bad', `Selesai menurut jadwal XML (${cp.finish}) melewati target selesai kontrak (${prof.finishDate}) ${hari} hari.`);
+    }
+    if (cp.cycles > 0 || cp.badLinks > 0) add(2, 'warn', `Jaringan jadwal bermasalah: ${cp.cycles} aktivitas dalam siklus, ${cp.badLinks} hubungan rusak. Perbaiki di file XML / Master Schedule.`);
+    if (cp.critPct > 30) add(2, 'warn', `${cp.critPct}% aktivitas belum selesai berada di lintasan kritis; kemungkinan relasi predecessor di file XML belum lengkap (${cp.noSucc} aktivitas tanpa successor).`);
+  }
+  if (monitor && monitor.ms && cp && monitor.ms.rev && cp.rev && monitor.ms.rev.no !== cp.rev.no) {
+    const geser = monitor.ms.calcFinish && cp.calcFinish ? Math.round((Date.parse(monitor.ms.calcFinish) - Date.parse(cp.calcFinish)) / 864e5) : 0;
+    add(2, geser > 0 ? 'bad' : 'warn', `XML Master Schedule baru (Rev ${monitor.ms.rev.no}) diimpor setelah PEP disahkan (Rev ${cp.rev.no})${geser ? '; selesai CPM bergeser ' + (geser > 0 ? '+' : '') + geser + ' hari' : ''}. Pertimbangkan revisi PEP.`, 'pantau');
+  }
+  if (monitor && monitor.ms && prof.finishDate && monitor.ms.calcFinish > prof.finishDate) {
+    add(2, 'bad', `Hitung ulang CPM (status ${monitor.ms.statusDate}) memperkirakan selesai ${monitor.ms.calcFinish}, melewati target kontrak ${prof.finishDate}.`, 'pantau');
+  }
+  if (monitor && monitor.ms && monitor.ms.lateTotal > 0) add(2, 'warn', `${monitor.ms.lateTotal} aktivitas lintasan kritis terlambat terhadap jadwal rencana (status ${monitor.ms.statusDate}).`, 'pantau');
   if (monitor && monitor.weekly.latestWeek > 0 && monitor.weekly.plan !== null && monitor.weekly.actual !== null) {
     const mw = monitor.weekly, dev = mw.deviation;
     if (dev !== null && dev < -2) add(2, 'bad', `Progres aktual W${mw.latestWeek} (${mw.actual.toFixed(2)}%) tertinggal ${Math.abs(dev).toFixed(2)} poin dari rencana (${mw.plan.toFixed(2)}%).`, 'pantau');
