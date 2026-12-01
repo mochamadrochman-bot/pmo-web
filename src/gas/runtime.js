@@ -129,8 +129,8 @@ const EXEC_BRIEF_NARR_JS = `(function(){
       var txt='<p class="xbn-h"><span class="xbn-tag'+(g.code==='RUTIN'?' rut':'')+'">'+blockNo+'. '+esc(g.label)+'</span></p>';
       txt+='<p>Sesuai pelaporan cut-off bulan <b>'+esc(base.period)+'</b>, terdapat <b>'+g.run+' proyek berjalan</b>'+(names.length?', yaitu '+joinNames(names):'')
         +(stTxt.length?'; '+stTxt.join(' dan '):(g.run===1?', dengan status '+V('on track','g'):'; seluruhnya berstatus '+V('on track','g')))+'.';
-      var nsL=projs.filter(function(p){return grpOf(p.projectId)===g.code&&String(p.stage||'').toUpperCase()==='BELUM_MULAI'});
-      if(nsL.length)txt+=' '+joinNames(nsL.map(function(p){return '<b>'+esc(nm(p.name))+'</b>'+(p.timing?' ('+esc(p.timing)+')':'')}))+' belum dimulai pada periode ini sehingga belum dihitung.';
+      var nsL=(Array.isArray(data.notReported)?data.notReported:[]).filter(function(p){return grpOf(p.projectId)===g.code});
+      if(nsL.length)txt+=' '+joinNames(nsL.map(function(p){var w=[];if(p.start)w.push('mulai '+esc(p.start));if(p.firstCutoff)w.push('cut-off pertama '+esc(p.firstCutoff));return '<b>'+esc(nm(p.name))+'</b>'+(w.length?' ('+w.join(', ')+')':'')}))+' belum masuk cut-off periode ini sehingga belum dilaporkan.';
       var perf=[];
       if(g.spi!=null)perf.push('nilai '+(g.run>1?'rata-rata ':'')+'<b>SPI</b>'+(firstBlock?' (<i>Schedule Performance Index</i>)':'')+' '+V(f2(g.spi),g.spi>=0.995?'g':g.spi>=0.95?'w':'b'));
       if(g.cpi!=null)perf.push((g.run>1?'rata-rata ':'')+'<b>CPI</b>'+(firstBlock?' (<i>Cost Performance Index</i>)':'')+' '+V(f2(g.cpi),g.cpi>=0.995?'g':g.cpi>=0.95?'w':'b'));
@@ -1357,7 +1357,8 @@ function load() {
     '\n;\n// ---- sena-v2 (deklarasi)\n' + require('./sena-v2').SENA_V2_GS +
     '\n;\n// ---- project-drive (server)\n' + require('./project-drive').PROJ_DRIVE_GS +
     '\n;\n// ---- weekly-upload (server)\n' + require('./weekly-upload').WU_GS +
-    '\n;\n// ---- weekly-fin (server)\n' + require('./weekly-fin').WFX_GS;
+    '\n;\n// ---- weekly-fin (server)\n' + require('./weekly-fin').WFX_GS +
+    '\n;\n// ---- exec-notstarted (server)\n' + require('./exec-notstarted').NS_GS;
   const fnNames = new Set();
   const varNames = new Set();
   for (const m of code.matchAll(/^function\s+([A-Za-z_$][\w$]*)\s*\(/gm)) fnNames.add(m[1]);

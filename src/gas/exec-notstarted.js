@@ -1,56 +1,91 @@
 'use strict';
 
 /**
- * Monthly Executive · proyek yang BELUM MULAI pada periode terpilih (1 Des 2026).
+ * Monthly Executive · yang dilaporkan mengikuti CUT-OFF masing-masing bulan (1 Des 2026).
  *
- * Masalah: proyek yang week 1-nya jatuh SETELAH akhir bulan periode (mis. Pabrik Soda Ash W1 = 21 Des 2026,
- * Owner Scope Proyek NPK W1 = 10 Nov 2026) tetap dihitung "berjalan" di Oktober 2026 — status At risk,
- * cut-off W-7 / W-1, plan 0 %. Karena plan 0 (bukan kosong), bobot investasinya (Soda Ash ±75 %) ikut menarik
- * progres portofolio terbobot dan tren bulanan ke bawah.
+ * Aturan (sama dengan monthHasCutoff_ yang sudah ada di Code.gs; tanggal cut-off = MONTH_CUTOFF_DAY 25):
+ *   proyek p dilaporkan pada bulan m bila tanggal cut-off bulan m minimal satu minggu setelah proyek mulai
+ *   (cutoffWeek_ >= 1). Contoh Oktober 2026:
+ *     - Pabrik Pupuk Fosfat (W1 25 Okt)    → belum dilaporkan; minggu 25–31 Okt digabung ke cut-off November 2026
+ *     - Owner Scope Proyek NPK (W1 10 Nov) → belum dilaporkan; cut-off pertama November 2026
+ *     - Pabrik Soda Ash (W1 21 Des)        → belum dilaporkan; cut-off pertama Januari 2027
+ *   Proyek tanpa tanggal mulai jadwal mingguan tetap dilaporkan (perilaku lama).
  *
- * Aturan baru: proyek dianggap belum mulai pada bulan m bila tanggal mulai jadwal mingguannya (W1) jatuh setelah
- * akhir bulan m (week cut-off < 1). Untuk bulan tsb:
- *   - execProgress_ mengembalikan plan/actual kosong (notStarted) → tidak ikut progres terbobot, tren, SPI, CPI
- *     (juga berlaku untuk bagian Keuangan & pencapaian di Weekly yang memakai execProgress_);
- *   - baris proyek: stage 'BELUM_MULAI', status 'Belum mulai', keterangan "mulai <tanggal W1>"; karena stage
- *     bukan 'BERJALAN', proyek tidak masuk hitungan proyek berjalan, kartu, narasi ringkasan, dan slide presentasi.
- * Tabel realisasi keuangan tidak diubah (memakai stage dari lifecycle; realisasinya memang 0).
+ * Proyek yang belum dilaporkan pada bulan terpilih:
+ *   - execProgress_ kosong (notStarted) → tidak ikut progres terbobot, tren bulanan, SPI, CPI
+ *     (juga dipakai bagian Keuangan & pencapaian di Weekly);
+ *   - bobot investasi dihitung ulang hanya dari proyek yang dilaporkan (kolom Bobot = 100 %);
+ *   - tidak muncul di daftar proyek (kartu, tabel Pencapaian progress, Download laporan, presentasi),
+ *     tabel Realisasi keuangan per proyek, dan 3 Month Look Ahead;
+ *   - dikirim terpisah sebagai notReported [{projectId, name, start, firstCutoff}] untuk satu kalimat di narasi.
  */
+
+const NS_GS = String.raw`
+function execFirstCutoff_(db, p, m) {
+  const info = weeklyInfo_(db, p);
+  if (!info.startDate) return '';
+  for (let k = 1; k <= 24; k++) {
+    const mm = { year: m.year + Math.floor((m.month + k) / 12), month: (m.month + k) % 12 };
+    if (cutoffWeek_(info.startDate, mm, 99999) >= 1) return MONTHS_ID_[mm.month] + ' ' + mm.year;
+  }
+  return '';
+}
+function execNotReported_(db, projects, rows, m) {
+  return rows.filter(function(r) { return r.stage === 'BELUM_MULAI'; }).map(function(r) {
+    const p = projects[r.projectIndex], s = weeklyInfo_(db, p).startDate;
+    return { projectId: p.id, name: p.name,
+      start: s ? s.getDate() + ' ' + MONTHS_ID_[s.getMonth()] + ' ' + s.getFullYear() : '',
+      firstCutoff: execFirstCutoff_(db, p, m) };
+  });
+}
+`;
 
 const GS_PATCHES = [
   {
     file: 'Code',
     find: 'function execProgress_(db, p, m) {\n  const info = weeklyInfo_(db, p);\n',
     replace: 'function execProgress_(db, p, m) {\n  const info = weeklyInfo_(db, p);\n' +
-      '  if (info.startDate && weekForDate_(info.startDate, monthEnd_(m)) < 1) return { plan: null, actual: null, pending: false, notStarted: true, startDate: info.startDate };\n',
+      '  if (info.startDate && !monthHasCutoff_(db, p, m)) return { plan: null, actual: null, pending: false, notStarted: true };\n',
+  },
+  {
+    // Bobot portofolio hanya dari proyek yang dilaporkan pada bulan terpilih.
+    file: 'Code',
+    find: "    invest[p.id] = v === null ? 0 : v;\n    investSum += invest[p.id];\n",
+    replace: "    invest[p.id] = v === null ? 0 : v;\n    if (monthHasCutoff_(db, p, selected)) investSum += invest[p.id];\n",
   },
   {
     file: 'Code',
     find: "    const done = life.stage !== 'BERJALAN';\n",
-    replace: "    const done = life.stage !== 'BERJALAN';\n" +
-      "    const notStarted = !done && !!prog.notStarted;\n" +
-      "    const startText = notStarted && prog.startDate ? 'mulai ' + prog.startDate.getDate() + ' ' + MONTHS_ID_[prog.startDate.getMonth()] + ' ' + prog.startDate.getFullYear() : '';\n",
+    replace: "    const done = life.stage !== 'BERJALAN';\n    const notStarted = !done && !!prog.notStarted;\n",
   },
   {
     file: 'Code',
-    find: "      stage: life.stage,\n      stageLabel: life.stageLabel,\n      finishText: life.finishText,\n      timing: life.timingCurrent ? life.timingCurrent.label : '',\n",
-    replace: "      stage: notStarted ? 'BELUM_MULAI' : life.stage,\n      stageLabel: notStarted ? 'Belum mulai' : life.stageLabel,\n" +
-      "      finishText: notStarted ? '' : life.finishText,\n      timing: notStarted ? startText : (life.timingCurrent ? life.timingCurrent.label : ''),\n",
+    find: "      stage: life.stage,\n      stageLabel: life.stageLabel,\n",
+    replace: "      stage: notStarted ? 'BELUM_MULAI' : life.stage,\n      stageLabel: notStarted ? 'Belum masuk cut-off' : life.stageLabel,\n",
   },
   {
     file: 'Code',
     find: '      status: done ? life.stageLabel : prog.pending',
-    replace: "      status: done ? life.stageLabel : notStarted ? 'Belum mulai' : prog.pending",
+    replace: "      status: done ? life.stageLabel : notStarted ? 'Belum masuk cut-off' : prog.pending",
   },
-];
-
-const HTML_PATCHES = [
   {
-    // Tabel Pencapaian progress: stage selain BERJALAN dulu selalu dibaca "Selesai".
-    file: 'ExecutiveDashboard',
-    find: "if(stage!=='BERJALAN')meta.push('<span class=\"ok\">'+(stage==='DITUTUP'?'Ditutup':'Selesai')",
-    replace: "if(stage!=='BERJALAN')meta.push('<span class=\"'+(stage==='BELUM_MULAI'?'cw':'ok')+'\">'+(stage==='DITUTUP'?'Ditutup':stage==='BELUM_MULAI'?'Belum mulai':'Selesai')",
+    file: 'Code',
+    find: '    const finRows = rows.map(function(r) { return r._fin; });\n',
+    replace: "    const finRows = rows.filter(function(r) { return r.stage !== 'BELUM_MULAI'; }).map(function(r, i) { r._fin.no = i + 1; return r._fin; });\n",
+  },
+  {
+    file: 'Code',
+    find: '    projects: rows,\n    financial: financial,\n',
+    replace: "    projects: rows.filter(function(r) { return r.stage !== 'BELUM_MULAI'; }),\n    notReported: execNotReported_(db, projects, rows, selected),\n    financial: financial,\n",
+  },
+  {
+    // 3 Month Look Ahead: hanya proyek yang sudah masuk cut-off periode terpilih.
+    file: 'Code',
+    find: 'if(!userCanAccess_(user,p)||!projectReady_(db,p).ready)return false;const current=projectLifecycle_(db,p)',
+    replace: 'if(!userCanAccess_(user,p)||!projectReady_(db,p).ready)return false;if(!monthHasCutoff_(db,p,selected))return false;const current=projectLifecycle_(db,p)',
   },
 ];
 
-module.exports = { GS_PATCHES, HTML_PATCHES };
+const HTML_PATCHES = [];
+
+module.exports = { NS_GS, GS_PATCHES, HTML_PATCHES };
