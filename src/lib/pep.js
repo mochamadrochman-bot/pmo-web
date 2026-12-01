@@ -444,6 +444,7 @@ function cpmPlan(c) {
     cycles: c.cycles, badLinks: c.badLinks, critPct: c.critPct,
     chain: c.chain.map(strip), chainTotal: c.chainTotal, groups: c.groups,
     near: c.near.map(strip), nearTotal: c.nearTotal, nearDays: c.nearDays,
+    cp: c.cp ? Object.assign({}, c.cp, { segs: c.cp.segs.map((g) => Object.assign({}, g, { now: undefined })) }) : null,
   };
 }
 /** Bagian pantau: aktivitas kritis yang terlambat menurut status file XML terbaru. */
@@ -451,7 +452,7 @@ function cpmMonitor(c) {
   const st = (c.rev && (c.rev.statusDate || c.rev.dataDate)) || '';
   const late = c.chain.filter((x) => !x.aktSelesai && ((x.rencSelesai && st && x.rencSelesai < st) || (!x.aktMulai && x.rencMulai && st && x.rencMulai < st)))
     .map((x) => ({ kode: x.kode, nama: x.nama, rencMulai: x.rencMulai, rencSelesai: x.rencSelesai, aktMulai: x.aktMulai, persen: x.persen, tf: x.tf }));
-  return { rev: c.rev, statusDate: st, done: c.done, running: c.running, notStarted: c.notStarted, finish: c.finish, calcFinish: c.calcFinish, critical: c.critical, early: c.early, late: late.slice(0, 40), lateTotal: late.length };
+  return { cp: c.cp ? { src: c.cp.src, baseRev: c.cp.baseRev, finish: c.cp.finish, segs: c.cp.segs.map((g) => ({ code: g.code, nm: g.nm, ms: g.ms, n: g.n, s: g.s, f: g.f, now: g.now })) } : null, rev: c.rev, statusDate: st, done: c.done, running: c.running, notStarted: c.notStarted, finish: c.finish, calcFinish: c.calcFinish, critical: c.critical, early: c.early, late: late.slice(0, 40), lateTotal: late.length };
 }
 
 /** Pisahkan data dashboard: `plan` (boleh tampil di dokumen PEP) dan `monitor` (aktual, hanya Lapis 3 setelah disahkan). */
@@ -650,7 +651,9 @@ async function readDashboardLive(pid) {
   const msActs = msRevNo !== null ? sheetRows(book, 'MS_AKTIVITAS').filter((r) => normKey(r.PROYEK_ID) === pid && Number(r.REVISI || 0) === msRevNo) : [];
   // Lintasan kritis: kode CPM yang sama persis dengan halaman Master Schedule (src/lib/cpm.js)
   let msCpm = null;
-  try { msCpm = msRevNo !== null ? cpm.summarize(book, pid) : null; } catch (e) { console.warn(JSON.stringify({ ev: 'pep_cpm_fail', pid, msg: e.message })); msCpm = null; }
+  let cpBaseSnap = null;
+  if (msRevNo !== null) { try { cpBaseSnap = await require('./cp-baseline').ensure(pid); } catch (e) { cpBaseSnap = null; } }
+  try { msCpm = msRevNo !== null ? cpm.summarize(book, pid, { cpBase: cpBaseSnap }) : null; } catch (e) { console.warn(JSON.stringify({ ev: 'pep_cpm_fail', pid, msg: e.message })); msCpm = null; }
   const msCritical = msCpm ? msCpm.critical : 0;
 
   // Engineering (Bab 1, 6, 9)

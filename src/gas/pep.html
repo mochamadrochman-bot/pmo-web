@@ -189,6 +189,11 @@ html[data-theme="dark"] .pep-hero::before{
 .pep-cpm-sc .pep-tbl th{position:sticky;top:0;background:var(--tint);z-index:1}
 .pep-cpm-t td.c{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 .pep-cpm-w{font-size:11px;color:var(--muted)}
+.pep-cps-src{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.pep-cps-svg{display:block;width:100%;height:auto;margin:6px 0 10px;break-inside:avoid}
+.pep-cps-t td.c{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pep-cps-ms{color:var(--pep-bad,#b42318)}
+.pep-cps-all summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 0 6px}
 .pep-pchart{border:1px solid var(--line);border-radius:10px;background:var(--tint);padding:10px 10px 8px;margin-bottom:6px}
 .pep-pchart svg{width:100%;height:auto;display:block}
 .pep-pleg{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);padding:4px 6px 0}
@@ -1178,9 +1183,52 @@ function pepCpmHtml(c, finishTarget){
     '<div class="pep-cpm-sc"><table class="pep-tbl pep-cpm-t">' + th + '<tbody>' + c.chain.map(row).join('') + '</tbody></table></div>' : '<p style="font-size:12.5px;color:var(--muted)">Tidak ada aktivitas di lintasan kritis.</p>';
   const near = (c.near || []).length ? '<h4 class="pep-cpm-h2">Near-critical · float 1–' + c.nearDays + ' hari kerja (' + c.nearTotal + ' aktivitas' + (c.nearTotal > c.near.length ? ', ditampilkan ' + c.near.length : '') + ')</h4>' +
     '<div class="pep-cpm-sc"><table class="pep-tbl pep-cpm-t">' + th + '<tbody>' + c.near.map(row).join('') + '</tbody></table></div>' : '';
-  return head + grp + chain + near;
+  const all = (c.chain || []).length ? '<details class="pep-cps-all pep-noprint"><summary>Daftar lengkap aktivitas kritis (' + fmtNum(c.chainTotal, 0) + ')</summary>' + chain + '</details>' : '';
+  return head + (c.cp ? pepCpSumHtml(c) + grp + near + all : grp + chain + near);
+}
+/* ===== Bab 2 · Ringkasan lintasan kritis (jalur penentu, MS-CPM-KONSEP §5) — rencana saja, tanpa data aktual ===== */
+function pepCpDays(a, b){ return a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1 : null; }
+function pepCpSvg(segs){
+  const ok = segs.filter(function(g){ return g.s && g.f; }); if (!ok.length) return '';
+  let t0 = null, t1 = null; ok.forEach(function(g){ const a = Date.parse(g.s), b = Date.parse(g.f); if (t0 === null || a < t0) t0 = a; if (t1 === null || b > t1) t1 = b; });
+  const Wd = 820, L = 250, R = 10, rh = 24, top = 26, H = top + segs.length * rh + 8, span = Math.max(864e5, t1 - t0 + 864e5), X = function(t){ return L + (t - t0) / span * (Wd - L - R); };
+  const M = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  let g = '', d = new Date(t0); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+  const months = []; while (d.getTime() <= t1 && months.length < 200) { if (d.getTime() >= t0) months.push(new Date(d.getTime())); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); }
+  const step = Math.max(1, Math.ceil(months.length / 9));
+  months.forEach(function(m, i){ const x = X(m.getTime()); g += '<line x1="' + x.toFixed(1) + '" y1="' + (top - 6) + '" x2="' + x.toFixed(1) + '" y2="' + (H - 6) + '" stroke="var(--line)" stroke-width="1"/>'; if (!(i % step) && x < Wd - 40) g += '<text x="' + (x + 3).toFixed(1) + '" y="' + (top - 10) + '" font-size="11.5" fill="var(--muted)">' + M[m.getUTCMonth()] + ' ' + String(m.getUTCFullYear()).slice(2) + '</text>'; });
+  segs.forEach(function(s, i){
+    const y = top + i * rh;
+    g += '<text x="0" y="' + (y + 14) + '" font-size="12" fill="var(--ink,#111827)" font-weight="700">' + esc((i + 1) + '. ' + (s.ms ? '◆ ' : '') + (s.nm.length > 34 ? s.nm.slice(0, 33) + '…' : s.nm)) + '</text>';
+    if (!s.s || !s.f) return;
+    if (s.ms) { const x = X(Date.parse(s.f)); g += '<rect x="' + (x - 5).toFixed(1) + '" y="' + (y + 5) + '" width="10" height="10" transform="rotate(45 ' + x.toFixed(1) + ' ' + (y + 10) + ')" fill="#d9483f"/>'; }
+    else { const x = X(Date.parse(s.s)), w = Math.max(3, X(Date.parse(s.f) + 864e5) - x); g += '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + w.toFixed(1) + '" height="12" rx="3" fill="#f3b6b1" stroke="#d9483f" stroke-width="1"/>'; }
+  });
+  return '<svg class="pep-cps-svg" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Gantt ringkas jalur penentu lintasan kritis">' + g + '</svg>';
+}
+function pepCpSumHtml(c){
+  const cp = c && c.cp; if (!cp || !(cp.segs || []).length) return '';
+  const src = cp.src === 'baseline'
+    ? 'Jalur penentu dari <b>baseline Master Schedule Rev ' + esc(cp.baseRev) + '</b>' + (cp.baseFile ? ' (' + esc(cp.baseFile) + ')' : '') + ', dibekukan saat baseline ditetapkan.'
+    : 'Jalur penentu dari <b>jadwal Master Schedule Rev ' + esc(c.rev.no) + '</b> (lintasan baseline belum tersimpan).';
+  const rows = cp.segs.map(function(g, i){ return '<tr><td class="n">' + (i + 1) + '</td><td><b>' + (g.ms ? '<span class="pep-cps-ms">◆</span> ' : '') + esc(g.nm) + '</b>' + (g.code && !g.ms ? '<div class="pep-cpm-w">' + esc(g.code) + (g.up ? ' · ' + esc(g.up) : '') + '</div>' : '') + '</td><td class="n">' + fmtNum(g.n, 0) + '</td><td class="c">' + esc(pepD(g.s)) + '</td><td class="c">' + esc(pepD(g.f)) + '</td><td class="n">' + (g.ms ? 'milestone' : fmtNum(pepCpDays(g.s, g.f), 0) + ' hr') + '</td></tr>'; }).join('');
+  return '<h4 class="pep-cpm-h2">Ringkasan lintasan kritis · ' + fmtNum(cp.segs.length, 0) + ' segmen, ' + fmtNum(cp.total, 0) + ' aktivitas penentu (' + (cp.level === 'akt' ? 'per aktivitas' : 'WBS level ' + esc(cp.level)) + ')</h4>' +
+    '<div class="pep-cps-src">' + src + ' Jalur penentu = rantai aktivitas kritis yang menentukan tanggal selesai (' + esc(pepD(cp.start)) + ' – ' + esc(pepD(cp.finish)) + '); aktivitas kritis lain (rantai paralel / ujung terbuka) ada di daftar lengkap (Lampiran E pada dokumen cetak).</div>' +
+    pepCpSvg(cp.segs) +
+    '<table class="pep-tbl pep-cps-t"><thead><tr><th class="n">No</th><th>Segmen (WBS)</th><th class="n">Aktivitas</th><th>Mulai</th><th>Selesai</th><th class="n">Durasi</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
 /* ===== Lapis 3 · Pemantauan (hanya setelah DISAHKAN) ===== */
+function pepCpMonSegs(m){
+  const cp = m.cp;
+  if (!cp || !(cp.segs || []).length) return '';
+  const tone = function(g){ return g == null ? '' : g <= 0 ? 'color:var(--pep-ok)' : g <= 7 ? 'color:var(--pep-warn)' : 'color:var(--pep-bad)'; };
+  const gs = function(g){ return g == null ? '—' : (g > 0 ? '+' : '') + g + ' hr'; };
+  const st = function(r){ return r.st === 'selesai' ? 'Selesai' : r.st === 'berjalan' ? 'Berjalan ' + r.pct + '%' : r.st === 'hilang' ? 'Tidak ada di jadwal terbaru' : 'Belum mulai'; };
+  return '<h4 class="pep-cpm-h2">Jalur penentu ' + (cp.src === 'baseline' ? 'baseline Rev ' + esc(cp.baseRev) : 'jadwal') + ' vs jadwal terbaru</h4>' +
+    '<div class="pep-cpm-sc"><table class="pep-tbl"><thead><tr><th class="n">No</th><th>Segmen</th><th>Rencana selesai</th><th>Selesai terbaru</th><th class="n">Geser</th><th>Status</th></tr></thead><tbody>' +
+    cp.segs.map(function(g, i){ const r = g.now || {}; return '<tr><td class="n">' + (i + 1) + '</td><td>' + (g.ms ? '◆ ' : '') + esc(g.nm) + '</td><td>' + esc(pepD(g.f)) + '</td><td>' + esc(pepD(r.f)) + '</td><td class="n" style="font-weight:700;' + tone(r.geser) + '">' + gs(r.geser) + '</td><td>' + st(r) + '</td></tr>'; }).join('') +
+    '</tbody></table></div>';
+}
 function pepCpmMonHtml(m){
   if (!m) return '';
   const fr = (DATA.live.ms && DATA.live.ms.cpm) || null;
@@ -1192,6 +1240,7 @@ function pepCpmMonHtml(m){
       '<div class="pep-kpi"><small>Hitung ulang CPM kini</small><b>' + esc(pepD(m.calcFinish)) + '</b>' + (geser !== null ? '<small>' + (geser > 0 ? '+' : '') + geser + ' hari vs saat disahkan</small>' : '') + '</div>' +
       '<div class="pep-kpi"><small>Kritis terlambat</small><b>' + fmtNum(m.lateTotal, 0) + '</b></div>' +
     '</div>' +
+    pepCpMonSegs(m) +
     ((m.late || []).length ? '<div class="pep-cpm-sc"><table class="pep-tbl"><thead><tr><th>Kode</th><th>Aktivitas</th><th>Rencana Mulai</th><th>Rencana Selesai</th><th>Mulai Aktual</th><th class="n">%</th></tr></thead><tbody>' +
       m.late.map(function(x){ return '<tr><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(pepD(x.rencMulai)) + '</td><td>' + esc(pepD(x.rencSelesai)) + '</td><td>' + esc(x.aktMulai ? pepD(x.aktMulai) : 'belum') + '</td><td class="n">' + fmtNum(x.persen, 0) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '');
 }
@@ -1549,6 +1598,8 @@ function pepPrintDoc(wbs){
   const kv = function(rows){ return '<table class="pr-kv">' + rows.map(function(r){ return '<tr><th>' + esc(r[0]) + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; };
   const babs = d.babs || [];
   const lampiran = [['A', 'Work Breakdown Structure (WBS) lengkap L1–L7'], ['B', 'Jadwal bayar bulanan'], ['C', 'Register PEP (risiko, interface, K3, perubahan, mutu)'], ['D', 'Dokumen kontrak acuan']];
+  const cpAll = (d.live.ms && d.live.ms.cpm) || null;
+  if (cpAll && (cpAll.chain || []).length) lampiran.push(['E', 'Daftar lengkap aktivitas lintasan kritis']);
   let h = '';
   if (!frozen) h += '<div class="pr-wm">DRAF</div>';
   // Sampul
@@ -1599,6 +1650,12 @@ function pepPrintDoc(wbs){
     (kd.length ? '<table class="pep-tbl"><thead><tr><th>No</th><th>Judul</th><th>Nomor</th></tr></thead><tbody>' +
       kd.map(function(x, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.judul) + '</td><td>' + esc(x.nomor || '—') + '</td></tr>'; }).join('') + '</tbody></table>'
       : '<p>Belum ada dokumen kategori KONTRAK di Document Control.</p>') + '</section>';
+  if (cpAll && (cpAll.chain || []).length) {
+    const cpr = function(x, i){ return '<tr><td class="n">' + (i + 1) + '</td><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + (x.wbs2 ? '<div class="pep-cpm-w">' + esc(x.wbs2) + '</div>' : '') + '</td><td class="n">' + (x.tipe === 'T' ? x.dur + ' hk' : 'milestone') + '</td><td>' + esc(pepD(x.rencMulai)) + '</td><td>' + esc(pepD(x.rencSelesai)) + '</td><td class="n">' + (x.tf == null ? '—' : x.tf) + '</td></tr>'; };
+    h += '<section class="pr-page"><div class="pr-bab-no">LAMPIRAN E</div><h2>Daftar Lengkap Aktivitas Lintasan Kritis</h2>' +
+      '<div class="pr-src">Master Schedule Rev ' + esc(cpAll.rev.no) + ' · ' + fmtNum(cpAll.chainTotal, 0) + ' aktivitas float ≤ 0' + (cpAll.chainTotal > cpAll.chain.length ? ' (ditampilkan ' + fmtNum(cpAll.chain.length, 0) + ' pertama, urut tanggal)' : ', urut tanggal') + '. Ringkasan jalur penentu ada di Bab 02.</div>' +
+      '<table class="pep-tbl pep-cpm-t"><thead><tr><th class="n">No</th><th>Kode</th><th>Aktivitas</th><th class="n">Durasi</th><th>Rencana Mulai</th><th>Rencana Selesai</th><th class="n">Float</th></tr></thead><tbody>' + cpAll.chain.map(cpr).join('') + '</tbody></table></section>';
+  }
 
   const styles = Array.prototype.map.call(document.querySelectorAll('style'), function(x){ return x.textContent; }).join('\n');
   const hdr = title + ' · PEP Rev ' + d.doc.rev + (frozen ? ' · DISAHKAN ' + pepDate(d.doc.approvedAt) : ' · DRAF');

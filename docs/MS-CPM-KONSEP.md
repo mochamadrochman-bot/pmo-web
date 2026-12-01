@@ -53,7 +53,7 @@ Angka lama PEP "4.478 kritis" = 3.428 aktivitas **selesai** (float 0) + 1.050 �
 
 **Bukan sasaran:** kalender per aktivitas (Tangki SA hanya 1 kalender); leveling sumber daya; durasi berbasis jam.
 
-## 5. Konsep: Ringkasan lintasan kritis dari baseline (2 Des 2026 — BELUM dikerjakan, menunggu keputusan pemilik)
+## 5. Ringkasan lintasan kritis dari baseline (2 Des 2026 — DIKERJAKAN, lihat §5.8)
 
 **Masalah:** filter "Hanya lintasan kritis" di Jadwal CPM menampilkan **semua** aktivitas float ≤ 0 di seluruh pohon WBS (Tangki SA: 1.049 aktivitas). Penyebabnya `MultipleCriticalPaths=1`: setiap ujung rantai tanpa successor ikut kritis, sehingga yang tampil adalah banyak rantai paralel, bukan satu "jalan" yang menentukan tanggal selesai proyek. Sulit dibaca di rapat.
 
@@ -99,3 +99,12 @@ KPI di atas panel: Selesai baseline → selesai sekarang, Geser selesai proyek, 
 2. Ambang warna Geser (usulan ≤ 0 / 1–7 / > 7 hari).
 3. Proyek yang revisi baselinenya sudah terhapus: pakai lintasan jadwal saat ini dengan label, atau wajib tetapkan ulang baseline.
 4. Apakah PEP Bab 2 langsung ikut diganti pada tahap yang sama.
+
+### 5.8 Keputusan pemilik (2 Des 2026) & implementasi
+Keputusan: (1) level bawaan WBS level 2 (otomatis); (2) geser ≤ 0 hijau · 1–7 oranye · > 7 merah; (3) bila revisi baseline sudah terhapus → pakai lintasan jadwal saat ini; (4) PEP Bab 2 ikut diganti, termasuk di PDF.
+
+Perbedaan dari rencana §5.2: snapshot **tidak** disimpan di `MS_RINGKASAN` karena dalam mode Baca penulisan sheet `MS_*` ditolak dan impor masih di Apps Script. Gantinya tabel Postgres `ms_cp_baseline` (migrasi `019-ms-cp-baseline.sql`), dihitung **server** (`src/lib/cp-baseline.js`) dengan modul MSC yang sama: setelah setiap sinkron Google Sheets (`ensureAll`) dan saat halaman/PEP meminta (`ensure`). Syarat: revisi AKTIF = `MS_BASELINE.REVISI_ASAL`. Isi: `{v, baseRev, at, rev, acts, critical, finish, chain:[{k,n,t,s,f,d,p:[[kode,nama]…]}]}`.
+
+Berkas: `src/gas/ms-cp-summary.js` (MSC.cpChain/cpSegs/cpCompare + tampilan Jadwal CPM), `src/lib/cp-baseline.js`, `src/routes/ms-cp.js` (`GET /api/ms/cp-baseline?projectId=`), `src/lib/cpm.js` (`summarize(book,pid,{cpBase})` → `cp`), `src/lib/pep.js`, `src/gas/pep.html` (Bab 2 + Lampiran E + Lapis 3), `src/gas/sync.js`, `src/server.js`, `src/gas/runtime.js`.
+
+Catatan: jalur penentu memilih predecessor kritis dengan tanggal penggerak terbesar (FS/FF: selesai + 1 + lag; SS/SF: mulai + lag, dalam hari kerja kalender proyek); bila tidak ada predecessor kritis, ditelusuri lewat predecessor yang sudah selesai (agar bagian yang sudah dikerjakan tetap tampil). Uji dengan XML asli Tangki SA masih perlu dilakukan setelah deploy (§5.6).

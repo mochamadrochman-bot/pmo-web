@@ -185,6 +185,22 @@ function summarize(book, projectId, opts) {
     if (x.selesai && x.selesai > g.selesai) g.selesai = x.selesai;
   });
 
+  // Ringkasan lintasan kritis (docs/MS-CPM-KONSEP.md §5): jalur penentu baseline yang dibekukan
+  // (o.cpBase dari src/lib/cp-baseline.js) atau, bila belum ada, jalur jadwal saat ini.
+  const base = o.cpBase && Array.isArray(o.cpBase.chain) && o.cpBase.chain.length ? o.cpBase : null;
+  const srcChain = base ? base.chain : M.cpChain(m, c).map((x) => ({ k: x.k, n: x.n, t: x.t, s: x.s, f: x.f, d: x.d, p: x.p }));
+  const sg = M.cpSegs(srcChain, o.cpLevel || 'auto');
+  const cmp = M.cpCompare(sg.segs, m, c, null);
+  const cp = srcChain.length ? {
+    src: base ? 'baseline' : 'jadwal',
+    baseRev: base ? base.baseRev : null, baseAt: base ? base.at : '', baseFile: base && base.rev ? base.rev.file : '',
+    level: sg.level, maxL: sg.maxL, total: srcChain.length,
+    finish: base ? base.finish : (sg.segs.length ? sg.segs[sg.segs.length - 1].f : ''),
+    start: sg.segs.length ? sg.segs[0].s : '',
+    segs: sg.segs.map((g, i) => ({ code: g.code, nm: g.nm, up: g.up, ms: g.ms, lvl: g.lvl, n: g.n, d: g.d, s: g.s, f: g.f, now: cmp[i] })),
+    chain: srcChain.map((x) => ({ k: x.k, n: x.n, t: x.t, s: x.s, f: x.f, d: x.d, w: (x.p && x.p.length ? x.p[Math.min(2, x.p.length) - 1][1] : '') })),
+  } : null;
+
   const noP = m.acts.filter((a, i) => !c.pred[i].length).length;
   const noS = m.acts.filter((a, i) => !c.succ[i].length).length;
   return {
@@ -210,7 +226,8 @@ function summarize(book, projectId, opts) {
     near: near.slice(0, o.nearMax || 40),
     nearTotal: near.length,
     nearDays: nearMax,
+    cp,
   };
 }
 
-module.exports = { msc, loadModel, summarize };
+module.exports = { msc, loadModel, summarize, rowsOf };

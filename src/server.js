@@ -165,6 +165,7 @@ app.use('/', require('./routes/arsip'));
 app.use('/', require('./routes/pres'));
 app.use('/', require('./routes/model3d'));
 app.use('/', require('./routes/pep'));
+app.use('/', require('./routes/ms-cp'));
 app.use('/', require('./routes/fx').router);
 app.use('/', require('./routes/docmeta'));
 app.use('/', require('./routes/sena'));
