@@ -11,6 +11,7 @@
  *     getInputFormData membatasi pilihan week s.d. week terakhir; simpan (PIC/Admin) dan kiriman kontraktor
  *     menolak week setelah week terakhir.
  *   - Hak akses tetap sama (userCanOperateProject_).
+ * Juga: Input Progress Bulanan — deviasi dibulatkan 2 desimal (selisih pembulatan tidak lagi "-0,00%" merah).
  */
 
 const GS_PATCHES = [
@@ -44,6 +45,13 @@ const GS_PATCHES = [
 ];
 
 const HTML_PATCHES = [
+  {
+    // Input Progress Bulanan: deviasi dibulatkan ke 2 desimal sebelum tanda & warna, supaya selisih pembulatan
+    // (mis. aktual 99,9999999 vs plan 100 pada proyek selesai) tidak tampil "-0,00%" merah.
+    file: 'MonthlyReport',
+    find: "const dev=pr.plan==null||pr.actual==null?null:pr.actual-pr.plan;",
+    replace: "let dev=pr.plan==null||pr.actual==null?null:pr.actual-pr.plan;if(dev!=null){dev=Math.round(dev*100)/100;if(dev===0)dev=0;}",
+  },
   {
     file: 'InputProgress',
     find: `sel.innerHTML=c.projects.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>'}).join('');`,
