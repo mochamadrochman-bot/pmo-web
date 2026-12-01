@@ -52,3 +52,50 @@ Angka lama PEP "4.478 kritis" = 3.428 aktivitas **selesai** (float 0) + 1.050 �
 5. Setelah lolos, mode simulasi memakai aturan yang sama.
 
 **Bukan sasaran:** kalender per aktivitas (Tangki SA hanya 1 kalender); leveling sumber daya; durasi berbasis jam.
+
+## 5. Konsep: Ringkasan lintasan kritis dari baseline (2 Des 2026 — BELUM dikerjakan, menunggu keputusan pemilik)
+
+**Masalah:** filter "Hanya lintasan kritis" di Jadwal CPM menampilkan **semua** aktivitas float ≤ 0 di seluruh pohon WBS (Tangki SA: 1.049 aktivitas). Penyebabnya `MultipleCriticalPaths=1`: setiap ujung rantai tanpa successor ikut kritis, sehingga yang tampil adalah banyak rantai paralel, bukan satu "jalan" yang menentukan tanggal selesai proyek. Sulit dibaca di rapat.
+
+**Ide:** tampilkan **satu lintasan penentu (driving path)** dari **baseline**, diringkas menjadi **8–15 segmen** berurutan per WBS, lalu bandingkan setiap segmen dengan jadwal sekarang. Daftar lengkap 1.049 tetap tersedia sebagai pilihan terpisah.
+
+### 5.1 Cara menyusun ringkasan
+1. **Lintasan penentu**: mulai dari aktivitas kritis dengan selesai paling akhir (selesai proyek), telusuri mundur ke predecessor yang **mengendalikan** (relasi dengan sela 0: ES penerus = EF pendahulu + lag menurut tipe FS/SS/FF/SF). Bila ada beberapa, ambil yang selesai paling akhir; seri → kode terkecil. Hasilnya satu rantai (perkiraan puluhan sampai ±150 aktivitas), bukan 1.049.
+2. **Segmen**: aktivitas berurutan di rantai yang berada di bawah WBS yang sama pada level terpilih (default **level 2**) digabung menjadi satu segmen: nama WBS, jumlah aktivitas, mulai–selesai, durasi. Bila rantai kembali ke WBS yang sama setelah pindah, dibuat segmen baru (urutan waktu dijaga). Milestone di rantai tetap baris sendiri (belah ketupat).
+3. **Batas keterbacaan**: bila segmen > 15, level dinaikkan otomatis satu tingkat (2 → 1); bila < 5, diturunkan (2 → 3). Pengguna tetap bisa memilih: Level 1 / 2 / 3 / Per aktivitas.
+4. Algoritma ditambahkan ke modul `window.MSC` lewat patch (mis. `MSC.drivingPath(model, cpm)` dan `MSC.cpSummary(chain, wbs, level)`) supaya **PEP Bab 2 dan Master Schedule memakai kode yang sama** (`src/lib/cpm.js` otomatis ikut, sesuai aturan "satu sumber angka").
+
+### 5.2 Kenapa harus dibekukan saat baseline ditetapkan
+`MS_BASELINE` hanya menyimpan KODE + MULAI + SELESAI. Jaringan revisi baseline (relasi, float) terhapus setelah dua impor berikutnya (`mscActivate_` → `DIBUANG`). Jadi lintasan kritis baseline **tidak bisa dihitung belakangan**.
+- Saat `mscSetBaseline_` dijalankan (impor pertama atau impor dengan centang "jadikan baseline"), hitung lintasan penentu pada revisi itu dan simpan sebagai ringkasan `JENIS = 'KRITIS_BL'` di `MS_RINGKASAN` (pola yang sama dengan UMUM/LA/OPSI, lewat `mscSumPut_`). Isi JSON: `{baseRev, dibuat, selesai, rantai:[kode…], segmen:[{wbsId, nama, level, kode:[…], mulai, selesai, durasi}], kritisTotal}`.
+- Proyek yang baselinenya sudah ditetapkan sebelum fitur ini: bila revisi baseline masih ada (AKTIF/ARSIP) → dihitung sekali saat halaman dibuka Admin/PIC lalu disimpan; bila sudah terhapus → tampil "Lintasan baseline belum tersedia" dengan dua pilihan: (a) pakai lintasan jadwal saat ini (diberi label jelas), atau (b) PIC menetapkan ulang baseline.
+
+### 5.3 Pembanding dengan jadwal sekarang (dicocokkan per KODE aktivitas)
+Setiap segmen menampilkan:
+- jalur atas **baseline** (abu-abu), jalur bawah **jadwal sekarang** (merah muda) + porsi selesai (hijau) — sama dengan Gantt dual-track 28 Nov;
+- **Geser** = selisih selesai segmen sekarang vs baseline (hari kalender). Warna: ≤ 0 hijau, 1–7 oranye, > 7 merah (*ambang usulan, perlu keputusan*);
+- status: Selesai / Berjalan x% / Belum; dan "masih kritis sekarang: n dari m aktivitas";
+- aktivitas baseline yang tidak ada lagi di jadwal sekarang dihitung dan ditandai "hilang dari jadwal".
+
+KPI di atas panel: Selesai baseline → selesai sekarang, Geser selesai proyek, Lintasan baseline (segmen · aktivitas), Segmen selesai / terlambat. Catatan kecil: "n aktivitas kritis lain (rantai paralel/ujung terbuka) → Semua aktivitas kritis".
+
+### 5.4 Tampilan di Jadwal CPM
+- Checkbox "Hanya lintasan kritis" diganti pilihan **Lintasan**: *Ringkasan baseline* (bawaan bila ada) · *Ringkasan jadwal saat ini* (algoritma sama pada revisi aktif — untuk melihat apakah jalur kritis sudah pindah) · *Semua aktivitas kritis* (perilaku lama).
+- Mode ringkasan: Gantt hanya berisi baris segmen; klik segmen → terbuka daftar aktivitasnya (ikut fitur pilih/garis hubungan yang sudah ada).
+- Ekspor Gantt: tambah pilihan isi "Ringkasan lintasan kritis" (1 halaman A3).
+- Mode simulasi: ringkasan jadwal saat ini dihitung ulang dari hasil simulasi; ringkasan baseline tetap (pembanding).
+
+### 5.5 Pemakaian di halaman lain (tahap berikutnya)
+- **PEP Bab 2**: tabel rantai kritis 400 baris diganti tabel segmen; snapshot saat Sahkan menyimpan ringkasan ini. Lampiran E tetap daftar lengkap.
+- Weekly / Monthly / Sena: satu baris "Lintasan kritis: segmen berjalan = …, geser +n hari" (opsional).
+
+### 5.6 Pengujian sebelum diserahkan
+- XML asli Tangki SA: rantai penentu harus berakhir di aktivitas dengan selesai 18 Mei 2027; semua aktivitas di rantai bertanda `Critical` di MS Project; jumlah segmen level 2 berada di 5–15.
+- Jadwal sintetis (FS/SS/FF/SF + lag, constraint, aktivitas selesai/berjalan): rantai sama dengan penelusuran manual.
+- `npm run verify`, uji di browser (tema terang/gelap, lebar sempit), ekspor PDF dibuka.
+
+### 5.7 Yang perlu diputuskan pemilik
+1. Level ringkasan bawaan: WBS level 2 (usulan) atau level lain.
+2. Ambang warna Geser (usulan ≤ 0 / 1–7 / > 7 hari).
+3. Proyek yang revisi baselinenya sudah terhapus: pakai lintasan jadwal saat ini dengan label, atau wajib tetapkan ulang baseline.
+4. Apakah PEP Bab 2 langsung ikut diganti pada tahap yang sama.
