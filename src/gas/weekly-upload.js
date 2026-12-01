@@ -42,6 +42,7 @@ function submitKtrWeekly(token, payload) {
   const info = weeklyInfo_(db, p);
   const w = Number(payload.week);
   if (!(w >= 1 && w <= info.latestWeek + 1)) throw new Error('Week tidak valid. Pilih week yang tersedia.');
+  if (w > info.latestWeek && projectLifecycle_(db, p).stage === 'SELESAI') throw new Error('Proyek ' + p.name + ' sudah Selesai: hanya revisi week yang sudah ada (s.d. WEEK ' + info.latestWeek + ').');
   const on = payload.hseEnabled !== false;
   const src = payload.hse || {};
   const hse = {};
