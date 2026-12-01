@@ -10,6 +10,9 @@
  *   C. Progres vs keuangan  — week cut-off bulan keuangan (cutWeekOf_, sama dengan Monthly Executive):
  *                             progres fisik, termin terbayar vs kontrak, selisih, CPI.
  *   Proyek induk: tabel sub-proyek (kelompok SUB) + baris total.
+ * Tata letak (revisi 1 Des): kartu berdiri sendiri — section #sec-keu lebar penuh di bawah Progres & Kurva S,
+ *   dua kolom (kiri A + bar per pos, kanan B + C). Panel kiri Progres per bidang direnggangkan agar tinggi
+ *   sejajar dengan panel Kurva S.
  *
  * Supaya angkanya identik dengan Monthly Executive, server memakai fungsi yang sama:
  *   financialRow_, execProgress_, estimateCpi_, cutWeekOf_.
@@ -88,11 +91,19 @@ const GS_PATCHES = [
 ];
 
 const WFX_CSS = `
+#sec-progres>article.panel:first-child{display:flex;flex-direction:column}
+#sec-progres>article.panel:first-child>.pb{flex:1 1 auto;display:flex;flex-direction:column}
+#sec-progres>article.panel:first-child #fields{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-around}
 .fin.wfx-on .fin-tot{display:none}
 .wfx-strip{font-size:12px;line-height:1.5;color:#8a5a00;background:rgba(245,197,71,.16);border:1px solid rgba(245,197,71,.45);border-radius:10px;padding:6px 10px}
-.wfx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0 -4px;font-size:13px;font-weight:700;color:var(--navy)}
+.wfx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0;font-size:13px;font-weight:700;color:var(--navy)}
 .wfx-h span{font-size:11px;font-weight:500;color:var(--muted)}
-.wfx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.fin.wfx-on{justify-content:flex-start;gap:14px;padding:14px 18px 16px}
+.wfx-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 32px;align-items:start}
+.wfx-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wfx-col>.wfx{display:flex;flex-direction:column;gap:10px}
+.wfx-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@container panel (max-width:760px){.wfx-cols{grid-template-columns:minmax(0,1fr)}}
 .wfx-k{border:1px solid var(--line);border-radius:11px;padding:8px 11px;background:rgba(127,148,170,.06);min-width:0}
 .wfx-k small{display:block;font-size:11px;color:var(--muted);font-weight:600}
 .wfx-k b{display:block;font-size:17px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -119,12 +130,13 @@ function wfxRender(data){
   const card=function(l,v,s,cls){return '<div class="wfx-k"><small>'+E(l)+'</small><b'+(cls?' class="'+cls+'"':'')+'>'+v+'</b>'+(s?'<em>'+s+'</em>':'')+'</div>'};
   const el=function(cls,h){const d=document.createElement('div');d.className='wfx '+cls;d.innerHTML=h;return d};
   const F=data.finance||{},X=data.financeExt||{},S=X.self,o=data.overall||{},du=data.duration||{};
-  const first=box.firstChild;
+  const legacy=Array.prototype.slice.call(box.children);box.innerHTML='';
+  const cols=el('wfx-cols',''),L=el('wfx-col',''),R=el('wfx-col','');
   // Garis periode
   const pr=data.period,prT=pr&&typeof pr==='object'?(pr.start&&pr.end?pr.start+' – '+pr.end:''):String(pr||'');
   let strip='Progres fisik: W'+E(data.week)+(prT?' ('+E(prT)+')':'')+' · Keuangan: ';
   strip+=S?'s.d. '+E(S.month)+(F.lag?' (laporan '+E(F.weekMonth)+' belum diinput)':''):'belum ada laporan bulanan';
-  box.insertBefore(el('wfx-strip',strip),first);
+  box.appendChild(el('wfx-strip',strip));box.appendChild(cols);cols.appendChild(L);cols.appendChild(R);
   // A. Realisasi keuangan (cut-off bulanan)
   if(S){
     const hA=el('wfx-a','<div class="wfx-h">A. Realisasi keuangan<span>cut-off bulanan · sama dengan Monthly Executive</span></div>'+
@@ -134,8 +146,9 @@ function wfxRender(data){
       card('Realisasi '+S.year+' s.d. '+(S.monthName||'').slice(0,3),finRp(S.ytd),'RKAP '+S.year+' '+finRp(S.rkapYear)+(ok(S.achievement)?' · '+pc(S.achievement*100,1):''))+
       card('Total realisasi s.d. '+(S.monthName||'').slice(0,3),finRp(S.total),(ok(S.historical)?'s.d. '+(S.year-1)+' '+finRp(S.historical)+' · ':'')+(ok(S.investmentAchievement)?pc(S.investmentAchievement*100,1)+' investasi':''))+
       '</div><div class="wfx-h" style="margin-top:2px">Realisasi per pos vs FS<span>s.d. '+E(S.month)+'</span></div>');
-    box.insertBefore(hA,first);
+    L.appendChild(hA);
   }
+  legacy.forEach(function(n){L.appendChild(n)});
   // B. Pencapaian progres (minggu terpilih)
   const a=Number(o.actual),p=Number(o.plan),hasAP=o.actual!=null&&o.plan!=null&&isFinite(a)&&isFinite(p);
   const dev=hasAP?a-p:null,spi=hasAP&&p>0?a/p:null;
@@ -143,7 +156,7 @@ function wfxRender(data){
     card('Aktual',pc(hasAP?a:null))+card('Rencana',pc(hasAP?p:null))+
     card('Deviasi',ok(dev)?(dev>0?'+':'')+nf(dev,2)+'%':'—','',ok(dev)?(dev<0?'wfx-neg':'wfx-pos'):'')+
     card('SPI',ok(spi)?nf(spi,2):'—',ok(du.timeUsed)?'Waktu terpakai '+nf(du.timeUsed,1)+'%':'')+'</div>';
-  box.appendChild(el('wfx-b',hB));
+  R.appendChild(el('wfx-b',hB));
   // C. Progres vs keuangan (week cut-off bulan keuangan)
   if(S){
     const fis=ok(S.actual)?S.actual*100:null,tp=ok(S.terminPct)?S.terminPct*100:null,gap=ok(fis)&&ok(tp)?fis-tp:null;
@@ -153,7 +166,7 @@ function wfxRender(data){
       card('Termin terbayar',pc(tp),finRp(S.termin)+' dari kontrak')+
       card('Selisih fisik − termin',ok(gap)?(gap>0?'+':'')+nf(gap,1)+' poin':'—',ok(gap)?(gap>=0?'Termin tertinggal dari fisik':'Termin mendahului fisik'):'',ok(gap)?(gap>=0?'wfx-warn':'wfx-neg'):'')+
       card('CPI',ok(S.cpi)?nf(S.cpi,2):'—',ok(S.cpi)?'per '+E(S.month)+(S.cutWeek>0?' (W'+S.cutWeek+')':''):E(S.cpiReason||'Belum tersedia'))+'</div>';
-    box.appendChild(el('wfx-c',hC));
+    R.appendChild(el('wfx-c',hC));
   }
   // Sub-proyek
   const subs=Array.isArray(X.subs)?X.subs:[];
@@ -177,10 +190,39 @@ const HTML_PATCHES = [
     find: '.fin-empty{padding:14px 18px;font-size:13px;color:var(--muted)}',
     replace: '.fin-empty{padding:14px 18px;font-size:13px;color:var(--muted)}' + WFX_CSS,
   },
+  // Kartu keuangan dipindah dari panel kiri ke section sendiri (lebar penuh) di bawah Progres & Kurva S.
   {
     file: 'Dashboard',
-    find: '<h3>Realisasi keuangan <span class="wk" id="finMonth"></span></h3>',
-    replace: '<h3>Keuangan &amp; pencapaian proyek <span class="wk" id="finMonth"></span></h3>',
+    find: '        <div class="ph ph-sub"><span class="pi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M16 12.5h2.5M2.5 10h19M6 6V4.5h12V6"/></svg></span><h3>Realisasi keuangan <span class="wk" id="finMonth"></span></h3><span class="hint" id="finHint"></span></div>\n        <div id="finBox" class="fin"><div class="fin-empty">Memuat realisasi keuangan…</div></div>\n',
+    replace: '',
+  },
+  {
+    file: 'Dashboard',
+    // Setelah pres-proj menata ulang: urutan Progres & Kurva S → (sec-keu) → Highlight.
+    find: '    <section id="sec-hl" class="anchor">\n',
+    replace: '' +
+      '    <section id="sec-keu" class="grid anchor">\n' +
+      '      <article class="panel">\n' +
+      '        <div class="ph"><span class="pi"><i class="ic" data-ic="cash"></i></span><h3>Keuangan &amp; pencapaian proyek <span class="wk" id="finMonth"></span></h3><span class="hint" id="finHint"></span></div>\n' +
+      '        <div id="finBox" class="fin"><div class="fin-empty">Memuat realisasi keuangan…</div></div>\n' +
+      '      </article>\n' +
+      '    </section>\n\n    <section id="sec-hl" class="anchor">\n',
+  },
+  {
+    file: 'Dashboard',
+    find: '<button type="button" class="nav sub" data-target="sec-progres" title="Progres dan kurva S"><i class="ic" data-ic="chart"></i><span>Progres dan kurva S</span></button>',
+    replace: '<button type="button" class="nav sub" data-target="sec-progres" title="Progres dan kurva S"><i class="ic" data-ic="chart"></i><span>Progres dan kurva S</span></button>\n' +
+      '    <button type="button" class="nav sub" data-target="sec-keu" title="Keuangan dan pencapaian"><i class="ic" data-ic="cash"></i><span>Keuangan dan pencapaian</span></button>',
+  },
+  {
+    file: 'Dashboard',
+    find: "fin=a0.querySelector(':scope>#finBox');",
+    replace: "fin=document.getElementById('finBox');",
+  },
+  {
+    file: 'Dashboard',
+    find: "nodes:[subs[1],fin]",
+    replace: "nodes:[document.querySelector('#sec-keu .ph'),fin]",
   },
   {
     file: 'Dashboard',
