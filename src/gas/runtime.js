@@ -129,6 +129,8 @@ const EXEC_BRIEF_NARR_JS = `(function(){
       var txt='<p class="xbn-h"><span class="xbn-tag'+(g.code==='RUTIN'?' rut':'')+'">'+blockNo+'. '+esc(g.label)+'</span></p>';
       txt+='<p>Sesuai pelaporan cut-off bulan <b>'+esc(base.period)+'</b>, terdapat <b>'+g.run+' proyek berjalan</b>'+(names.length?', yaitu '+joinNames(names):'')
         +(stTxt.length?'; '+stTxt.join(' dan '):(g.run===1?', dengan status '+V('on track','g'):'; seluruhnya berstatus '+V('on track','g')))+'.';
+      var nsL=projs.filter(function(p){return grpOf(p.projectId)===g.code&&String(p.stage||'').toUpperCase()==='BELUM_MULAI'});
+      if(nsL.length)txt+=' '+joinNames(nsL.map(function(p){return '<b>'+esc(nm(p.name))+'</b>'+(p.timing?' ('+esc(p.timing)+')':'')}))+' belum dimulai pada periode ini sehingga belum dihitung.';
       var perf=[];
       if(g.spi!=null)perf.push('nilai '+(g.run>1?'rata-rata ':'')+'<b>SPI</b>'+(firstBlock?' (<i>Schedule Performance Index</i>)':'')+' '+V(f2(g.spi),g.spi>=0.995?'g':g.spi>=0.95?'w':'b'));
       if(g.cpi!=null)perf.push((g.run>1?'rata-rata ':'')+'<b>CPI</b>'+(firstBlock?' (<i>Cost Performance Index</i>)':'')+' '+V(f2(g.cpi),g.cpi>=0.995?'g':g.cpi>=0.95?'w':'b'));
@@ -1302,7 +1304,7 @@ function load() {
   const pepMod = require('./pep');
   htmlFiles.set('Visual3D', v3d.VISUAL3D_HTML);
   htmlFiles.set('Pep', pepMod.PEP_HTML);
-  for (const p of HTML_PATCHES.concat(v3d.HTML_PATCHES, pepMod.HTML_PATCHES, require('./monthly-fin').HTML_PATCHES, require('./portal-v2').PORTAL_V2_PATCHES, require('./spotlight-v2').SPOTLIGHT_V2_PATCHES, require('./ktr-docs').HTML_PATCHES, require('./ktr-access').HTML_PATCHES, require('./library-v2').HTML_PATCHES, require('./pres-proj').HTML_PATCHES, require('./contract-fx').HTML_PATCHES, require('./cost-fx').HTML_PATCHES, require('./doc-mom').HTML_PATCHES, require('./doc-ins').HTML_PATCHES, require('./project-drive').HTML_PATCHES, require('./weekly-upload').HTML_PATCHES, require('./viewer-access').HTML_PATCHES, require('./report-noforecast').HTML_PATCHES, require('./weekly-fin').HTML_PATCHES, require('./ms-cpm-fix').HTML_PATCHES)) {
+  for (const p of HTML_PATCHES.concat(v3d.HTML_PATCHES, pepMod.HTML_PATCHES, require('./monthly-fin').HTML_PATCHES, require('./portal-v2').PORTAL_V2_PATCHES, require('./spotlight-v2').SPOTLIGHT_V2_PATCHES, require('./ktr-docs').HTML_PATCHES, require('./ktr-access').HTML_PATCHES, require('./library-v2').HTML_PATCHES, require('./pres-proj').HTML_PATCHES, require('./contract-fx').HTML_PATCHES, require('./cost-fx').HTML_PATCHES, require('./doc-mom').HTML_PATCHES, require('./doc-ins').HTML_PATCHES, require('./project-drive').HTML_PATCHES, require('./weekly-upload').HTML_PATCHES, require('./viewer-access').HTML_PATCHES, require('./report-noforecast').HTML_PATCHES, require('./weekly-fin').HTML_PATCHES, require('./exec-notstarted').HTML_PATCHES, require('./ms-cpm-fix').HTML_PATCHES)) {
     const src = htmlFiles.get(p.file);
     if (src && src.includes(p.find)) htmlFiles.set(p.file, src.replace(p.find, p.replace));
     else console.warn(JSON.stringify({ ev: 'gas_patch_miss', file: p.file }));
@@ -1342,7 +1344,7 @@ function load() {
     const { rewrite } = require('../routes/brand');
     for (const [k, v] of htmlFiles) { const t = rewrite(v); if (t !== v) htmlFiles.set(k, t); }
   } catch (e) { console.log(JSON.stringify({ ev: 'brand_rewrite_skip', message: String(e.message || e) })); }
-  for (const p of GS_PATCHES.concat(require('./live-lan').GS_PATCHES, require('./visual3d').GS_PATCHES, require('./pep').GS_PATCHES, require('./ktr-docs').GS_PATCHES, require('./ktr-access').GS_PATCHES, require('./library-v2').GS_PATCHES, require('./master-hero').MASTER_HERO_GS_PATCHES, require('./pres-proj').GS_PATCHES, require('./exec-period').GS_PATCHES, require('./portal-hero-admin').GS_PATCHES, require('./contract-fx').GS_PATCHES, require('./cost-fx').GS_PATCHES, require('./doc-mom').GS_PATCHES, require('./doc-ins').GS_PATCHES, require('./weekly-upload').GS_PATCHES, require('./report-noforecast').GS_PATCHES, require('./weekly-fin').GS_PATCHES)) {
+  for (const p of GS_PATCHES.concat(require('./live-lan').GS_PATCHES, require('./visual3d').GS_PATCHES, require('./pep').GS_PATCHES, require('./ktr-docs').GS_PATCHES, require('./ktr-access').GS_PATCHES, require('./library-v2').GS_PATCHES, require('./master-hero').MASTER_HERO_GS_PATCHES, require('./pres-proj').GS_PATCHES, require('./exec-period').GS_PATCHES, require('./portal-hero-admin').GS_PATCHES, require('./contract-fx').GS_PATCHES, require('./cost-fx').GS_PATCHES, require('./doc-mom').GS_PATCHES, require('./doc-ins').GS_PATCHES, require('./weekly-upload').GS_PATCHES, require('./report-noforecast').GS_PATCHES, require('./weekly-fin').GS_PATCHES, require('./exec-notstarted').GS_PATCHES)) {
     const f = gsFiles.find((x) => x.name === p.file);
     if (f && f.src.includes(p.find)) f.src = f.src.replace(p.find, () => p.replace);
     else console.warn(JSON.stringify({ ev: 'gas_patch_miss', file: p.file + '.gs' }));
