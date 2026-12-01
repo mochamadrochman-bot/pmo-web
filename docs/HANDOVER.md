@@ -1,9 +1,56 @@
 # Handover — Migrasi WEB DASHBOARD PMO ke VPS
 
 > Dokumen serah-terima untuk melanjutkan proyek di editor/agent lain (Claude / Antigravity).
-> Diperbarui 29 November 2026. Bahasa kerja: Bahasa Indonesia. Pemilik: SPM Proyek Infrastruktur, PMO Infrastruktur & Process Plant — PT Petrokimia Gresik.
+> Diperbarui 2 Desember 2026. Bahasa kerja: Bahasa Indonesia. Pemilik: SPM Proyek Infrastruktur, PMO Infrastruktur & Process Plant — PT Petrokimia Gresik.
 > **Jangan pernah menempel password, isi `.env`, kunci SSH, atau API key ke chat/AI.** Rahasia disimpan di Environment Variables Coolify atau password manager.
 > **Sebelum mengubah apa pun, baca §4A "Cara kerja wajib" dan jalankan `npm run verify` sebelum menyerahkan hasil.** Berlaku sama untuk Claude dan Antigravity.
+
+---
+
+## 0. Ringkasan sesi 1 Des 2026 (untuk chat baru)
+
+Baca ringkasan ini dulu bila mulai sesi baru di topik Weekly/Monthly/Input. Rincian per perubahan tetap di tabel Riwayat §6.
+
+### Yang sudah di-commit ke `origin/main` dan sudah di laptop (siap push + redeploy)
+Pemilik perlu **Commit → Push origin → Redeploy** untuk gelombang 1 Des (7 commit teratas `git log`):
+
+1. `d4e91de` **Weekly · bagian "Keuangan & pencapaian proyek"** (`src/gas/weekly-fin.js`). Kartu finBox kecil diganti 3 blok: **A** realisasi keuangan cut-off BULANAN (= Monthly Executive; `financialRow_`/`weeklyFinance_`), **B** pencapaian minggu terpilih (aktual/plan/deviasi/SPI), **C** progres vs keuangan di week cut-off bulan keuangan (`cutWeekOf_`, CPI = `estimateCpi_`, termin = Plant Cost kumulatif). Proyek induk otomatis menampilkan tabel sub-proyek (grup SUB) + total. Angka Tangki SA diverifikasi identik Monthly Oktober.
+2. `19dcb0b` **Weekly · kartu Keuangan & pencapaian jadi section sendiri** (`src/gas/weekly-fin.js`, `src/gas/nav-theme.js`). Kartunya tidak lagi menempel di panel Progres per bidang; menjadi `#sec-keu` lebar penuh di bawah Progres & Kurva S (sebelum Highlight; menyisip di anchor `<section id="sec-hl">` hasil pres-proj). Dua kolom (A+bar / B+C), tabel sub-proyek lebar penuh. Panel Progres per bidang direnggangkan (flex) supaya tinggi sejajar panel Kurva S. Tombol nav "Keuangan dan pencapaian" + titik samping ditambah; slide presentasi memakai `#sec-keu .ph`.
+3. `825cdea` **Weekly · warna Selisih fisik − termin & Deviasi ikut kaidah dashboard** (`src/gas/weekly-fin.js`). Tone: `v ≥ 0` hijau, `0 s.d. −2` oranye, `< −2` merah (sama dengan legenda deviasi mingguan / `CRITICAL_DEVIATION −2 %`). Label: "Termin di bawah progres fisik" / "Termin mendahului progres fisik".
+4. `5205e0c` → **digantikan** `960edbd` **Monthly · yang dilaporkan mengikuti cut-off tiap bulan** (`src/gas/exec-notstarted.js`, `runtime.js`). Memakai `monthHasCutoff_` yang sudah ada (tanggal cut-off = `MONTH_CUTOFF_DAY 25`, minimal satu minggu setelah mulai). Okt 2026: Fosfat (W1 25 Okt → digabung ke cut-off Nov), Owner Scope NPK (cut-off pertama Nov), Soda Ash (cut-off pertama **Jan 2027**) tidak dilaporkan. Yang belum dilaporkan: `execProgress_` kosong (notStarted → juga memengaruhi Weekly bag. Keuangan & pencapaian); bobot investasi dihitung ulang hanya dari proyek yang dilaporkan (kolom Bobot = 100 %); dikeluarkan dari `projects` (kartu, tabel Pencapaian progress, Download laporan, presentasi), `financial.rows` (nomor diurutkan ulang), dan 3 Month Look Ahead; dikirim sebagai `notReported` [{projectId,name,start,firstCutoff}] untuk satu kalimat narasi ringkasan ("… belum masuk cut-off periode ini sehingga belum dilaporkan"). Perkiraan dampak Okt 2026: proyek dilaporkan 7 → 4, progres portofolio terbobot 16,92 % → ±83,0 %.
+5. `6968693` **Input Progress Mingguan · proyek SELESAI bisa direvisi** (`src/gas/input-revisi.js`, `weekly-upload.js`, `runtime.js`). Dermaga A hilang dari daftar karena filter `stage === 'BERJALAN'`. Sekarang SELESAI tampil "· selesai (revisi)"; pilihan week dibatasi s.d. week terakhir (tanpa week baru); simpan PIC/Admin dan kiriman kontraktor menolak week > week terakhir untuk SELESAI. DITUTUP tetap terkunci penuh. Hak akses tidak berubah.
+6. `3ab1c66` **Input Progress Bulanan · deviasi "−0,00%" merah** (`src/gas/input-revisi.js`, HTML patch MonthlyReport). Dermaga A Nov 2026 plan `100,00000000000004` vs aktual `100,00000000000003` → selisih −1e-14 terbaca negatif. Deviasi kini dibulatkan 2 desimal sebelum tanda & warna; 0 tampil 0,00 % hijau.
+
+### Yang perlu dicek pemilik setelah redeploy
+- Weekly Tangki SA & Pabrik Soda Ash: section Keuangan & pencapaian tampil, dua kolom sejajar, warna sesuai.
+- Monthly Oktober 2026: 4 proyek berjalan, Soda Ash/Owner Scope/Fosfat tidak muncul; Look Ahead & Realisasi keuangan hanya 4 baris; Bobot = 100 %; narasi menyebut mereka "belum masuk cut-off".
+- Monthly November 2026: Fosfat dan Owner Scope sudah muncul; Soda Ash belum (baru Januari 2027).
+- Input Progress Mingguan: Dermaga A tampil "selesai (revisi)"; pilih week terakhir & simpan sukses.
+- Input Progress Bulanan Dermaga A Nov 2026: kartu Deviasi 0,00 % hijau.
+
+### Keputusan pemilik yang disimpan sebagai aturan
+- **Status proyek 3 tahap** (`LifecycleApi.gs`) — tidak ada batas waktu otomatis dari Selesai → Ditutup:
+  - BERJALAN: input mingguan & bulanan terbuka.
+  - SELESAI: input mingguan hanya **revisi week yang sudah ada**; input bulanan (biaya) **tetap terbuka** sampai Admin menutup. Pemilik bilang realisasi bisa masuk 2–3 bulan setelah fisik 100 %.
+  - DITUTUP: terkunci penuh. Hanya Admin yang bisa menutup (menu Status Proyek di Tambah/Edit Proyek), tanggal penutupan wajib ≥ tanggal selesai.
+- **Monthly menghitung mengikuti cut-off tanggal 25** (`monthHasCutoff_`), berlaku untuk daftar proyek, bobot, Look Ahead, Realisasi keuangan, Download laporan, dan ringkasan.
+- **Weekly section Keuangan & pencapaian** memakai fungsi server yang sama dengan Monthly (`financialRow_`, `execProgress_`, `estimateCpi_`, `cutWeekOf_`), jadi angkanya pasti identik.
+- **Warna deviasi** di seluruh dashboard: ≥ 0 hijau, 0 s.d. −2 oranye, < −2 merah (ambang `DB_CONFIG.CRITICAL_DEVIATION`).
+
+### Yang masih terbuka (perlu tindakan pemilik / PIC)
+- **Conveyor UBB · cut-off Oktober W44, seharusnya W45** jika mengikuti aturan tanggal 25. Tautan rumus di sheet bulanan Oktober diatur PIC; mohon dicek, apakah memang disengaja atau salah tautan. Weekly otomatis ikut Monthly.
+- **PIC Tangki SA** sebaiknya **re-impor XML** Master Schedule agar float 2-desimal aktif (perubahan CPM gelombang 28–29 Nov).
+- Pertimbangan tambahan (belum dikerjakan, menunggu arahan):
+  - Keterangan "Fisik selesai · biaya masih bisa dilaporkan" bisa diperjelas → "biaya bisa dilaporkan sampai proyek ditutup Admin".
+  - Pengingat di Monthly untuk proyek berstatus Selesai > 3 bulan tapi belum Ditutup.
+
+### Yang ditunda (jangan dimulai tanpa diminta)
+- `docs/PRES-KONSEP.md` — susunan presentasi per akun/per tim (Admin/viewer; Weekly tetap per proyek; sampul per halaman; "Jadikan bawaan untuk semua"; cadangan `pres_sets`). Keputusan 1 Des pagi: ditunda, ada presentasi hari itu.
+- `docs/MS-CPM-KONSEP.md` — mode CPM "hitung ulang" penuh ala MS Project (recalc menurunkan jumlah kritis 1.049 → 116 vs angka file; menunggu konsensus).
+- PEP Tahap 2/3 (perluasan WBS & lintasan kritis per bab lain).
+
+### Alur kerja wajib (singkat; lengkap di §4A)
+`npm run verify` → uji di browser pakai data real → periksa file di laptop sama dengan di container → commit dengan atribusi → push → redeploy. **Jangan edit `legacy/`.** Perubahan jalan lewat `HTML_PATCHES`/`GS_PATCHES` di `src/gas/*.js`, didaftarkan di `src/gas/runtime.js`.
 
 ---
 
