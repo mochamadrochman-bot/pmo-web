@@ -128,6 +128,7 @@ function wfxRender(data){
   const pc=function(v,d){return ok(v)?nf(v,d==null?2:d)+'%':'—'};
   const rat=function(a,b){return ok(a)&&ok(b)&&b>0?a/b*100:null};
   const card=function(l,v,s,cls){return '<div class="wfx-k"><small>'+E(l)+'</small><b'+(cls?' class="'+cls+'"':'')+'>'+v+'</b>'+(s?'<em>'+s+'</em>':'')+'</div>'};
+  const tone=function(v){return !ok(v)?'':v>=0?'wfx-pos':v>=-2?'wfx-warn':'wfx-neg'};
   const el=function(cls,h){const d=document.createElement('div');d.className='wfx '+cls;d.innerHTML=h;return d};
   const F=data.finance||{},X=data.financeExt||{},S=X.self,o=data.overall||{},du=data.duration||{};
   const legacy=Array.prototype.slice.call(box.children);box.innerHTML='';
@@ -154,7 +155,7 @@ function wfxRender(data){
   const dev=hasAP?a-p:null,spi=hasAP&&p>0?a/p:null;
   let hB='<div class="wfx-h">B. Pencapaian progres<span>minggu terpilih · W'+E(data.week)+'</span></div><div class="wfx-g">'+
     card('Aktual',pc(hasAP?a:null))+card('Rencana',pc(hasAP?p:null))+
-    card('Deviasi',ok(dev)?(dev>0?'+':'')+nf(dev,2)+'%':'—','',ok(dev)?(dev<0?'wfx-neg':'wfx-pos'):'')+
+    card('Deviasi',ok(dev)?(dev>0?'+':'')+nf(dev,2)+'%':'—','',tone(dev))+
     card('SPI',ok(spi)?nf(spi,2):'—',ok(du.timeUsed)?'Waktu terpakai '+nf(du.timeUsed,1)+'%':'')+'</div>';
   R.appendChild(el('wfx-b',hB));
   // C. Progres vs keuangan (week cut-off bulan keuangan)
@@ -164,7 +165,7 @@ function wfxRender(data){
     let hC='<div class="wfx-h">C. Progres vs keuangan<span>cut-off '+E(S.monthName||S.month)+' = '+E(cut)+'</span></div><div class="wfx-g">'+
       card('Progres fisik '+(S.cutWeek>0?'W'+S.cutWeek:''),S.pending?'Menunggu':pc(fis),S.pending?'Input mingguan belum sampai W'+S.cutWeek:'Rencana '+pc(ok(S.plan)?S.plan*100:null)+(ok(S.spi)?' · SPI '+nf(S.spi,2):''))+
       card('Termin terbayar',pc(tp),finRp(S.termin)+' dari kontrak')+
-      card('Selisih fisik − termin',ok(gap)?(gap>0?'+':'')+nf(gap,1)+' poin':'—',ok(gap)?(gap>=0?'Termin tertinggal dari fisik':'Termin mendahului fisik'):'',ok(gap)?(gap>=0?'wfx-warn':'wfx-neg'):'')+
+      card('Selisih fisik − termin',ok(gap)?(gap>0?'+':'')+nf(gap,1)+' poin':'—',ok(gap)?(gap>=0?'Termin di bawah progres fisik':'Termin mendahului progres fisik'):'',tone(gap))+
       card('CPI',ok(S.cpi)?nf(S.cpi,2):'—',ok(S.cpi)?'per '+E(S.month)+(S.cutWeek>0?' (W'+S.cutWeek+')':''):E(S.cpiReason||'Belum tersedia'))+'</div>';
     R.appendChild(el('wfx-c',hC));
   }
