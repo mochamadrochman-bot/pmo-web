@@ -8,8 +8,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { PEP_PDF_JS } = require('./pep-pdf');
 
-const PEP_HTML = fs.readFileSync(path.join(__dirname, 'pep.html'), 'utf8');
+const PEP_HTML = fs.readFileSync(path.join(__dirname, 'pep.html'), 'utf8')
+  .replace('<!-- PEP_PDF_JS -->', '<script>\n' + PEP_PDF_JS + '\n</' + 'script>');
 const PEP_ICON = '<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>';
 const PEP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PEP_ICON + '</svg>';
 

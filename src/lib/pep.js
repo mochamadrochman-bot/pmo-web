@@ -21,29 +21,119 @@ const pepWbs = require('./pep-wbs');
 const cpm = require('./cpm');
 
 const CLUSTERS = [
-  { id: 'C1', title: '1. Baseline (Lingkup, Jadwal, Biaya, Progres)', babs: [1, 2, 3, 4] },
-  { id: 'C2', title: '2. Organisasi & Tata Kelola Dokumen', babs: [5, 6, 13] },
-  { id: 'C3', title: '3. Risiko, Pengadaan, Mutu & K3L', babs: [7, 8, 9, 10] },
-  { id: 'C4', title: '4. Interface & Pelaporan', babs: [11, 12] },
-  { id: 'C5', title: '5. Perubahan & Penutupan Proyek', babs: [14, 15] },
+  { id: 'C1', title: '1. Baseline (Lingkup, Jadwal, Biaya, Progres)', titleEn: '1. Baseline (Scope, Schedule, Cost, Progress)', babs: [1, 2, 3, 4] },
+  { id: 'C2', title: '2. Organisasi & Tata Kelola Dokumen', titleEn: '2. Organization & Document Governance', babs: [5, 6, 13] },
+  { id: 'C3', title: '3. Risiko, Pengadaan, Mutu & K3L', titleEn: '3. Risk, Procurement, Quality & HSE', babs: [7, 8, 9, 10] },
+  { id: 'C4', title: '4. Interface & Pelaporan', titleEn: '4. Interface & Project Reporting', babs: [11, 12] },
+  { id: 'C5', title: '5. Perubahan & Penutupan Proyek', titleEn: '5. Change Management & Close-Out', babs: [14, 15] },
 ];
 
 const BAB_META = [
-  { no: 1, cl: 'C1', title: 'Work Breakdown Structure (WBS)', src: 'Lampiran Q, J · EPCC · Master Schedule', def: 'Struktur hierarkis penguraian lingkup pekerjaan proyek menjadi paket-paket kerja terkelola (Disiplin → Fasilitas → Kategori → Jenis Pekerjaan).' },
-  { no: 2, cl: 'C1', title: 'Jadwal Proyek (Project Schedule)', src: 'Lampiran K, L, M · Master Schedule', def: 'Rencana lini masa proyek terintegrasi yang memuat jalur kritis (critical path), kurva S rencana, dan tonggak capaian (milestone) kontrak.' },
-  { no: 3, cl: 'C1', title: 'Pengendalian Biaya & Anggaran', src: 'Lampiran K, N, G, Q · FX', def: 'Kerangka alokasi anggaran, jadwal pembayaran/termin, amortisasi uang muka, pajak, serta pemantauan jaminan dan asuransi proyek.' },
-  { no: 4, cl: 'C1', title: 'Metode Pengukuran Kemajuan', src: 'Dashboard Mingguan · EPCC (Opsional Lampiran Q)', def: 'Prosedur objektif perhitungan progres fisik per bidang (Engineering, Procurement, Construction, Commissioning), bobot disiplin, dan batas cut-off.' },
-  { no: 5, cl: 'C2', title: 'Penetapan Tim Pelaksana Proyek', src: 'Struktur Organisasi Proyek · Lampiran B, C, E, O', def: 'Susunan struktur organisasi proyek (Pemilik & Kontraktor), penetapan pejabat kunci, personil start-up, dan komposisi minimal personel K3.' },
-  { no: 6, cl: 'C2', title: 'Review & Approval Dokumen', src: 'Lampiran Q (90-04) · Engineering', def: 'Tata cara penelaahan dan persetujuan dokumen teknis/enjiniring (IFR, IFA, IFC/IFU) beserta SLA waktu review dan mekanisme notifikasi.' },
-  { no: 7, cl: 'C3', title: 'Manajemen Risiko', src: 'pep_register (RISIKO) · Weekly · Isu', def: 'Kerangka pengelolaan risiko proyek menggunakan Matriks 5×5 (Likelihood × Impact), identifikasi Risk Register, Risk Owner, dan rencana mitigasi.' },
-  { no: 8, cl: 'C3', title: 'Pengendalian Pengadaan & Pemasok', src: 'Lampiran J, N · Procurement', def: 'Strategi pengadaan barang/jasa lokal & impor (FAT/FOB/MOS), daftar pemasok utama, serta pengendalian komitmen dan jaminan TKDN.' },
-  { no: 9, cl: 'C3', title: 'Manajemen Mutu (QA/QC)', src: 'Lampiran L, Q · Commissioning', def: 'Rencana penjaminan dan pengendalian mutu, persetujuan inspeksi oleh Pemilik, tahapan pengujian, serta pengendalian Punch List (A/B/C).' },
-  { no: 10, cl: 'C3', title: 'Keselamatan, Kesehatan Kerja & Lingkungan', src: 'Lampiran O · HSE Plan · ktr_weekly', def: 'Penerapan sistem manajemen K3L mengacu pada HSE Plan awal proyek dan persyaratan kontrak (PQ, JSA/HIRADC, HAZOP/HAZID, PSSR, P2K3, laporan lingkungan).' },
-  { no: 11, cl: 'C4', title: 'Pengelolaan Interface & Koordinasi', src: 'Lampiran P, Q · MoM', def: 'Tata kelola antarmuka (battery limit), lingkup penyediaan Pemilik, proteksi operasi pabrik eksisting, dan protokol koordinasi formal.' },
-  { no: 12, cl: 'C4', title: 'Pelaporan Proyek', src: 'Lampiran Q · 5 Modul Laporan', def: 'Standar sistem, jadwal, dan format laporan kemajuan mingguan, bulanan, rapat manajemen, serta penerbitan risalah rapat (MoM).' },
-  { no: 13, cl: 'C2', title: 'Dokumentasi & Manajemen Data', src: 'Lampiran Q (90-01, 90-03) · DocControl', def: 'Standar penomoran dokumen/gambar/equipment/pipa, kode korespondensi, pengarsipan Drive tim proyek, dan indeksasi OCR gratis.' },
-  { no: 14, cl: 'C5', title: 'Rencana Manajemen Perubahan (CCB)', src: 'Lampiran Q (90-06) · Addendum', def: 'Prosedur penanganan usulan perubahan lingkup, jadwal, atau biaya (CN → CP → CO) melalui Change Control Board dan Change Log bulanan.' },
-  { no: 15, cl: 'C5', title: 'Handover & Penutupan Proyek', src: 'Lampiran L, M, N · Lifecycle', def: 'Tata cara Mechanical Completion, Performance Test, PHO, Jaminan Pemeliharaan, FHO, Close-Out Report, dan pembelajaran proyek (Lessons Learned).' },
+  {
+    no: 1, cl: 'C1',
+    title: 'Work Breakdown Structure (WBS)', titleEn: 'Work Breakdown Structure (WBS)',
+    src: 'Lampiran Q, J · EPCC · Master Schedule', srcEn: 'Appendix Q, J · EPCC · Master Schedule',
+    def: 'Struktur hierarkis penguraian lingkup pekerjaan proyek menjadi paket-paket kerja terkelola (Disiplin → Fasilitas → Kategori → Jenis Pekerjaan).',
+    defEn: 'Hierarchical breakdown of the project scope of work into manageable work packages (Discipline → Facility → Category → Work Type).',
+  },
+  {
+    no: 2, cl: 'C1',
+    title: 'Jadwal Proyek (Project Schedule)', titleEn: 'Project Schedule & Critical Path',
+    src: 'Lampiran K, L, M · Master Schedule', srcEn: 'Appendix K, L, M · Master Schedule',
+    def: 'Rencana lini masa proyek terintegrasi yang memuat jalur kritis (critical path), kurva S rencana, dan tonggak capaian (milestone) kontrak.',
+    defEn: 'Integrated project timeline incorporating the critical path, planned S-curve, and contractual milestones.',
+  },
+  {
+    no: 3, cl: 'C1',
+    title: 'Pengendalian Biaya & Anggaran', titleEn: 'Cost Control & Budgeting',
+    src: 'Lampiran K, N, G, Q · FX', srcEn: 'Appendix K, N, G, Q · FX',
+    def: 'Kerangka alokasi anggaran, jadwal pembayaran/termin, amortisasi uang muka, pajak, serta pemantauan jaminan dan asuransi proyek.',
+    defEn: 'Budget allocation framework, monthly payment/milestone schedule, down payment amortization, taxes, and monitoring of project bonds and insurances.',
+  },
+  {
+    no: 4, cl: 'C1',
+    title: 'Metode Pengukuran Kemajuan', titleEn: 'Progress Measurement Methodology',
+    src: 'Dashboard Mingguan · EPCC (Opsional Lampiran Q)', srcEn: 'Weekly Dashboard · EPCC (Optional Appendix Q)',
+    def: 'Prosedur objektif perhitungan progres fisik per bidang (Engineering, Procurement, Construction, Commissioning), bobot disiplin, dan batas cut-off.',
+    defEn: 'Objective procedure for calculating physical progress across Engineering, Procurement, Construction, and Commissioning, discipline weightings, and cut-off rules.',
+  },
+  {
+    no: 5, cl: 'C2',
+    title: 'Penetapan Tim Pelaksana Proyek', titleEn: 'Project Execution Organization',
+    src: 'Struktur Organisasi Proyek · Lampiran B, C, E, O', srcEn: 'Project Organization Chart · Appendix B, C, E, O',
+    def: 'Susunan struktur organisasi proyek (Pemilik & Kontraktor), penetapan pejabat kunci, personil start-up, dan komposisi minimal personel K3.',
+    defEn: 'Project organization structure (Owner & Contractor), appointment of key personnel, start-up team, and minimum HSE staffing requirements.',
+  },
+  {
+    no: 6, cl: 'C2',
+    title: 'Review & Approval Dokumen', titleEn: 'Document Review & Approval',
+    src: 'Lampiran Q (90-04) · Engineering', srcEn: 'Appendix Q (90-04) · Engineering',
+    def: 'Tata cara penelaahan dan persetujuan dokumen teknis/enjiniring (IFR, IFA, IFC/IFU) beserta SLA waktu review dan mekanisme notifikasi.',
+    defEn: 'Procedure for reviewing and approving engineering deliverables (IFR, IFA, IFC/IFU), review SLA timelines, and notification mechanisms.',
+  },
+  {
+    no: 7, cl: 'C3',
+    title: 'Manajemen Risiko', titleEn: 'Risk Management',
+    src: 'pep_register (RISIKO) · Weekly · Isu', srcEn: 'Risk Register · Weekly · Management Issues',
+    def: 'Kerangka pengelolaan risiko proyek menggunakan Matriks 5×5 (Likelihood × Impact), identifikasi Risk Register, Risk Owner, dan rencana mitigasi.',
+    defEn: 'Project risk management framework using a 5×5 Matrix (Likelihood × Impact), Risk Register identification, Risk Owners, and mitigation plans.',
+  },
+  {
+    no: 8, cl: 'C3',
+    title: 'Pengendalian Pengadaan & Pemasok', titleEn: 'Procurement & Vendor Control',
+    src: 'Lampiran J, N · Procurement', srcEn: 'Appendix J, N · Procurement',
+    def: 'Strategi pengadaan barang/jasa lokal & impor (FAT/FOB/MOS), daftar pemasok utama, serta pengendalian komitmen dan jaminan TKDN.',
+    defEn: 'Local and overseas procurement strategy (FAT/FOB/MOS), approved vendor list, and local content (TKDN) commitment and bond control.',
+  },
+  {
+    no: 9, cl: 'C3',
+    title: 'Manajemen Mutu (QA/QC)', titleEn: 'Quality Management (QA/QC)',
+    src: 'Lampiran L, Q · Commissioning', srcEn: 'Appendix L, Q · Commissioning',
+    def: 'Rencana penjaminan dan pengendalian mutu, persetujuan inspeksi oleh Pemilik, tahapan pengujian, serta pengendalian Punch List (A/B/C).',
+    defEn: 'Quality assurance and quality control plan, Owner inspection witness/approval, testing stages, and Punch List (Category A/B/C) close-out control.',
+  },
+  {
+    no: 10, cl: 'C3',
+    title: 'Keselamatan, Kesehatan Kerja & Lingkungan', titleEn: 'Health, Safety & Environment (HSE)',
+    src: 'Lampiran O · HSE Plan · ktr_weekly', srcEn: 'Appendix O · HSE Plan · Weekly HSE',
+    def: 'Penerapan sistem manajemen K3L mengacu pada HSE Plan awal proyek dan persyaratan kontrak (PQ, JSA/HIRADC, HAZOP/HAZID, PSSR, P2K3, laporan lingkungan).',
+    defEn: 'Implementation of the HSE management system referring to the project HSE Plan and contract requirements (PQ, JSA/HIRADC, HAZOP/HAZID, PSSR, P2K3, environmental reporting).',
+  },
+  {
+    no: 11, cl: 'C4',
+    title: 'Pengelolaan Interface & Koordinasi', titleEn: 'Interface Management & Coordination',
+    src: 'Lampiran P, Q · MoM', srcEn: 'Appendix P, Q · MoM',
+    def: 'Tata kelola antarmuka (battery limit), lingkup penyediaan Pemilik, proteksi operasi pabrik eksisting, dan protokol koordinasi formal.',
+    defEn: 'Battery-limit interface governance, Owner-supplied scope/utilities, protection of existing plant operations, and formal coordination protocols.',
+  },
+  {
+    no: 12, cl: 'C4',
+    title: 'Pelaporan Proyek', titleEn: 'Project Reporting & Meetings',
+    src: 'Lampiran Q · 5 Modul Laporan', srcEn: 'Appendix Q · Reporting Modules',
+    def: 'Standar sistem, jadwal, dan format laporan kemajuan mingguan, bulanan, rapat manajemen, serta penerbitan risalah rapat (MoM).',
+    defEn: 'Standardized reporting system, schedules, and formats for weekly/monthly progress reports, management reviews, and Minutes of Meeting (MoM) issuance.',
+  },
+  {
+    no: 13, cl: 'C2',
+    title: 'Dokumentasi & Manajemen Data', titleEn: 'Documentation & Data Control',
+    src: 'Lampiran Q (90-01, 90-03) · DocControl', srcEn: 'Appendix Q (90-01, 90-03) · DocControl',
+    def: 'Standar penomoran dokumen/gambar/equipment/pipa, kode korespondensi, pengarsipan Drive tim proyek, dan indeksasi OCR gratis.',
+    defEn: 'Document, drawing, equipment, and piping numbering standards, correspondence coding, project Drive archiving, and OCR indexing.',
+  },
+  {
+    no: 14, cl: 'C5',
+    title: 'Rencana Manajemen Perubahan (CCB)', titleEn: 'Change Management Plan (CCB)',
+    src: 'Lampiran Q (90-06) · Addendum', srcEn: 'Appendix Q (90-06) · Addendum',
+    def: 'Prosedur penanganan usulan perubahan lingkup, jadwal, atau biaya (CN → CP → CO) melalui Change Control Board dan Change Log bulanan.',
+    defEn: 'Procedure for managing scope, schedule, or cost changes (CN → CP → CO) through the Change Control Board and monthly Change Log.',
+  },
+  {
+    no: 15, cl: 'C5',
+    title: 'Handover & Penutupan Proyek', titleEn: 'Handover & Project Close-Out',
+    src: 'Lampiran L, M, N · Lifecycle', srcEn: 'Appendix L, M, N · Lifecycle',
+    def: 'Tata cara Mechanical Completion, Performance Test, PHO, Jaminan Pemeliharaan, FHO, Close-Out Report, dan pembelajaran proyek (Lessons Learned).',
+    defEn: 'Procedures for Mechanical Completion, Performance Test, PHO, Maintenance Bond, FHO, Close-Out Report, and project Lessons Learned.',
+  },
 ];
 
 const MONTHS_ID = {
@@ -1031,7 +1121,7 @@ async function getPepData(user, projectId, reqRev) {
 
   const rev = activeDoc.rev;
   const [babQ, kontrakQ, terminQ, bobotQ, regQ] = await Promise.all([
-    db.query('select bab, ketentuan, sumber, catatan, lengkap, updated_by, updated_at from pep_bab where project_id = $1 and rev = $2 order by bab', [pid, rev]),
+    db.query('select bab, ketentuan, ketentuan_en, sumber, catatan, lengkap, updated_by, updated_at from pep_bab where project_id = $1 and rev = $2 order by bab', [pid, rev]),
     db.query('select data, updated_by, updated_at from pep_kontrak where project_id = $1', [pid]),
     db.query('select id, no, bulan, pct_cum, pct, nilai, um_potong, pph, bersih, milestone, catatan from pep_termin where project_id = $1 order by no', [pid]),
     db.query('select id, bidang, disiplin, tahap, bobot, sumber from pep_bobot where project_id = $1 order by bidang, id', [pid]),
@@ -1091,8 +1181,12 @@ async function getPepData(user, projectId, reqRev) {
       no: m.no,
       cl: m.cl,
       title: m.title,
+      titleEn: m.titleEn || m.title,
       src: m.src,
+      srcEn: m.srcEn || m.src,
       ketentuan: saved && saved.ketentuan ? saved.ketentuan : m.def,
+      ketentuanEn: saved && saved.ketentuan_en ? saved.ketentuan_en : '',
+      defEn: m.defEn || m.def,
       isDefaultText: !(saved && saved.ketentuan),
       sumber: saved && Array.isArray(saved.sumber) ? saved.sumber : [],
       catatan: saved ? saved.catatan : '',
@@ -1168,17 +1262,20 @@ async function saveBab(user, body) {
 
   await ensureRev0(pid);
   const sumber = Array.isArray(body.sumber) ? body.sumber.slice(0, 20) : [];
+  const hasEn = body.ketentuanEn !== undefined;
+  const ketEn = hasEn ? String(body.ketentuanEn || '').slice(0, 20000) : null;
   await db.query(
-    `insert into pep_bab (project_id, rev, bab, ketentuan, sumber, catatan, lengkap, updated_by, updated_at)
-     values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, now())
+    `insert into pep_bab (project_id, rev, bab, ketentuan, ketentuan_en, sumber, catatan, lengkap, updated_by, updated_at)
+     values ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, now())
      on conflict (project_id, rev, bab) do update set
        ketentuan = excluded.ketentuan,
+       ketentuan_en = case when $10 then excluded.ketentuan_en else pep_bab.ketentuan_en end,
        sumber = excluded.sumber,
        catatan = excluded.catatan,
        lengkap = excluded.lengkap,
        updated_by = excluded.updated_by,
        updated_at = now()`,
-    [pid, rev, bab, String(body.ketentuan || '').slice(0, 20000), JSON.stringify(sumber), String(body.catatan || '').slice(0, 5000), !!body.lengkap, user.username]
+    [pid, rev, bab, String(body.ketentuan || '').slice(0, 20000), ketEn, JSON.stringify(sumber), String(body.catatan || '').slice(0, 5000), !!body.lengkap, user.username, hasEn]
   );
   return { ok: true, projectId: pid, rev, bab };
 }
@@ -1546,8 +1643,8 @@ async function buatRevisi(user, body) {
     await client.query('begin');
     await client.query(`insert into pep_docs (project_id, rev, status, alasan) values ($1, $2, 'DRAF', $3)`, [pid, nextRev, alasan]);
     await client.query(
-      `insert into pep_bab (project_id, rev, bab, ketentuan, sumber, catatan, lengkap, updated_by)
-       select project_id, $2, bab, ketentuan, sumber, catatan, lengkap, $3
+      `insert into pep_bab (project_id, rev, bab, ketentuan, ketentuan_en, sumber, catatan, lengkap, updated_by)
+       select project_id, $2, bab, ketentuan, ketentuan_en, sumber, catatan, lengkap, $3
        from pep_bab where project_id = $1 and rev = $4`,
       [pid, nextRev, user.username, prev]
     );
