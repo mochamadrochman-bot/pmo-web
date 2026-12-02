@@ -196,16 +196,36 @@ function pepPdfClientScript() {
 
   function fmtDateLocale(v, lang) {
     if (!v) return '—';
-    const t = new Date(v);
-    if (isNaN(t.getTime())) return String(v);
+    const s = String(v).trim();
+    const mId = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const mEn = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const M = lang === 'en' ? mEn : mId;
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) {
+      const y = iso[1], mo = parseInt(iso[2], 10) - 1, d = parseInt(iso[3], 10);
+      if (mo >= 0 && mo < 12) return lang === 'en' ? (M[mo] + ' ' + d + ', ' + y) : (d + ' ' + M[mo] + ' ' + y);
+    }
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      const d = parseInt(dmy[1], 10), mo = parseInt(dmy[2], 10) - 1, y = dmy[3];
+      if (mo >= 0 && mo < 12) return lang === 'en' ? (M[mo] + ' ' + d + ', ' + y) : (d + ' ' + M[mo] + ' ' + y);
+    }
+    const t = new Date(s);
+    if (isNaN(t.getTime())) return s;
     return t.toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function fmtPeriod(a, b, lang) {
+    const da = fmtDateLocale(a, lang), db = fmtDateLocale(b, lang);
+    if (da === '—' && db === '—') return '—';
+    return lang === 'en' ? (da + ' – ' + db) : (da + ' s.d. ' + db);
   }
 
   function countRegs(registers, jenis) {
     return (registers || []).filter(function (r) { return r.jenis === jenis; }).length;
   }
 
-  function buildContext(d, wbs, helpers) {
+  function buildContext(d, wbs, helpers, lang) {
     const k = d.kontrak || {};
     const live = d.live || {};
     const p = live.profile || {};
@@ -232,16 +252,16 @@ function pepPdfClientScript() {
       d, k, live, p, w, ms, rows, wbs,
       title: d.projectName || d.projectId || '—',
       contractor: p.contractor || '—',
-      contractStr: p.contract ? helpers.fmtRpM(p.contract) : '—',
-      start: p.startDate || '—',
-      finish: p.finishDate || '—',
+      contractStr: p.contract ? helpers.fmtRpFull(p.contract, lang) : '—',
+      start: fmtDateLocale(p.startDate, lang),
+      finish: fmtDateLocale(p.finishDate, lang),
       durM: rows.length || 0,
       bobotE, bobotP, bobotC, bobotCom,
       ownPm, ctrPm,
       ownMgrCount: (Array.isArray(own.managers) ? own.managers : []).filter(function (m) { return String(m.nama || '').trim(); }).length,
       ctrMgrCount: (Array.isArray(ctr.managers) ? ctr.managers : []).filter(function (m) { return String(m.nama || '').trim(); }).length,
       cpmSummary,
-      fmtNum: helpers.fmtNum,
+      fmtNum: function (v, dec) { return helpers.fmtNum(v, dec, lang); },
       esc: helpers.esc,
     };
   }
@@ -493,7 +513,7 @@ function pepPdfClientScript() {
     const org = (k.org && k.org.owner) || {};
     const pm = org.pm || {};
     const title = d.projectName || d.projectId;
-    const ctx = buildContext(d, wbs, opts);
+    const ctx = buildContext(d, wbs, opts, lang);
 
     const kv = function (rows) {
       return '<table class="pr-kv">' + rows.map(function (r) {
@@ -522,8 +542,8 @@ function pepPdfClientScript() {
       '<div class="pr-ttl">' + esc(L.title) + '</div><div class="pr-prj">' + esc(title) + '</div>' +
       kv([
         [L.contractor, esc(p.contractor || '—')],
-        [L.contractVal, esc(p.contract ? opts.fmtRpM(p.contract) : '—') + (p.contractNote ? '<br><small>' + esc(p.contractNote) + '</small>' : '')],
-        [L.period, esc((p.startDate || '—') + ' – ' + (p.finishDate || '—'))],
+        [L.contractVal, esc(p.contract ? opts.fmtRpFull(p.contract, lang) : '—') + (p.contractNote ? '<br><small>' + esc(p.contractNote) + '</small>' : '')],
+        [L.period, esc(fmtPeriod(p.startDate, p.finishDate, lang))],
         [L.rev, 'Rev ' + esc(d.doc.rev)],
         [L.status, frozen ? esc(L.approvedTag) + ' · ' + esc(fmtDateLocale(d.doc.approvedAt, lang)) : esc(L.draftTag)],
       ]) + '</section>';
@@ -556,8 +576,8 @@ function pepPdfClientScript() {
       kv([
         [L.projLbl, esc(title)],
         [L.contractor, esc(p.contractor || '—')],
-        [L.contractVal, esc(p.contract ? opts.fmtRpM(p.contract) : '—')],
-        [L.period, esc((p.startDate || '—') + ' – ' + (p.finishDate || '—'))],
+        [L.contractVal, esc(p.contract ? opts.fmtRpFull(p.contract, lang) : '—')],
+        [L.period, esc(fmtPeriod(p.startDate, p.finishDate, lang))],
         [L.umPph, esc((opts.pepHas(k.um_pct) ? k.um_pct + '%' : '—') + ' / ' + (opts.pepHas(k.pph_pct) ? k.pph_pct + '%' : '—'))],
         [L.bondTkdn, esc((opts.pepHas(k.jaminan_pelaksanaan_pct) ? k.jaminan_pelaksanaan_pct + '%' : '—') + ' / ' + (k.jaminan_tkdn_pct || 5) + '%')],
         [L.slaRev, esc((k.review_days || 7) + ' ' + L.daysWord + ' + ' + L.notifWord + ' ' + (k.review_notif_days || 3) + ' ' + L.daysWord)],
@@ -627,11 +647,11 @@ function pepPdfClientScript() {
 
     if (cpAll && (cpAll.chain || []).length) {
       const cpr = function (x, i) {
-        return '<tr><td class="n">' + (i + 1) + '</td><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + (x.wbs2 ? '<div class="pep-cpm-w">' + esc(x.wbs2) + '</div>' : '') + '</td><td class="n">' + (x.tipe === 'T' ? x.dur + ' ' + L.cpmHk : L.cpmMs) + '</td><td>' + esc(opts.pepD(x.rencMulai)) + '</td><td>' + esc(opts.pepD(x.rencSelesai)) + '</td><td class="n">' + (x.tf == null ? '—' : x.tf) + '</td></tr>';
+        return '<tr><td class="n">' + (i + 1) + '</td><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + (x.wbs2 ? '<div class="pep-cpm-w">' + esc(x.wbs2) + '</div>' : '') + '</td><td class="n">' + (x.tipe === 'T' ? x.dur + ' ' + L.cpmHk : L.cpmMs) + '</td><td>' + esc(opts.pepD(x.rencMulai, lang)) + '</td><td>' + esc(opts.pepD(x.rencSelesai, lang)) + '</td><td class="n">' + (x.tf == null ? '—' : x.tf) + '</td></tr>';
       };
       h += '<section class="pr-page"><div class="pr-bab-no">' + esc(L.lampUpper) + ' E</div><h2>' + esc(L.appE) + '</h2>' +
-        '<div class="pr-src">' + esc(L.cpmSrc) + ' ' + esc(cpAll.rev.no) + ' · ' + opts.fmtNum(cpAll.chainTotal, 0) + ' ' + esc(L.cpmFloat) +
-        (cpAll.chainTotal > cpAll.chain.length ? ' (' + esc(L.cpmFirst) + ' ' + opts.fmtNum(cpAll.chain.length, 0) + ' ' + esc(L.cpmSorted) + ')' : ', ' + esc(L.cpmSortedAll)) +
+        '<div class="pr-src">' + esc(L.cpmSrc) + ' ' + esc(cpAll.rev.no) + ' · ' + opts.fmtNum(cpAll.chainTotal, 0, lang) + ' ' + esc(L.cpmFloat) +
+        (cpAll.chainTotal > cpAll.chain.length ? ' (' + esc(L.cpmFirst) + ' ' + opts.fmtNum(cpAll.chain.length, 0, lang) + ' ' + esc(L.cpmSorted) + ')' : ', ' + esc(L.cpmSortedAll)) +
         '. ' + esc(L.cpmNote) + '</div>' +
         '<table class="pep-tbl pep-cpm-t"><thead><tr><th class="n">No</th><th>' + esc(L.cpmCode) + '</th><th>' + esc(L.cpmAct) + '</th><th class="n">' + esc(L.cpmDur) + '</th><th>' + esc(L.cpmStart) + '</th><th>' + esc(L.cpmEnd) + '</th><th class="n">' + esc(L.cpmTf) + '</th></tr></thead><tbody>' + cpAll.chain.map(cpr).join('') + '</tbody></table></section>';
     }
@@ -667,7 +687,7 @@ function pepPdfClientScript() {
       '<' + 'style>' + opts.styles + '\n' + css + opts.pepEnd('style') + opts.pepEnd('head') + '<' + 'body>' + h + opts.pepEnd('body') + opts.pepEnd('html');
   }
 
-  window.pepPdf = { tr, buildPrintHtml };
+  window.pepPdf = { tr, fmtDateLocale, buildPrintHtml };
 }
 
 module.exports = {
