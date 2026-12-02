@@ -802,7 +802,7 @@ function renderRencanaHtml(babNo, lang){
     }
     const src = d.terminSource === 'IMPOR' ? T('jadwal versi kontrak (impor)', 'contractual schedule (imported)') : T('rencana kumulatif bulanan &amp; milestone di <b>Tambah/Edit Proyek</b>', 'monthly cumulative plan &amp; milestones from Project Setup');
     return kpi + pepPlanChart(rows, L) +
-      '<p style="font-size:12px;color:var(--muted);margin:10px 0 6px">' + T('Rencana per cut-off bulanan (' + (isPdf ? 'Rupiah' : 'juta rupiah') + ') · sumber: ', 'Monthly cut-off plan (' + (isPdf ? 'IDR' : 'IDR million') + ') · source: ') + src + '. ' + T('Tagihan = % progres rencana bulan itu × nilai kontrak.', 'Billing = monthly planned progress % × contract value.') + '</p>' +
+      '<p style="font-size:12px;color:var(--muted);margin:10px 0 6px">' + (isPdf ? T('Rencana per cut-off bulanan (Rupiah). Tagihan = % progres rencana bulan itu × nilai kontrak.', 'Monthly cut-off plan (IDR). Billing = monthly planned progress % × contract value.') : (T('Rencana per cut-off bulanan (juta rupiah) · sumber: ', 'Monthly cut-off plan (IDR million) · source: ') + src + '. ' + T('Tagihan = % progres rencana bulan itu × nilai kontrak.', 'Billing = monthly planned progress % × contract value.'))) + '</p>' +
       '<div style="overflow:auto;max-height:420px"><table class="pep-tbl"><thead><tr><th>' + T('Bln', 'Mo') + '</th><th>' + T('Cut-off', 'Cut-off') + '</th><th class="n">' + T('Progres Bulan Ini', 'Monthly Progress') + '</th><th class="n">' + T('Kumulatif', 'Cumulative') + '</th><th class="n">' + T('Rencana Tagihan', 'Planned Billing') + '</th><th>' + T('Milestone Fisik', 'Physical Milestone') + '</th></tr></thead><tbody>' +
       rows.map(function(r){ return '<tr><td>' + r.no + '</td><td>' + esc(r.bulan) + '</td><td class="n">' + (r.pct != null ? nm(r.pct) + '%' : '—') + '</td><td class="n">' + (r.pct_cum != null ? nm(r.pct_cum) + '%' : '—') + '</td><td class="n">' + (r.nilai != null ? (isPdf ? nm(r.nilai, 0) : nm(r.nilai / 1e6)) : '—') + '</td><td>' + esc(r.milestone || '—') + '</td></tr>'; }).join('') +
       '<tr><td colspan="2"><b>Total</b></td><td class="n"><b>' + nm(rows.reduce(function(a, r){ return a + (r.pct || 0); }, 0)) + '%</b></td><td></td><td class="n"><b>' + (totTag ? (isPdf ? nm(totTag, 0) : nm(totTag / 1e6)) : '—') + '</b></td><td></td></tr>' +
@@ -812,14 +812,14 @@ function renderRencanaHtml(babNo, lang){
     return '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>' + T('Nilai Kontrak', 'Contract Value') + '</small><b>' + rp(p.contract) + '</b>' + (p.contractNote ? '<small style="margin-top:3px">' + esc(p.contractNote) + '</small>' : '') + '</div>' +
       '<div class="pep-kpi"><small>' + T('Nilai Investasi FS', 'FS Investment Value') + '</small><b>' + rp(p.fsTotal) + '</b></div>' +
-      '<div class="pep-kpi"><small>' + T('RKAP Tahun Berjalan', 'Current Year Budget (RKAP)') + '</small><b>' + rp(p.rkapYear) + '</b></div>' +
+      (!isPdf ? '<div class="pep-kpi"><small>RKAP Tahun Berjalan</small><b>' + rp(p.rkapYear) + '</b></div>' : '') +
       '<div class="pep-kpi"><small>' + T('Uang Muka / PPh', 'Advance Payment / WHT') + '</small><b>' + esc((k.um_pct || '—') + '% / ' + (k.pph_pct || '—') + '%') + '</b></div>' +
       '<div class="pep-kpi"><small>' + T('Jaminan / Asuransi', 'Bonds / Insurance') + '</small><b>' + live.docs.bonds.length + ' ' + T('Polis', 'Policies') + '</b></div>' +
       '</div>' + pepPayTable(d, isPdf ? L : null) +
       (live.docs.bonds.length ? '<table class="pep-tbl"><thead><tr><th>' + T('Kategori', 'Category') + '</th><th>' + T('Judul', 'Title') + '</th><th>' + T('Berlaku Sampai', 'Valid Until') + '</th></tr></thead><tbody>' +
         live.docs.bonds.slice(0, 12).map(function(b){
           return '<tr><td>' + esc(b.kat) + '</td><td>' + esc(b.judul) + '</td><td>' + esc(dt(b.berlakuSampai)) + '</td></tr>';
-        }).join('') + '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">' + T('Data jaminan &amp; asuransi ditarik otomatis dari Document Control.', 'Bond &amp; insurance records are retrieved automatically from Document Control.') + '</p>');
+        }).join('') + '</tbody></table>' : '<p style="font-size:12.5px;color:var(--muted);margin:0">' + T('Data jaminan &amp; asuransi belum tercatat.', 'No bond &amp; insurance records yet.') + '</p>');
   }
   if (babNo === 4) {
     const kSum = { E: 0, P: 0, C: 0, COM: 0 };
@@ -1194,13 +1194,15 @@ function pepD(s, lang){
   return s.slice(8, 10) + ' ' + M[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
 }
 function pepCpmHtml(c, finishTarget, lang){
+  const isPdf = lang === 'id' || lang === 'en';
   const T = function(id, en){ return lang === 'en' ? en : id; };
   const D = function(s){ return pepD(s, lang); };
   const N = function(v, dec){ return fmtNum(v, dec, lang); };
-  if (!c) return '<h4 class="pep-cpm-h">' + T('Lintasan Kritis (Master Schedule)', 'Critical Path (Master Schedule)') + '</h4><p style="font-size:12.5px;color:var(--muted);margin:0">' + T('File XML jadwal (Primavera P6 / MS Project) belum diimpor di <b>Master Schedule</b>. Setelah tim proyek mengimpornya, lintasan kritis tampil otomatis di sini.', 'Schedule XML file (Primavera P6 / MS Project) has not been imported in <b>Master Schedule</b> yet.') + '</p>';
+  if (!c) return '<h4 class="pep-cpm-h">' + T('Lintasan Kritis (Master Schedule)', 'Critical Path (Master Schedule)') + '</h4><p style="font-size:12.5px;color:var(--muted);margin:0">' + T('Jadwal rinci (CPM) belum tersedia.', 'Detailed CPM schedule is not yet available.') + '</p>';
   const gap = finishTarget && c.finish ? Math.round((Date.parse(c.finish) - Date.parse(finishTarget)) / 864e5) : null;
-  const head = '<h4 class="pep-cpm-h">' + T('Lintasan Kritis · Master Schedule Rev ', 'Critical Path · Master Schedule Rev ') + esc(c.rev.no) + '</h4>' +
-    '<div class="pep-cpm-src">' + T('Sumber', 'Source') + ': <b>' + esc(c.rev.file || T('(tanpa nama file)', '(unnamed file)')) + '</b> · ' + esc(({ P6: 'Primavera P6', MSP: 'MS Project', MANUAL: T('Perubahan manual', 'Manual edit') })[c.rev.source] || c.rev.source || '') + ' · data date ' + esc(D(c.rev.dataDate)) + ' · ' + T('diimpor ', 'imported by ') + esc(c.rev.by || '—') + '. ' + T('Angka sama dengan halaman Master Schedule.', 'Aligned with Master Schedule module.') + '</div>' +
+  const srcLine = isPdf ? '' : ('<div class="pep-cpm-src">Sumber: <b>' + esc(c.rev.file || '(tanpa nama file)') + '</b> · ' + esc(({ P6: 'Primavera P6', MSP: 'MS Project', MANUAL: 'Perubahan manual' })[c.rev.source] || c.rev.source || '') + ' · data date ' + esc(D(c.rev.dataDate)) + ' · diimpor ' + esc(c.rev.by || '—') + '. Angka sama dengan halaman Master Schedule.</div>');
+  const head = '<h4 class="pep-cpm-h">' + T('Lintasan Kritis · Jadwal Proyek Rev ', 'Critical Path · Project Schedule Rev ') + esc(c.rev.no) + '</h4>' +
+    srcLine +
     '<div class="pep-krow">' +
       '<div class="pep-kpi"><small>' + T('Aktivitas · Hubungan', 'Activities · Links') + '</small><b>' + N(c.actCount, 0) + ' · ' + N(c.linkCount, 0) + '</b><small>' + N(c.wbsCount, 0) + ' WBS · ' + N(c.noSucc, 0) + ' ' + T('tanpa successor', 'open-end') + '</small></div>' +
       '<div class="pep-kpi"><small>' + T('Mulai – Selesai (jadwal file)', 'Start – Finish (file schedule)') + '</small><b>' + esc(D(c.start)) + ' – ' + esc(D(c.finish)) + '</b>' + (gap !== null ? '<small>' + (gap > 0 ? '+' + gap + ' ' + T('hari melewati', 'days past') : gap < 0 ? Math.abs(gap) + ' ' + T('hari sebelum', 'days ahead of') : T('tepat', 'on')) + ' ' + T('target kontrak', 'contract target') + '</small>' : '') + '</div>' +
@@ -1239,16 +1241,17 @@ function pepCpSvg(segs){
   return '<svg class="pep-cps-svg" viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Gantt ringkas jalur penentu lintasan kritis">' + g + '</svg>';
 }
 function pepCpSumHtml(c, lang){
+  const isPdf = lang === 'id' || lang === 'en';
   const T = function(id, en){ return lang === 'en' ? en : id; };
   const D = function(s){ return pepD(s, lang); };
   const N = function(v, dec){ return fmtNum(v, dec, lang); };
   const cp = c && c.cp; if (!cp || !(cp.segs || []).length) return '';
   const src = cp.src === 'baseline'
-    ? T('Jalur penentu dari <b>baseline Master Schedule Rev ' + esc(cp.baseRev) + '</b>', 'Driving path from <b>baseline Master Schedule Rev ' + esc(cp.baseRev) + '</b>') + (cp.baseFile ? ' (' + esc(cp.baseFile) + ')' : '') + T(', dibekukan saat baseline ditetapkan.', ', frozen at baseline.')
-    : T('Jalur penentu dari <b>jadwal Master Schedule Rev ' + esc(c.rev.no) + '</b> (lintasan baseline belum tersimpan).', 'Driving path from <b>current Master Schedule Rev ' + esc(c.rev.no) + '</b> (baseline snapshot not yet saved).');
+    ? T('Jalur penentu dari <b>baseline jadwal Rev ' + esc(cp.baseRev) + '</b>.', 'Driving critical chain from <b>baseline schedule Rev ' + esc(cp.baseRev) + '</b>.')
+    : T('Jalur penentu dari <b>jadwal proyek Rev ' + esc(c.rev.no) + '</b>.', 'Driving critical chain from <b>project schedule Rev ' + esc(c.rev.no) + '</b>.');
   const rows = cp.segs.map(function(g, i){ return '<tr><td class="n">' + (i + 1) + '</td><td><b>' + (g.ms ? '<span class="pep-cps-ms">◆</span> ' : '') + esc(g.nm) + '</b>' + (g.code && !g.ms ? '<div class="pep-cpm-w">' + esc(g.code) + (g.up ? ' · ' + esc(g.up) : '') + '</div>' : '') + '</td><td class="n">' + N(g.n, 0) + '</td><td class="c">' + esc(D(g.s)) + '</td><td class="c">' + esc(D(g.f)) + '</td><td class="n">' + (g.ms ? 'milestone' : N(pepCpDays(g.s, g.f), 0) + ' ' + T('hr', 'd')) + '</td></tr>'; }).join('');
   return '<h4 class="pep-cpm-h2">' + T('Ringkasan lintasan kritis', 'Critical path summary') + ' · ' + N(cp.segs.length, 0) + ' ' + T('segmen', 'segments') + ', ' + N(cp.total, 0) + ' ' + T('aktivitas penentu', 'driving activities') + ' (' + (cp.level === 'akt' ? T('per aktivitas', 'by activity') : 'WBS level ' + esc(cp.level)) + ')</h4>' +
-    '<div class="pep-cps-src">' + src + ' ' + T('Jalur penentu = rantai aktivitas kritis yang menentukan tanggal selesai', 'Driving path = critical chain determining project completion') + ' (' + esc(D(cp.start)) + ' – ' + esc(D(cp.finish)) + '); ' + T('aktivitas kritis lain (rantai paralel / ujung terbuka) ada di daftar lengkap (Lampiran E pada dokumen cetak).', 'other critical items are listed in Appendix E.') + '</div>' +
+    '<div class="pep-cps-src">' + src + ' ' + T('Rantai aktivitas penentu menentukan tanggal selesai proyek', 'This driving chain governs project completion') + ' (' + esc(D(cp.start)) + ' – ' + esc(D(cp.finish)) + ')' + (isPdf ? T('; daftar lengkap aktivitas kritis disajikan pada Lampiran E.', '; complete critical activity listing is provided in Appendix E.') : '.') + '</div>' +
     pepCpSvg(cp.segs) +
     '<table class="pep-tbl pep-cps-t"><thead><tr><th class="n">No</th><th>' + T('Segmen (WBS)', 'Segment (WBS)') + '</th><th class="n">' + T('Aktivitas', 'Activities') + '</th><th>' + T('Mulai', 'Start') + '</th><th>' + T('Selesai', 'Finish') + '</th><th class="n">' + T('Durasi', 'Duration') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
@@ -1337,8 +1340,7 @@ function pepPayTable(d, lang){
   const sum = function(k){ return rows.reduce(function(a, r){ return a + (r[k] != null ? Number(r[k]) : 0); }, 0); };
   const has = function(k){ return rows.some(function(r){ return r[k] != null; }); };
   const jt = function(v){ return v == null ? '—' : (isPdf ? fmtNum(Number(v), 0, lang) : fmtNum(Number(v) / 1e6)); };
-  return '<p style="font-size:12px;color:var(--muted);margin:10px 0 6px">' + T('Jadwal bayar bulanan (' + (isPdf ? 'Rupiah' : 'juta rupiah') + ')', 'Monthly payment schedule (' + (isPdf ? 'IDR' : 'IDR million') + ')') + ' · ' +
-      (d.terminSource === 'IMPOR' ? T('versi kontrak (impor)', 'contractual version (imported)') : T('dihitung dari % rencana bulanan × nilai kontrak, potongan dari Data Kontrak', 'calculated from monthly planned % × contract value, deductions per Contract Parameters')) + '</p>' +
+  return '<p style="font-size:12px;color:var(--muted);margin:10px 0 6px">' + (isPdf ? T('Jadwal bayar bulanan (Rupiah)', 'Monthly payment schedule (IDR)') : (T('Jadwal bayar bulanan (juta rupiah) · ', 'Monthly payment schedule (IDR million) · ') + (d.terminSource === 'IMPOR' ? T('versi kontrak (impor)', 'contractual version (imported)') : T('dihitung dari % rencana bulanan × nilai kontrak, potongan dari Data Kontrak', 'calculated from monthly planned % × contract value, deductions per Contract Parameters')))) + '</p>' +
     '<div style="overflow:auto;max-height:340px"><table class="pep-tbl"><thead><tr><th>' + T('Bln', 'Mo') + '</th><th>' + T('Periode', 'Period') + '</th><th class="n">' + T('% Bulan', 'Monthly %') + '</th><th class="n">' + T('Nilai', 'Gross Value') + '</th><th class="n">' + T('Pot. UM', 'DP Ded.') + '</th><th class="n">' + T('PPh', 'WHT') + '</th><th class="n">' + T('Bersih', 'Net Payment') + '</th></tr></thead><tbody>' +
     rows.map(function(r){ return '<tr><td>' + r.no + '</td><td>' + esc(r.bulan || '') + '</td><td class="n">' + (r.pct != null ? fmtNum(r.pct, 2, lang) + '%' : '—') + '</td><td class="n">' + jt(r.nilai) + '</td><td class="n">' + jt(r.um_potong) + '</td><td class="n">' + jt(r.pph) + '</td><td class="n">' + jt(r.bersih) + '</td></tr>'; }).join('') +
     '<tr><td colspan="3"><b>Total</b></td><td class="n"><b>' + jt(sum('nilai')) + '</b></td><td class="n"><b>' + (has('um_potong') ? jt(sum('um_potong')) : '—') + '</b></td><td class="n"><b>' + (has('pph') ? jt(sum('pph')) : '—') + '</b></td><td class="n"><b>' + (has('bersih') ? jt(sum('bersih')) : '—') + '</b></td></tr>' +
@@ -1652,7 +1654,7 @@ function printPep(){
     let html;
     try { html = pepPrintDoc(w, lang); } finally { DATA.canEdit = ce; }
     W.document.open(); W.document.write(html); W.document.close();
-    setTimeout(function(){ try { W.focus(); W.print(); } catch (e) {} }, 700);
+    setTimeout(function(){ try { if (window.pepPdf && window.pepPdf.fillTocPages) window.pepPdf.fillTocPages(W.document); W.focus(); W.print(); } catch (e) {} }, 700);
   }).catch(function(e){ try { W.document.body.textContent = 'Gagal menyiapkan dokumen: ' + e.message; } catch (x) {} });
 }
 

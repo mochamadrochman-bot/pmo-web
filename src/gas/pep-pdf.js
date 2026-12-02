@@ -49,14 +49,12 @@ function pepPdfClientScript() {
       ptTarget: 'Target performance test',
       tonUnit: 'ton',
       pmOwner: 'PM Proyek (Pemilik)',
-      overviewTitle: 'Pendahuluan Umum',
-      overviewSub: 'Konteks Proyek, Tujuan Dokumen & Peta Pelaksanaan',
-      srcLbl: 'Sumber acuan',
-      secOverview: '1. Pengantar & Tujuan Bab',
-      secKetentuan: '2. Ketentuan & Prosedur Pelaksanaan',
-      secCatatan: 'Catatan Penyesuaian Proyek (PIC)',
-      secData: '3. Data Rencana & Penjelasan',
-      secBridge: '4. Keterkaitan Antar Bab',
+      overviewTitle: 'Pendahuluan & Ringkasan Proyek',
+      overviewSub: 'Pendahuluan Umum',
+      secOverview: 'Pengantar',
+      secKetentuan: 'Ketentuan & Prosedur Pelaksanaan',
+      secCatatan: 'Catatan Penyesuaian Proyek',
+      secData: 'Data Rencana',
       wbsL3Note: 'Ringkasan WBS (Level 1–3: fase & disiplin) · rincian lengkap Level 1–7 disajikan pada Lampiran A',
       wbsCode: 'Kode',
       wbsDesc: 'Uraian Pekerjaan',
@@ -140,14 +138,12 @@ function pepPdfClientScript() {
       ptTarget: 'Performance test target',
       tonUnit: 'tons',
       pmOwner: 'Project Manager (Owner)',
-      overviewTitle: 'General Project Overview',
-      overviewSub: 'Project Context, Document Purpose & Execution Roadmap',
-      srcLbl: 'Reference source',
-      secOverview: '1. Chapter Overview & Objectives',
-      secKetentuan: '2. Provisions & Execution Procedures',
-      secCatatan: 'Project-Specific PIC Notes',
-      secData: '3. Baseline Plan Data & Interpretation',
-      secBridge: '4. Cross-Chapter Linkage',
+      overviewTitle: 'General Overview & Project Summary',
+      overviewSub: 'General Introduction',
+      secOverview: 'Overview',
+      secKetentuan: 'Provisions & Execution Procedures',
+      secCatatan: 'Project-Specific Notes',
+      secData: 'Baseline Plan Data',
       wbsL3Note: 'WBS Summary (Level 1–3: phases & disciplines) · complete Level 1–7 breakdown is provided in Appendix A',
       wbsCode: 'Code',
       wbsDesc: 'Work Description',
@@ -534,11 +530,18 @@ function pepPdfClientScript() {
     const cpAll = (d.live && d.live.ms && d.live.ms.cpm) || null;
     if (cpAll && (cpAll.chain || []).length) lampiran.push(['E', L.appE]);
 
-    let h = '';
+    let h = '<div id="prRuler" style="position:absolute;visibility:hidden;height:263mm;width:1px;pointer-events:none"></div>';
     if (!frozen) h += '<div class="pr-wm">' + esc(L.draftWm) + '</div>';
 
-    // 1. Sampul
-    h += '<section class="pr-cover"><div class="pr-org">' + esc(L.org) + '</div>' +
+    // 1. Sampul + Lembar Pengesahan + Riwayat Revisi (1 halaman utuh)
+    const sign = function (role, name, jab, tgl) {
+      return '<td><div class="pr-sg-r">' + esc(role) + '</div><div class="pr-sg-sp"></div>' +
+        '<div class="pr-sg-n">' + esc(name || '……………………………') + '</div>' +
+        '<div class="pr-sg-j">' + esc(jab) + '</div>' +
+        '<div class="pr-sg-d">' + esc(L.dateLbl) + ': ' + esc(tgl) + '</div></td>';
+    };
+    h += '<section class="pr-cover-page">' +
+      '<div class="pr-org">' + esc(L.org) + '</div>' +
       '<div class="pr-ttl">' + esc(L.title) + '</div><div class="pr-prj">' + esc(title) + '</div>' +
       kv([
         [L.contractor, esc(p.contractor || '—')],
@@ -546,33 +549,36 @@ function pepPdfClientScript() {
         [L.period, esc(fmtPeriod(p.startDate, p.finishDate, lang))],
         [L.rev, 'Rev ' + esc(d.doc.rev)],
         [L.status, frozen ? esc(L.approvedTag) + ' · ' + esc(fmtDateLocale(d.doc.approvedAt, lang)) : esc(L.draftTag)],
-      ]) + '</section>';
-
-    // 2. Lembar Pengesahan + Riwayat Revisi
-    const sign = function (role, name, jab, tgl) {
-      return '<td><div class="pr-sg-r">' + esc(role) + '</div><div class="pr-sg-sp"></div>' +
-        '<div class="pr-sg-n">' + esc(name || '……………………………') + '</div>' +
-        '<div class="pr-sg-j">' + esc(jab) + '</div>' +
-        '<div class="pr-sg-d">' + esc(L.dateLbl) + ': ' + esc(tgl) + '</div></td>';
-    };
-    h += '<section class="pr-page"><h2>' + esc(L.approvalTitle) + '</h2><table class="pr-sg"><tr>' +
+      ]) +
+      '<h3 class="pr-subh">' + esc(L.approvalTitle) + '</h3><table class="pr-sg"><tr>' +
       sign(L.prepBy, d.doc.submittedByName, L.prepRole, d.doc.submittedAt ? fmtDateLocale(d.doc.submittedAt, lang) : '—') +
       sign(L.apprBy, String(pm.nama || '').trim(), pm.jabatan || L.apprRole, frozen ? fmtDateLocale(d.doc.approvedAt, lang) : '—') +
-      '</tr></table><h3>' + esc(L.revHistTitle) + '</h3><table class="pep-tbl"><thead><tr>' +
+      '</tr></table>' +
+      '<h3 class="pr-subh">' + esc(L.revHistTitle) + '</h3><table class="pep-tbl"><thead><tr>' +
       '<th>' + esc(L.revCol) + '</th><th>' + esc(L.statCol) + '</th><th>' + esc(L.reasonCol) + '</th><th>' + esc(L.subCol) + '</th><th>' + esc(L.appCol) + '</th>' +
       '</tr></thead><tbody>' +
       (d.revs || []).slice().sort(function (a, b) { return a.rev - b.rev; }).map(function (r) {
         return '<tr><td>' + r.rev + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.alasan || (r.rev === 0 ? L.initIssue : '—')) + '</td><td>' + esc(r.submittedAt ? fmtDateLocale(r.submittedAt, lang) : '—') + '</td><td>' + esc(r.approvedAt ? fmtDateLocale(r.approvedAt, lang) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></section>';
 
-    // 3. Daftar Isi + Ringkasan Proyek + Pendahuluan Umum
-    h += '<section class="pr-page"><h2>' + esc(L.tocTitle) + '</h2><ul class="pr-toc"><li>' + esc(L.tocOverview) + '</li>' +
+    // 2. Daftar Isi (format formal dengan garis titik-titik & nomor halaman)
+    const tocRow = function (id, label) {
+      return '<li><span class="pr-toc-t">' + esc(label) + '</span><span class="pr-toc-dot"></span><span class="pr-toc-p" data-toc-ref="' + esc(id) + '">—</span></li>';
+    };
+    h += '<section class="pr-page pr-toc-page"><h2>' + esc(L.tocTitle) + '</h2><ul class="pr-toc">' +
+      tocRow('overview', L.tocOverview) +
       babs.map(function (b) {
         const bTitle = lang === 'en' ? (b.titleEn || b.title) : b.title;
-        return '<li>' + esc(L.babPrefix) + ' ' + String(b.no).padStart(2, '0') + ' · ' + esc(bTitle) + '</li>';
-      }).join('') + '</ul>' +
-      '<div class="pr-toc-l">' + lampiran.map(function (l) { return '<div>' + esc(L.lampPrefix) + ' ' + l[0] + ' · ' + esc(l[1]) + '</div>'; }).join('') + '</div>' +
-      '<h2 style="margin-top:20px">' + esc(L.sumTitle) + '</h2>' +
+        return tocRow('bab-' + b.no, L.babPrefix + ' ' + String(b.no).padStart(2, '0') + ' · ' + bTitle);
+      }).join('') +
+      '</ul><ul class="pr-toc pr-toc-app">' +
+      lampiran.map(function (l) { return tocRow('lamp-' + l[0], L.lampPrefix + ' ' + l[0] + ' · ' + l[1]); }).join('') +
+      '</ul></section>';
+
+    // 3. Pendahuluan Umum + Ringkasan Proyek (1 bagian terpadu)
+    h += '<section class="pr-page pr-overview" data-toc-id="overview"><div class="pr-bab-no">' + esc(L.overviewSub) + '</div>' +
+      '<h2>' + esc(L.overviewTitle) + '</h2><div class="pr-narr">' + buildGeneralOverview(ctx, lang) + '</div>' +
+      '<h3 style="margin-top:16px">' + esc(L.sumTitle) + '</h3>' +
       kv([
         [L.projLbl, esc(title)],
         [L.contractor, esc(p.contractor || '—')],
@@ -586,36 +592,20 @@ function pepPdfClientScript() {
         [L.pmOwner, esc(String(pm.nama || '').trim() || '—')],
       ]) + '</section>';
 
-    // 4. Pendahuluan Umum (halaman tersendiri, gaya 3.0 PEP Rekin)
-    h += '<section class="pr-page pr-overview"><div class="pr-bab-no">' + esc(L.overviewSub) + '</div>' +
-      '<h2>' + esc(L.overviewTitle) + '</h2><div class="pr-narr">' + buildGeneralOverview(ctx, lang) + '</div></section>';
-
-    // 5. Bab 01-15 dengan Pengantar Klaster + Narasi Mengalir
-    const seenClusters = {};
+    // 4. Bab 01-15 (bersih tanpa card klaster, tanpa "Sumber:", tanpa box AI)
     babs.forEach(function (b) {
-      const clObj = clMap[b.cl] || {};
-      const clTitle = lang === 'en' ? (clObj.titleEn || clObj.title || '') : (clObj.title || '');
       const bTitle = lang === 'en' ? (b.titleEn || b.title) : b.title;
-      const bSrc = lang === 'en' ? (b.srcEn || b.src) : b.src;
       const nar = babNarrative(b.no, ctx, lang);
       const ket = pickKetentuan(b, lang, L.enFallbackNote);
-      let clBanner = '';
-      if (b.cl && !seenClusters[b.cl]) {
-        seenClusters[b.cl] = true;
-        const cIntro = clusterIntro(b.cl, lang);
-        if (cIntro) {
-          clBanner = '<div class="pr-cl-box"><div class="pr-cl-t">' + esc(clTitle) + '</div><p>' + esc(cIntro).replace(/\*(.+?)\*/g, '<em>$1</em>') + '</p></div>';
-        }
-      }
 
       let body = opts.renderRencanaHtml(b.no, lang);
       if (b.no === 1 && wbs && wbs.root) {
         body += '<h3>' + esc(L.wbsL3Note) + '</h3>' + opts.wbsPrintRows(wbs.root, 3, false, lang);
       }
 
-      h += '<section class="pr-page pr-bab">' + clBanner +
-        '<div class="pr-bab-no">' + esc(L.babUpper) + ' ' + String(b.no).padStart(2, '0') + (clTitle ? ' · ' + esc(clTitle) : '') + '</div>' +
-        '<h2>' + esc(bTitle) + '</h2><div class="pr-src">' + esc(L.srcLbl) + ': ' + esc(bSrc) + '</div>' +
+      h += '<section class="pr-page pr-bab" data-toc-id="bab-' + b.no + '">' +
+        '<div class="pr-bab-no">' + esc(L.babUpper) + ' ' + String(b.no).padStart(2, '0') + '</div>' +
+        '<h2>' + esc(bTitle) + '</h2>' +
         '<h3>' + esc(L.secOverview) + '</h3><div class="pr-narr">' + nar.intro + '</div>' +
         '<h3>' + esc(L.secKetentuan) + '</h3>' +
         (ket.fallback ? '<div class="pr-lang-note">' + esc(L.enFallbackNote) + '</div>' : '') +
@@ -624,23 +614,23 @@ function pepPdfClientScript() {
         '<h3>' + esc(L.secData) + '</h3>' +
         (nar.dataLead ? '<p class="pr-lead">' + esc(nar.dataLead) + '</p>' : '') +
         body +
-        (nar.bridge ? '<div class="pr-bridge"><b>' + esc(L.secBridge) + ':</b> ' + nar.bridge + '</div>' : '') +
+        (nar.bridge ? '<p class="pr-bridge-txt">' + nar.bridge + '</p>' : '') +
         '</section>';
     });
 
-    // 6. Lampiran A-E
-    h += '<section class="pr-page pr-wbs"><div class="pr-bab-no">' + esc(L.lampUpper) + ' A</div><h2>' + esc(L.appA) + '</h2>' +
-      (wbs && wbs.root ? '<div class="pr-src">' + esc(L.wbsFoot) + ' · ' + esc(wbs.source === 'SNAPSHOT' ? L.wbsSnap : L.wbsLive) + '</div>' + opts.wbsPrintRows(wbs.root, 7, true, lang) : '<p>' + esc(L.wbsEmpty) + '</p>') + '</section>';
-    h += '<section class="pr-page"><div class="pr-bab-no">' + esc(L.lampUpper) + ' B</div><h2>' + esc(L.appB) + '</h2>' + opts.pepPayTable(d, lang) + '</section>';
+    // 5. Lampiran A-E
+    h += '<section class="pr-page pr-wbs" data-toc-id="lamp-A"><div class="pr-bab-no">' + esc(L.lampUpper) + ' A</div><h2>' + esc(L.appA) + '</h2>' +
+      (wbs && wbs.root ? '<div class="pr-src">' + esc(L.wbsFoot) + '</div>' + opts.wbsPrintRows(wbs.root, 7, true, lang) : '<p>' + esc(L.wbsEmpty) + '</p>') + '</section>';
+    h += '<section class="pr-page" data-toc-id="lamp-B"><div class="pr-bab-no">' + esc(L.lampUpper) + ' B</div><h2>' + esc(L.appB) + '</h2>' + opts.pepPayTable(d, lang) + '</section>';
 
     const reg = d.registers || [];
-    h += '<section class="pr-page"><div class="pr-bab-no">' + esc(L.lampUpper) + ' C</div><h2>' + esc(L.appC) + '</h2>' +
+    h += '<section class="pr-page" data-toc-id="lamp-C"><div class="pr-bab-no">' + esc(L.lampUpper) + ' C</div><h2>' + esc(L.appC) + '</h2>' +
       (reg.length ? '<table class="pep-tbl"><thead><tr><th>' + esc(L.regType) + '</th><th>' + esc(L.regNo) + '</th><th>' + esc(L.regTitle) + '</th><th>' + esc(L.regPic) + '</th><th>' + esc(L.regDue) + '</th><th>' + esc(L.regStat) + '</th></tr></thead><tbody>' +
         reg.map(function (r) { return '<tr><td>' + esc(r.jenis) + '</td><td>' + esc(r.no || '—') + '</td><td>' + esc(r.judul || '—') + '</td><td>' + esc(r.pic || '—') + '</td><td>' + esc(r.due ? fmtDateLocale(r.due, lang) : '—') + '</td><td>' + esc(r.status || '—') + '</td></tr>'; }).join('') + '</tbody></table>'
         : '<p>' + esc(L.regEmpty) + '</p>') + '</section>';
 
     const kd = (d.live && d.live.docs && d.live.docs.kontrakDocs) || [];
-    h += '<section class="pr-page"><div class="pr-bab-no">' + esc(L.lampUpper) + ' D</div><h2>' + esc(L.appD) + '</h2>' +
+    h += '<section class="pr-page" data-toc-id="lamp-D"><div class="pr-bab-no">' + esc(L.lampUpper) + ' D</div><h2>' + esc(L.appD) + '</h2>' +
       (kd.length ? '<table class="pep-tbl"><thead><tr><th>No</th><th>' + esc(L.docTitle) + '</th><th>' + esc(L.docNo) + '</th></tr></thead><tbody>' +
         kd.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.judul) + '</td><td>' + esc(x.nomor || '—') + '</td></tr>'; }).join('') + '</tbody></table>'
         : '<p>' + esc(L.docEmpty) + '</p>') + '</section>';
@@ -649,7 +639,7 @@ function pepPdfClientScript() {
       const cpr = function (x, i) {
         return '<tr><td class="n">' + (i + 1) + '</td><td class="c">' + esc(x.kode) + '</td><td>' + esc(x.nama) + (x.wbs2 ? '<div class="pep-cpm-w">' + esc(x.wbs2) + '</div>' : '') + '</td><td class="n">' + (x.tipe === 'T' ? x.dur + ' ' + L.cpmHk : L.cpmMs) + '</td><td>' + esc(opts.pepD(x.rencMulai, lang)) + '</td><td>' + esc(opts.pepD(x.rencSelesai, lang)) + '</td><td class="n">' + (x.tf == null ? '—' : x.tf) + '</td></tr>';
       };
-      h += '<section class="pr-page"><div class="pr-bab-no">' + esc(L.lampUpper) + ' E</div><h2>' + esc(L.appE) + '</h2>' +
+      h += '<section class="pr-page" data-toc-id="lamp-E"><div class="pr-bab-no">' + esc(L.lampUpper) + ' E</div><h2>' + esc(L.appE) + '</h2>' +
         '<div class="pr-src">' + esc(L.cpmSrc) + ' ' + esc(cpAll.rev.no) + ' · ' + opts.fmtNum(cpAll.chainTotal, 0, lang) + ' ' + esc(L.cpmFloat) +
         (cpAll.chainTotal > cpAll.chain.length ? ' (' + esc(L.cpmFirst) + ' ' + opts.fmtNum(cpAll.chain.length, 0, lang) + ' ' + esc(L.cpmSorted) + ')' : ', ' + esc(L.cpmSortedAll)) +
         '. ' + esc(L.cpmNote) + '</div>' +
@@ -663,20 +653,21 @@ function pepPdfClientScript() {
       'html,body{display:block!important;background:#fff!important;color:#111827!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}' +
       'body{font:11px/1.55 Arial,Helvetica,sans-serif!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
       'button,.pep-noprint,.pep-btn{display:none!important}' +
-      '.pr-page{break-before:page}.pr-cover{height:240mm;display:flex;flex-direction:column;justify-content:center}' +
-      '.pr-org{font-size:12px;color:#5b6678;letter-spacing:.04em;text-transform:uppercase}.pr-ttl{font-size:30px;font-weight:800;margin:18px 0 6px;color:#0b3a66}.pr-prj{font-size:20px;font-weight:700;margin-bottom:26px}' +
-      '.pr-kv{border-collapse:collapse;width:100%;font-size:12px}.pr-kv th{text-align:left;width:38%;padding:6px 8px;background:#f4f6fa;border:1px solid #d5dbe5}.pr-kv td{padding:6px 8px;border:1px solid #d5dbe5}' +
-      'h2{font-size:17px;margin:0 0 6px;color:#0b3a66}h3{font-size:12px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em;color:#334155}' +
-      '.pr-bab-no{font-size:10.5px;font-weight:700;color:#0b5cad;letter-spacing:.06em}.pr-src{font-size:10.5px;color:#5b6678;margin-bottom:8px}' +
+      '.pr-page{break-before:page}' +
+      '.pr-cover-page{padding-top:4mm}' +
+      '.pr-org{font-size:11px;color:#5b6678;letter-spacing:.04em;text-transform:uppercase}.pr-ttl{font-size:26px;font-weight:800;margin:8px 0 4px;color:#0b3a66}.pr-prj{font-size:17px;font-weight:700;margin-bottom:14px}' +
+      '.pr-subh{font-size:11.5px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em;color:#0b3a66}' +
+      '.pr-kv{border-collapse:collapse;width:100%;font-size:11px}.pr-kv th{text-align:left;width:36%;padding:5px 8px;background:#f4f6fa;border:1px solid #d5dbe5}.pr-kv td{padding:5px 8px;border:1px solid #d5dbe5}' +
+      'h2{font-size:17px;margin:0 0 6px;color:#0b3a66}h3{font-size:11.5px;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.03em;color:#334155}' +
+      '.pr-bab-no{font-size:10.5px;font-weight:700;color:#0b5cad;letter-spacing:.06em}.pr-src{font-size:10px;color:#5b6678;margin-bottom:8px}' +
       '.pr-narr p{margin:0 0 8px;text-align:justify;line-height:1.6;color:#1e293b}' +
-      '.pr-lead{margin:0 0 8px;font-size:10.8px;color:#334155;font-style:italic}' +
-      '.pr-cl-box{background:#f0f6fc;border-left:4px solid #0b5cad;padding:9px 12px;margin-bottom:12px;border-radius:0 6px 6px 0;break-inside:avoid}' +
-      '.pr-cl-t{font-size:10.5px;font-weight:800;color:#0b3a66;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}.pr-cl-box p{margin:0;font-size:10.8px;line-height:1.5;color:#1e293b}' +
-      '.pr-bridge{margin-top:12px;padding:8px 10px;background:#f8fafc;border:1px solid #dbe3ef;border-left:3px solid #0b5cad;border-radius:4px;font-size:10.8px;color:#1e293b;break-inside:avoid}' +
+      '.pr-lead{margin:0 0 8px;font-size:10.5px;color:#334155}' +
+      '.pr-bridge-txt{margin:10px 0 0;text-align:justify;line-height:1.55;color:#1e293b}' +
       '.pr-lang-note{font-size:10px;color:#9a5b00;background:#fef3c7;padding:4px 8px;border-radius:4px;margin-bottom:6px;display:inline-block}' +
       '.pr-ket{white-space:pre-line;margin:0;text-align:justify}.pr-cat{margin:8px 0 0;color:#334155}' +
-      '.pr-sg{width:100%;border-collapse:collapse;margin:14px 0 18px}.pr-sg td{width:50%;border:1px solid #d5dbe5;padding:12px;vertical-align:top;text-align:center}.pr-sg-r{font-weight:700}.pr-sg-sp{height:70px}.pr-sg-n{font-weight:700;text-decoration:underline}.pr-sg-j,.pr-sg-d{font-size:10.5px;color:#5b6678}' +
-      '.pr-toc{margin:0;padding-left:0;list-style:none;line-height:1.85}.pr-toc-l{margin-top:8px;line-height:1.85}' +
+      '.pr-sg{width:100%;border-collapse:collapse;margin:6px 0 12px}.pr-sg td{width:50%;border:1px solid #d5dbe5;padding:10px;vertical-align:top;text-align:center}.pr-sg-r{font-weight:700;font-size:11px}.pr-sg-sp{height:48px}.pr-sg-n{font-weight:700;text-decoration:underline;font-size:11px}.pr-sg-j,.pr-sg-d{font-size:10px;color:#5b6678}' +
+      '.pr-toc,.pr-toc-app{margin:8px 0 0;padding-left:0;list-style:none;font-size:11.5px;line-height:1.95}.pr-toc-app{margin-top:14px;padding-top:10px;border-top:1px solid #d5dbe5}' +
+      '.pr-toc li{display:flex;align-items:baseline;gap:6px}.pr-toc-t{flex:0 0 auto}.pr-toc-dot{flex:1 1 auto;border-bottom:1px dotted #94a3b8;margin:0 4px}.pr-toc-p{flex:0 0 auto;font-weight:700;color:#0b3a66;min-width:24px;text-align:right}' +
       '.pep-krow{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important}.pep-kpi{padding:6px 8px!important;break-inside:avoid}.pep-tbl{font-size:10px!important}.pep-tbl th,.pep-tbl td{padding:4px 6px!important}' +
       '.pep-tbl tr,.pr-wbs-t tr{break-inside:avoid}div[style*="max-height"],.pep-cpm-sc{max-height:none!important;overflow:visible!important;border:0!important}.pep-pchart{break-inside:avoid}' +
       '.pr-wbs{page:wbs}.pr-wbs-t{width:100%;border-collapse:collapse;font-size:9.5px;table-layout:fixed}.pr-wbs-t th,.pr-wbs-t td{border:1px solid #9ca3af;padding:2px 4px;vertical-align:top;overflow-wrap:anywhere}.pr-wbs-t th{background:#e5e7eb;font-size:9px;text-transform:uppercase}.pr-wbs-t th.cd{width:78px}.pr-wbs-t th.wf{width:58px}.pr-wbs-t.full{font-size:7.6px;line-height:1.2}.pr-wbs-t.full th,.pr-wbs-t.full td{padding:0 3px}.pr-wbs-t.full th.cd{width:74px}.pr-wbs-t.full th.wf{width:50px}.pr-wbs-t thead{display:table-header-group}.pr-wbs-t td.n{text-align:right;white-space:nowrap}.pr-wbs-t td.c{white-space:nowrap}' +
@@ -687,7 +678,25 @@ function pepPdfClientScript() {
       '<' + 'style>' + opts.styles + '\n' + css + opts.pepEnd('style') + opts.pepEnd('head') + '<' + 'body>' + h + opts.pepEnd('body') + opts.pepEnd('html');
   }
 
-  window.pepPdf = { tr, fmtDateLocale, buildPrintHtml };
+  function fillTocPages(doc) {
+    try {
+      const ruler = doc.getElementById('prRuler');
+      const pgH = (ruler && ruler.offsetHeight) ? ruler.offsetHeight : 990;
+      const secs = doc.querySelectorAll('section');
+      let curPage = 1;
+      Array.prototype.forEach.call(secs, function (sec) {
+        const id = sec.getAttribute('data-toc-id');
+        if (id) {
+          const ref = doc.querySelector('[data-toc-ref="' + id + '"]');
+          if (ref) ref.textContent = String(curPage);
+        }
+        const span = Math.max(1, Math.ceil((sec.scrollHeight || 1) / pgH));
+        curPage += span;
+      });
+    } catch (e) {}
+  }
+
+  window.pepPdf = { tr, fmtDateLocale, fillTocPages, buildPrintHtml };
 }
 
 module.exports = {
