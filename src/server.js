@@ -170,6 +170,7 @@ app.use('/', require('./routes/fx').router);
 app.use('/', require('./routes/docmeta'));
 app.use('/', require('./routes/sena'));
 app.use('/', require('./routes/weekly-upload'));
+app.use('/', require('./routes/monthly-upload'));
 app.use('/', require('./routes/library'));
 app.use('/', require('./routes/drive-preview'));
 app.use('/', gasRoutes);
