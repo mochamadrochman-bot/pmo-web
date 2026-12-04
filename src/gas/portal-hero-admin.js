@@ -54,8 +54,17 @@ const GS_PATCHES = [
       return b.t - a.t;
     });
     out = out.slice(0, 12).map(function(x) { return { id: x.id, caption: x.caption, ver: Math.floor(x.t / 1000) }; });
-  } catch (e) { out = []; }
-  try { cache.put(key, JSON.stringify(out), 1800); } catch (e) {}
+    // 4 Des 2026: simpan daftar terakhir yang berhasil (dipakai bila Drive gagal dibaca, mis. tepat setelah redeploy).
+    try { const js = JSON.stringify(out); if (out.length && props.getProperty('PORTAL_HERO_LAST') !== js) props.setProperty('PORTAL_HERO_LAST', js); } catch (e) {}
+  } catch (e) {
+    // Drive gagal dibaca: pakai daftar terakhir yang berhasil dan coba lagi 1 menit kemudian (dulu: daftar kosong
+    // disimpan 30 menit sehingga hero Portal hilang setelah redeploy).
+    let last = [];
+    try { last = JSON.parse(PropertiesService.getScriptProperties().getProperty('PORTAL_HERO_LAST') || '[]') || []; } catch (x) { last = []; }
+    try { cache.put(key, JSON.stringify(last), 60); } catch (x) {}
+    return Array.isArray(last) ? last : [];
+  }
+  try { cache.put(key, JSON.stringify(out), out.length ? 1800 : 60); } catch (e) {}
   return out;
 }`,
   },
