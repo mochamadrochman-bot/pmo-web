@@ -591,7 +591,9 @@ const EXEC_STORY_BRIEF_JS = String.raw`<script id="pmoExecStoryBriefJs">
   function buildPhotoList(idxData,period){
     curAk=keyOf(period)||nowKey();
     var list=[],chips=[];
-    var projects=(idxData&&idxData.projects||[]).filter(function(p){return p.months&&p.months.length;});
+    /* Proyek yang belum masuk periode laporan (data.notReported, mis. laporan pertama bulan depan) tidak ikut Story bulan ini. */
+    var nr={};try{(window.__execNR||[]).forEach(function(x){if(x&&x.projectId)nr[x.projectId]=1})}catch(e){}
+    var projects=(idxData&&idxData.projects||[]).filter(function(p){return p.months&&p.months.length&&!nr[p.id];});
     projects.forEach(function(p){
       var m=pickMonth(p,curAk);
       if(!m||!m.photos||!m.photos.length)return;

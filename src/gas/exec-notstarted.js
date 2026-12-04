@@ -3,6 +3,8 @@
 /**
  * Monthly Executive · yang dilaporkan mengikuti CUT-OFF masing-masing bulan (1 Des 2026).
  *
+ * Tambahan 4 Des 2026: monthHasCutoff_ juga false untuk bulan sebelum bulan laporan pertama (projectReportStartKey_).
+ *
  * Aturan (sama dengan monthHasCutoff_ yang sudah ada di Code.gs; tanggal cut-off = MONTH_CUTOFF_DAY 25):
  *   proyek p dilaporkan pada bulan m bila tanggal cut-off bulan m minimal satu minggu setelah proyek mulai
  *   (cutoffWeek_ >= 1). Contoh Oktober 2026:
@@ -26,7 +28,7 @@ function execFirstCutoff_(db, p, m) {
   if (!info.startDate) return '';
   for (let k = 1; k <= 24; k++) {
     const mm = { year: m.year + Math.floor((m.month + k) / 12), month: (m.month + k) % 12 };
-    if (cutoffWeek_(info.startDate, mm, 99999) >= 1) return MONTHS_ID_[mm.month] + ' ' + mm.year;
+    if (monthHasCutoff_(db, p, mm)) return MONTHS_ID_[mm.month] + ' ' + mm.year;
   }
   return '';
 }
@@ -41,6 +43,15 @@ function execNotReported_(db, projects, rows, m) {
 `;
 
 const GS_PATCHES = [
+  {
+    // 4 Des 2026: bulan sebelum bulan laporan pertama proyek (projectReportStartKey_: EFEKTIF_DATE_START / tanggal
+    // mulai > tgl cut-off / setelan periode laporan admin PMO_REPORT_PERIOD) juga belum dilaporkan, walaupun jadwal
+    // mingguannya sudah melewati satu cut-off. Contoh: Owner Scope Proyek NPK, laporan pertama Desember 2026 →
+    // tidak tampil di Monthly Executive November (peta deviasi, keuangan, look ahead, KPI).
+    file: 'Code',
+    find: "function monthHasCutoff_(db, p, m) {\n  const info = weeklyInfo_(db, p);\n",
+    replace: "function monthHasCutoff_(db, p, m) {\n  let rsk = null; try { rsk = projectReportStartKey_(db, p); } catch (e) { rsk = null; }\n  if (rsk !== null && m.year * 12 + m.month < rsk) return false;\n  const info = weeklyInfo_(db, p);\n",
+  },
   {
     file: 'Code',
     find: 'function execProgress_(db, p, m) {\n  const info = weeklyInfo_(db, p);\n',
@@ -86,6 +97,13 @@ const GS_PATCHES = [
   },
 ];
 
-const HTML_PATCHES = [];
+const HTML_PATCHES = [
+  {
+    // Story Lapangan: simpan daftar proyek yang belum dilaporkan sebelum Story dirender (dipakai exec-story-brief.js).
+    file: 'ExecutiveDashboard',
+    find: 'renderBrief(data);renderExecStories(data.period);',
+    replace: 'renderBrief(data);window.__execNR=Array.isArray(data.notReported)?data.notReported:[];renderExecStories(data.period);',
+  },
+];
 
 module.exports = { NS_GS, GS_PATCHES, HTML_PATCHES };
