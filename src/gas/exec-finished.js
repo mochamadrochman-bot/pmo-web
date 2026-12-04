@@ -26,6 +26,22 @@ const GS_PATCHES = [
       '  if (life.stage !== \'BERJALAN\' && end && end <= monthEnd_(m)) return info.latestWeek >= Math.max(1, Math.min(need, life.finishWeek || need));\n' +
       '  return false;\n',
   },
+  /* Modul 5 · daftar bulan laporan (getMgmtReportList, dipakai Buat Laporan Bulanan & presentasi bulanan).
+   * - Bulan terakhir proyek selesai = bulan yang cut-off-nya mencakup week selesai (bukan otomatis bulan sesudah
+   *   tanggal selesai): Dermaga A selesai W104 di November → daftar berhenti di November, tanpa "Desember · berjalan".
+   *   Bila week selesai jatuh setelah cut-off bulan itu (mis. selesai 28 Nov), bulan berikutnya tetap ikut.
+   * - Bulan sejak week selesai dianggap siap bila input mingguan sudah sampai week selesai
+   *   (tidak lagi "input mingguan belum lengkap"). */
+  {
+    file: 'ReportApi',
+    find: "    let fk = tk; try { const L = projectLifecycle_(db, p); const f = L.finishDate || L.closeDate; if (f) fk = Math.min(tk, f.getFullYear() * 12 + f.getMonth() + 1); } catch (e) {}\n",
+    replace: "    let fk = tk, finW = 0, finK = null; const CL0 = mrCutLinks_(db, p); try { const L = projectLifecycle_(db, p); const f = L.finishDate || L.closeDate; if (f && L.stage !== 'BERJALAN') { let k = f.getFullYear() * 12 + f.getMonth(); finW = L.finishWeek || weekForDate_(info.startDate, f); const fm = db.monthly.months.find(function(m) { return m.year * 12 + m.month === k; }); if (fm && finW > mrCutWeek_(db, p, fm, CL0)) k += 1; finK = k; fk = Math.min(tk, k); } else if (f) fk = Math.min(tk, f.getFullYear() * 12 + f.getMonth() + 1); } catch (e) {}\n",
+  },
+  {
+    file: 'ReportApi',
+    find: "return { key: monthKey_(m), label: m.label, done: monthEnd_(m) <= today, ready: lw >= need, needWeek: need }; });",
+    replace: "const fin = finK !== null && m.year * 12 + m.month >= finK && finW > 0 && lw >= Math.min(need, finW); return { key: monthKey_(m), label: m.label, done: monthEnd_(m) <= today, ready: lw >= need || fin, needWeek: fin ? Math.min(need, finW) : need }; });",
+  },
 ];
 
 module.exports = { GS_PATCHES };
