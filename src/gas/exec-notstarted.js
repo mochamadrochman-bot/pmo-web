@@ -90,6 +90,13 @@ const GS_PATCHES = [
     replace: "    projects: rows.filter(function(r) { return r.stage !== 'BELUM_MULAI'; }),\n    notReported: execNotReported_(db, projects, rows, selected),\n    financial: financial,\n",
   },
   {
+    // 5 Des 2026: jumlah "Semua"/"x proyek · y selesai" hanya menghitung proyek yang dilaporkan pada bulan terpilih
+    // (proyek BELUM_MULAI tidak tampil di daftar, jadi tidak ikut dihitung; disebut terpisah di catatan kartu).
+    file: 'Code',
+    find: '    allProjects: rows.length,\n',
+    replace: "    allProjects: rows.filter(function(r) { return r.stage !== 'BELUM_MULAI'; }).length,\n",
+  },
+  {
     // 3 Month Look Ahead: hanya proyek yang sudah masuk cut-off periode terpilih.
     file: 'Code',
     find: 'if(!userCanAccess_(user,p)||!projectReady_(db,p).ready)return false;const current=projectLifecycle_(db,p)',
@@ -98,6 +105,12 @@ const GS_PATCHES = [
 ];
 
 const HTML_PATCHES = [
+  {
+    // Kartu Proyek berjalan: "5 proyek · 1 selesai · 2 belum masuk cut-off" (bukan 7 proyek yang mencampur proyek belum dilaporkan).
+    file: 'ExecutiveDashboard',
+    find: "document.getElementById('totalNote').textContent=(s.completed||s.closed)?(s.allProjects||0)+' proyek · '+((s.completed||0)+(s.closed||0))+' selesai':'Dalam cakupan akses';",
+    replace: "document.getElementById('totalNote').textContent=(function(){var nr=Array.isArray(data.notReported)?data.notReported.length:0,t=[];if(s.completed||s.closed)t.push((s.allProjects||0)+' proyek',((s.completed||0)+(s.closed||0))+' selesai');if(nr)t.push(nr+' belum masuk cut-off');return t.length?t.join(' · '):'Dalam cakupan akses'})();",
+  },
   {
     // Story Lapangan: simpan daftar proyek yang belum dilaporkan sebelum Story dirender (dipakai exec-story-brief.js).
     file: 'ExecutiveDashboard',
