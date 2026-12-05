@@ -38,6 +38,11 @@ function pmoPortalStatusCard(items){
     '<div class="seg">'+(g?'<i style="flex:'+g+';background:#4fd1a0"></i>':'')+(a?'<i style="flex:'+a+';background:#f0c35a"></i>':'')+(r?'<i style="flex:'+r+';background:#ff8c86"></i>':'')+(u?'<i style="flex:'+u+';background:rgba(255,255,255,.35)"></i>':'')+'</div>'+
     '<span>'+a+' at risk · '+r+' critical'+(u?' · '+u+' belum ada input':' · week input terakhir')+'</span></div>';
 }
+function pmoPortalSpi(items){
+  /* SPI Portal = aktual/rencana pada minggu input terakhir tiap proyek (semua proyek berjalan yang sudah input). */
+  var v=(items||[]).map(function(raw){var L=(raw&&raw.lw)||{},ac=L.actual!=null?L.actual:(raw.pending?(raw.last&&raw.last.actual):raw.actual),pl=L.plan!=null?L.plan:(raw.pending?(raw.last&&raw.last.plan):raw.plan);return ac!=null&&pl!=null&&pl>0?ac/pl:null}).filter(function(x){return x!=null&&isFinite(x)});
+  return {avg:v.length?v.reduce(function(x,y){return x+y},0)/v.length:null,n:v.length,excl:[]};
+}
 function pmoPortalSort(items){
   var rk=function(i){var s=(i.lw&&i.lw.status)||i.status;return s==='Critical'?0:s==='At risk'?1:2};
   return items.map(function(i,k){return {i:i,k:k}}).sort(function(a,b){return rk(a.i)-rk(b.i)||a.k-b.k}).map(function(x){return x.i});
@@ -122,6 +127,7 @@ function pmoPortalBrief(el,s,b){
     var msName=sen(ms.milestone||i.nextMilestone||'');
     if(msName)body.push('<p><span class="xpl-tag ms">Target Milestone '+E(nx||'Bulan Berikutnya')+'</span>'+E(msName)+(sen(ms.status)?' — status <b>'+E(sen(ms.status))+'</b>':(done?' — <b>selesai</b>':''))+'.</p>');
     if(f&&f.rkap2026!=null&&Number(f.rkap2026)>0&&f.actualToDate!=null)body.push('<p><span class="xpl-tag fin">Keuangan s.d. akhir '+E(finPer)+'</span>realisasi '+E(rp(f.actualToDate))+', <b class="xpl-v fin">'+P0(Number(f.actualToDate)/Number(f.rkap2026))+'</b> dari RKAP tahunan '+E(rp(f.rkap2026))+'.</p>');
+    else if(i.latestOnly){var fr=String((b.firstReport||{})[i.projectId]||'');body.push('<p><span class="xpl-tag fin">Keuangan</span>belum masuk laporan bulanan'+(fr?'; laporan bulanan pertama '+E(fr):'')+'.</p>')}
     else body.push('<p><span class="xpl-tag fin">Keuangan s.d. akhir '+E(finPer)+'</span>data RKAP belum tersedia.</p>');
     plainParts.push((head+' '+body.map(function(x){return x.replace(/<\/span>\s*/g,': ').replace(/<[^>]+>/g,'')}).join(' ')).replace(/\s+/g,' ').trim());
     return '<details class="xpl-p"'+(cls!=='good'?' open':'')+'><summary>'+head+'</summary><div class="xpl-b">'+body.map(function(x){return /^<(?:p|ol)\b/.test(x)?x:'<p>'+x+'</p>'}).join('')+'</div></details>';
@@ -159,6 +165,17 @@ function pmoPortalBrief(el,s,b){
 
 /** Patch Portal.html (diterapkan SETELAH patch Portal lain di runtime.js). */
 const PORTAL_LATEST_PATCHES = [
+  {
+    // 5 Des 2026: SPI rata-rata Portal memakai minggu input terakhir semua proyek (bukan cut-off bulanan).
+    file: 'Portal',
+    find: "  const sp=(function(){const excl=items.filter(function(i){return i.noCut});const v=items.filter(function(i){return !i.noCut}).map(function(i){const ac=i.pending?(i.last&&i.last.actual):i.actual,pl=i.pending?(i.last&&i.last.plan):i.plan;return ac!=null&&pl!=null&&pl>0?ac/pl:null}).filter(function(x){return x!=null&&isFinite(x)});return {avg:v.length?v.reduce(function(x,y){return x+y},0)/v.length:null,n:v.length,excl:excl}})();",
+    replace: "  const sp=pmoPortalSpi(items);",
+  },
+  {
+    file: 'Portal',
+    find: "'Rata-rata '+sp.n+' proyek'+",
+    replace: "'Rata-rata '+sp.n+' proyek · week input terakhir'+",
+  },
   {
     file: 'Portal',
     find: "    '<div class=\"hk\"><small>Status jadwal</small><b>'+g+'<span style=\"display:inline;font-size:15px;font-weight:600;color:#b8d2ea\"> / '+counted+' on track</span></b><div class=\"seg\">'+(g?'<i style=\"flex:'+g+';background:#4fd1a0\"></i>':'')+(a?'<i style=\"flex:'+a+';background:#f0c35a\"></i>':'')+(r?'<i style=\"flex:'+r+';background:#ff8c86\"></i>':'')+(pend.length?'<i style=\"flex:'+pend.length+';background:rgba(255,255,255,.35)\"></i>':'')+'</div><span>'+a+' at risk · '+r+' critical'+(pend.length?' · '+pend.length+' menunggu cut-off':'')+'</span></div>'+",

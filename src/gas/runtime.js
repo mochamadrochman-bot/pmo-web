@@ -954,6 +954,31 @@ ${RETIRED.map((n) => `  ${n} = function () { throw new Error('Akun kini dikelola
   var __origPortal = getPortalData;
   getPortalData = function (token) {
     var r = __origPortal(token);
+    // 5 Des 2026: Portal memuat SEMUA proyek berjalan yang sudah punya input mingguan (minggu yang sudah dimulai),
+    // termasuk yang belum masuk cut-off bulanan (mis. proyek baru mulai). Keuangan tetap dari cut-off bulanan.
+    try {
+      if (r && r.brief && Array.isArray(r.brief.items)) {
+        var dbx = loadDb_(), ux = requireUser_(token), have0 = {};
+        r.brief.items.forEach(function (i) { have0[i.projectId] = 1; });
+        var now0 = new Date(), today0 = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate());
+        var extra = (dbx.projects || []).filter(function (p) {
+          if (have0[p.id] || !userCanAccess_(ux, p)) return false;
+          if (projectLifecycle_(dbx, p).stage !== 'BERJALAN') return false;
+          var inf = weeklyInfo_(dbx, p), w = Number(inf.latestWeek) || 0;
+          if (!w || weekPercent_(dbx.weekly, p.id, 'KOMULATIF_REALISASI', w) === null) return false;
+          var sd = inf.startDate;
+          if (sd && new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() + (w - 1) * 7) > today0) return false; // minggu belum dimulai
+          return true;
+        }).map(function (p) {
+          var w = Number(weeklyInfo_(dbx, p).latestWeek) || 0, bn = '';
+          try { bn = projectBannerId_(dbx, p); } catch (e3) { bn = ''; }
+          return { projectId: p.id, name: p.name, status: '', pending: false, actual: null, plan: null, deviation: null,
+            noCut: true, firstCut: '', cutWeek: 0, latestWeek: w, week: w, prevActual: null, highlight: '', nextMilestone: '',
+            nextTarget: null, last: null, banner: bn, weight: 0, latestOnly: true };
+        });
+        if (extra.length) r = Object.assign({}, r, { brief: Object.assign({}, r.brief, { items: r.brief.items.concat(extra) }) });
+      }
+    } catch (e0) { /* tetap tampil dengan daftar cut-off */ }
     try {
       var items = r && r.brief && r.brief.items;
       if (!items || !items.length) return r;
@@ -993,6 +1018,21 @@ ${RETIRED.map((n) => `  ${n} = function () { throw new Error('Akun kini dikelola
         return Object.assign({}, i, { lw: lw });
       }) }) });
     } catch (e) { /* kalau gagal, Portal tetap tampil dengan data cut-off */ }
+    // Ringkasan jumlah proyek Portal mengikuti minggu input terakhir (bukan cut-off bulanan).
+    try {
+      if (r && r.brief && Array.isArray(r.brief.items) && r.summary) {
+        var cnt = { 'On track': 0, 'At risk': 0, 'Critical': 0 };
+        r.brief.items.forEach(function (i) {
+          var L = i.lw || {}, st = L.status || (i.pending ? '' : i.status), a = L.actual != null ? L.actual : i.actual;
+          if (a != null && a >= 0.99995) st = 'On track';
+          if (cnt[st] !== undefined) cnt[st]++;
+        });
+        r = Object.assign({}, r, {
+          summary: Object.assign({}, r.summary, { totalProjects: r.brief.items.length, onTrack: cnt['On track'], atRisk: cnt['At risk'], critical: cnt['Critical'] }),
+          brief: Object.assign({}, r.brief, { counted: cnt['On track'] + cnt['At risk'] + cnt['Critical'] })
+        });
+      }
+    } catch (e1) { /* ringkasan tetap dari cut-off */ }
     try {
       if (r && r.brief && r.brief.items) {
         var gmap = __bridge.groups(), parents = {}, u = __bridge.user() || {};
@@ -1007,10 +1047,11 @@ ${RETIRED.map((n) => `  ${n} = function () { throw new Error('Akun kini dikelola
             if (p) parents[pid] = { name: p.name, banner: (function () { try { return projectBannerId_(db2, p); } catch (e) { return ''; } })() };
           });
         }
-        var finRows = [], doneProjects = [], msMap = {};
+        var finRows = [], doneProjects = [], msMap = {}, firstReport = {};
         try {
           var ex = getExecutiveDashboardData(token);
           if (ex && ex.financial && Array.isArray(ex.financial.rows)) finRows = ex.financial.rows;
+          if (ex && Array.isArray(ex.notReported)) ex.notReported.forEach(function (n) { if (n && n.projectId) firstReport[n.projectId] = String(n.firstCutoff || ''); });
           if (ex && Array.isArray(ex.projects) && Array.isArray(ex.milestones)) {
             ex.milestones.forEach(function (m) { var pj = ex.projects[m.projectIndex]; if (pj && pj.projectId) msMap[pj.projectId] = { milestone: String(m.milestone || ''), status: String(m.status || ''), note: String(m.note || '') }; });
           }
@@ -1019,7 +1060,7 @@ ${RETIRED.map((n) => `  ${n} = function () { throw new Error('Akun kini dikelola
               .map(function (p) { return { projectId: p.projectId, name: p.name }; });
           }
         } catch (e2) { /* abaikan jika gagal */ }
-        r = Object.assign({}, r, { brief: Object.assign({}, r.brief, { groups: { map: gmap, parents: parents }, finRows: finRows, doneProjects: doneProjects, msMap: msMap }) });
+        r = Object.assign({}, r, { brief: Object.assign({}, r.brief, { groups: { map: gmap, parents: parents }, finRows: finRows, doneProjects: doneProjects, msMap: msMap, firstReport: firstReport }) });
       }
     } catch (e) { /* tanpa kelompok, kartu tampil seperti biasa */ }
     return r;
