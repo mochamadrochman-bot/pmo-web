@@ -47,6 +47,17 @@ const PRES_PREP_JS = String.raw`<style>
 .pq-frame .pq-ph{position:absolute;inset:0;display:grid;place-items:center;color:#cfd8e3;font-size:14px;text-align:center;padding:20px}
 .pq-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pq-f label{font-size:12px;font-weight:600;color:#5b7085}.pq-f input{width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #c9d6e2;border-radius:9px;font:13px Inter,system-ui,sans-serif;background:#fff!important;color:#132b43!important}
+.pq-pick{margin:12px 0 4px;padding:12px 14px;border:1px solid #d9e3ec;border-radius:12px;background:#f7fafc}
+.pq-pick-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13.5px}
+.pq-pick-h button{font:600 12.5px inherit;border:0;background:none;color:#0f5fa8;cursor:pointer;padding:2px 4px}
+.pq-pick-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 10px}
+.pq-pick-l label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 4px;border-radius:8px;font-size:13px;cursor:pointer}
+.pq-pick-l label:hover{background:#eef3f8}
+.pq-pick-l input{width:16px;height:16px;margin:0;accent-color:#0f5fa8}
+.pq-pick-l em{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;color:#0f5fa8;background:rgba(15,95,168,.10)}
+.pq-pick-l em.r{color:#0f8a5f;background:rgba(15,138,95,.10)}
+.pq-pick small{display:block;margin-top:6px;font-size:11.5px;color:#6f8296}
+.pq-tag.pick{background:#e8f2fd;color:#0f5fa8}
 .pq-opts{display:flex;flex-direction:column;gap:8px;font-size:13.5px}.pq-opts label{display:flex;gap:8px;align-items:center;cursor:pointer}.pq-opts input{width:16px;height:16px;accent-color:#0f5fa8;margin:0}
 .pq-note{font-size:12.5px;color:#5b7085;line-height:1.5;margin:0}
 .pq-ft{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #d5e0ea;background:#fff}
@@ -144,6 +155,7 @@ const PRES_PREP_JS = String.raw`<style>
       P.rows=r.rows;P.byT=r.byT;P.can=!!C.canManage;P.isAdmin=!!C.isAdmin;P.allowed=C.allowedProjects||[];P.pagePid=C.pageProjectId||'';P.S=Object.assign({},C.settings||{});P.bn=X.parts.banners();
       P.vidList=C.vidList||[];P.key=C.key;P.err=C.err;
       if(opt.at){var k=P.rows.map(titleOf).indexOf(opt.at);if(k>=0)P.sel=k}
+      primePick();
       draw();
     });
   }
@@ -167,7 +179,8 @@ const PRES_PREP_JS = String.raw`<style>
     list.innerHTML=P.rows.map(function(r,i){
       var ic=r.k==='pdf'?I.pdf:r.k==='vid'?I.vid:r.k==='m3d'?I.cube:r.k==='pj'?I.proj:(r.k==='cover'||r.k==='thanks')?I.cover:/^Proyek ·/.test(r.t||'')?I.proj:I.dash;
       var canDel=(r.k==='pdf'||r.k==='vid'||r.k==='m3d'||r.k==='pj')&&(P.isAdmin||r.x.canEdit!==false);
-      var tag=r.k==='pdf'?'<span class="pq-tag pdf">PDF</span>':r.k==='vid'?'<span class="pq-tag vid">Video</span>':r.k==='m3d'?'<span class="pq-tag vid">3D</span>':r.k==='pj'?'<span class="pq-tag vid">Proyek</span>':r.fix?'<span class="pq-tag fix">Tetap</span>':'';
+      var pkk=r.k==='dash'&&window.pmoPresProj&&pmoPresProj.pickKey?pmoPresProj.pickKey(r.t):'',pkn=pkk&&P.pickN&&P.pickN[pkk];
+      var tag=(pkn&&pkn.on<pkn.all?'<span class="pq-tag pick" title="Proyek yang ditampilkan">'+pkn.on+'/'+pkn.all+' proyek</span>':'')+(r.k==='pdf'?'<span class="pq-tag pdf">PDF</span>':r.k==='vid'?'<span class="pq-tag vid">Video</span>':r.k==='m3d'?'<span class="pq-tag vid">3D</span>':r.k==='pj'?'<span class="pq-tag vid">Proyek</span>':r.fix?'<span class="pq-tag fix">Tetap</span>':'');
       var up=!r.fix&&i>1,dn=!r.fix&&i<last-1;
       return '<div class="pq-row'+(i===P.sel?' sel':'')+(shown(r)?'':' off')+'" data-i="'+i+'" role="option" aria-selected="'+(i===P.sel)+'"'+(r.fix?'':' draggable="true"')+'>'+
         '<span class="pq-g'+(r.fix?' fix':'')+'" title="Seret untuk memindah">'+sv(I.grip)+'</span>'+
@@ -187,7 +200,7 @@ const PRES_PREP_JS = String.raw`<style>
     if(r.k==='thanks'&&canTxt)txt='<div class="pq-f"><label>Subjudul penutup<input data-s="thanksSub" placeholder="Sesi diskusi &amp; tanya jawab" value="'+esc(P.S.thanksSub||'')+'"></label><label>Kontak / keterangan<input data-s="thanksContact" placeholder="mis. PMO Infrastruktur · ext. 1234" value="'+esc(P.S.thanksContact||'')+'"></label></div>';
     var roleNote=can?(P.isAdmin?'Susunan yang disimpan dipakai semua orang saat presentasi halaman ini. ':'Anda dapat menambah & menyusun slide PDF'+(P.key==='executive'?', video,':'')+', Visual 3D, dan slide proyek (ringkasan minggu, keuangan cut-off, look ahead, prognosa) khusus proyek Anda ('+(P.allowed.map(function(x){return x.name}).join(', ')||'sesuai akses')+'). '):'Perubahan susunan hanya berlaku untuk sesi presentasi ini. ';
     R.innerHTML='<div class="pq-pt">Pratinjau slide '+(P.rows.slice(0,P.sel+1).filter(shown).length)+(shown(r)?'':' (disembunyikan)')+'<b>'+esc(titleOf(r))+'</b></div><div class="pq-frame"></div>'+txt+
-      '<div class="pq-opts"><label><input type="checkbox" data-o="anim" '+(ls(ANIM)==='0'?'':'checked')+'> Animasi slide (angka, grafik, kartu bergerak)</label><label><input type="checkbox" data-o="skip" '+(ls(SKIP)==='1'?'checked':'')+'> Lain kali langsung mulai, lewati layar ini</label></div>'+
+      '<div class="pq-pick" hidden></div>'+'<div class="pq-opts"><label><input type="checkbox" data-o="anim" '+(ls(ANIM)==='0'?'':'checked')+'> Animasi slide (angka, grafik, kartu bergerak)</label><label><input type="checkbox" data-o="skip" '+(ls(SKIP)==='1'?'checked':'')+'> Lain kali langsung mulai, lewati layar ini</label></div>'+
       '<p class="pq-note">'+roleNote+'Tombol <b>P</b> di keyboard langsung memulai presentasi dengan susunan tersimpan. Selama presentasi, buka layar ini lagi lewat tombol <b>Ubah susunan</b>.</p>';
     var fr=R.querySelector('.pq-frame');
     var s=null;try{s=slideOf(r)}catch(e){s=null}
@@ -204,6 +217,47 @@ const PRES_PREP_JS = String.raw`<style>
     if(typeof s.after==='function'){try{s.after(card)}catch(e){}}
     var fit=function(){if(!card.isConnected)return;var W=fr.clientWidth,H=fr.clientHeight,h=card.offsetHeight||1,sc=Math.min(W/DW,H/h);card.style.transform='translate('+Math.max(0,(W-DW*sc)/2)+'px,'+Math.max(0,(H-h*sc)/2)+'px) scale('+sc.toFixed(4)+')'};
     fit();setTimeout(fit,300);setTimeout(fit,1200);
+    pickUi(r,card,R);
+  }
+  /* Pilih proyek yang ditampilkan untuk slide Realisasi keuangan, 3 Month Look Ahead, dan milestone.
+     Pilihan disimpan di browser ini (localStorage) dan dipakai saat presentasi dimulai. */
+  function pickUi(r,card,R){
+    var box=R.querySelector('.pq-pick');if(!box)return;
+    var X=window.pmoPresProj,key=r.k==='dash'&&X&&X.pickKey?X.pickKey(r.t):'';
+    var el=key?(card.__pick?card:card.querySelector('[data-pick]')):null,pk=el&&el.__pick;
+    if(!pk||!pk.list||!pk.list.length){box.hidden=true;return}
+    var L=pk.list,on=L.filter(function(x){return x.on}).length;
+    P.pickN=P.pickN||{};var prev=P.pickN[key];P.pickN[key]={on:on,all:L.length};
+    box.hidden=false;
+    box.innerHTML='<div class="pq-pick-h"><b>Proyek yang ditampilkan ('+on+' dari '+L.length+')</b><button type="button" data-pk="all">Tampilkan semua</button></div><div class="pq-pick-l">'+
+      L.map(function(x){return '<label><input type="checkbox" value="'+esc(x.id)+'"'+(x.on?' checked':'')+'><span>'+esc(x.name)+'</span><em class="'+(x.group==='RUTIN'?'r':'d')+'">'+(x.group==='RUTIN'?'Rutin':'Pengembangan')+'</em></label>'}).join('')+
+      '</div><small>'+(key==='fin'?'Nomor, subtotal kelompok, dan catatan menyesuaikan pilihan. ':'Nomor dan jumlah proyek per kelompok menyesuaikan pilihan. ')+'Pilihan tersimpan di browser ini.</small>';
+    var redo=function(){var t=R.scrollTop;preview();var R2=P&&P.m.querySelector('.pq-right');if(R2)R2.scrollTop=t;var row=P&&P.m.querySelector('.pq-row[data-i="'+P.sel+'"]');if(row)drawTag()};
+    box.querySelector('[data-pk=all]').onclick=function(){X.pickSet(key,[]);redo()};
+    box.querySelectorAll('input').forEach(function(i){i.onchange=function(){
+      var h=X.pickGet(key).filter(function(v){return v!==i.value});if(!i.checked)h.push(i.value);
+      if(L.every(function(x){return h.indexOf(x.id)>=0})){i.checked=true;say('Minimal satu proyek harus ditampilkan.','bad');return}
+      X.pickSet(key,h);say('');redo()}});
+    if(!prev||prev.on!==on||prev.all!==L.length)drawTag();
+  }
+  function primePick(){
+    /* hitung "n/m proyek" untuk label daftar sejak layar dibuka (slide dirakit di luar layar) */
+    var X=window.pmoPresProj;if(!X||!X.pickKey)return;P.pickN=P.pickN||{};
+    P.rows.forEach(function(r){var key=r.k==='dash'?X.pickKey(r.t):'';if(!key)return;
+      try{var s=slideOf(r);if(!s)return;var card=document.createElement('div');card.className='pp-card';var host=card;
+        if(s.wrap){host=document.createElement('article');host.className=s.wrap;card.appendChild(host)}
+        (s.nodes||(s.node?[s.node]:[])).forEach(function(n){if(n)host.appendChild(n.cloneNode(true))});
+        if(s.html)host.insertAdjacentHTML('beforeend',s.html);if(typeof s.compose==='function')s.compose(host);if(typeof s.after==='function')s.after(card);
+        var el=card.__pick?card:card.querySelector('[data-pick]'),pk=el&&el.__pick;
+        if(pk&&pk.list)P.pickN[key]={on:pk.list.filter(function(x){return x.on}).length,all:pk.list.length}}catch(e){}});
+  }
+  function drawTag(){
+    /* perbarui label "n/m proyek" di daftar slide tanpa menggambar ulang pratinjau */
+    if(!P)return;P.m.querySelectorAll('.pq-row').forEach(function(row){
+      var r=P.rows[Number(row.getAttribute('data-i'))];if(!r||r.k!=='dash')return;
+      var k=window.pmoPresProj&&pmoPresProj.pickKey?pmoPresProj.pickKey(r.t):'',n=k&&P.pickN&&P.pickN[k],t=row.querySelector('.pq-tag.pick');
+      if(n&&n.on<n.all){if(!t){t=document.createElement('span');t.className='pq-tag pick';t.title='Proyek yang ditampilkan';var ref=row.querySelector('.pq-mv,.pq-del');row.insertBefore(t,ref||null)}t.textContent=n.on+'/'+n.all+' proyek'}
+      else if(t)t.remove()})
   }
 
   function say(t,cls){var e=P&&P.m.querySelector('.pq-msg');if(!e)return;e.textContent=t||'';e.className='pq-msg'+(cls?' '+cls:'')}
