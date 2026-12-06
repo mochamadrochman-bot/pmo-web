@@ -50,7 +50,7 @@ const WKDV_CSS = String.raw`<style id="wkdv-css">
 </style>
 <script>
 (function(){
-  var NF=new Intl.NumberFormat('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1});
+  var NF=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
   function num(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);return isFinite(n)?n:null}
   function devAt(pointAt,w){var p=pointAt&&pointAt[w];if(!p)return null;var pl=num(p.plan),ac=num(p.actual);return pl===null||ac===null?null:{plan:pl,actual:ac,dev:Math.round((ac-pl)*100)/100}}
   /* pointAt: {week: {plan, actual}} dari renderer Kurva S; sel: week terpilih. */
@@ -63,19 +63,19 @@ const WKDV_CSS = String.raw`<style id="wkdv-css">
     var from=Math.max(1,sel-7),cards=[];
     for(var w=from;w<=sel;w++){
       var d=devAt(pointAt,w),prev=devAt(pointAt,w-1),ar='';
-      if(d&&prev){var ch=Math.round((d.dev-prev.dev)*10)/10;
+      if(d&&prev){var ch=Math.round((d.dev-prev.dev)*100)/100;
         ar=ch>0?'<div class="wkdv-ar up" title="Deviasi membaik dari W'+(w-1)+'">▲ '+NF.format(ch)+'</div>'
           :ch<0?'<div class="wkdv-ar down" title="Deviasi memburuk dari W'+(w-1)+'">▼ '+NF.format(Math.abs(ch))+'</div>'
           :'<div class="wkdv-ar eq" title="Deviasi sama dengan W'+(w-1)+'">= '+NF.format(0)+'</div>'}
       var on=w===sel?' wkdv-on':'';
       if(!d){cards.push('<div class="wkdv-c'+on+'" role="listitem"><div class="wkdv-wk">W'+w+'</div><div class="wkdv-na">Belum ada data</div></div>');continue}
-      var dv=Math.round(d.dev*10)/10,cls=dv>0?'wkdv-ok':dv>=-2?'wkdv-wr':'wkdv-bd';
+      var dv=Math.round(d.dev*100)/100,cls=dv>0?'wkdv-ok':dv>=-2?'wkdv-wr':'wkdv-bd';
       cards.push('<div class="wkdv-c '+cls+on+'" role="listitem" aria-label="W'+w+' deviasi '+(dv>0?'+':'')+NF.format(dv)+' poin">'+
         '<div class="wkdv-wk">W'+w+'</div>'+
-        '<div class="wkdv-dv">'+(dv>0?'+':'')+NF.format(dv)+'<small> poin</small></div>'+
+        '<div class="wkdv-dv">'+(dv>0?'+':'')+NF.format(dv)+'</div>'+
         '<div class="wkdv-pr">P <b>'+NF.format(d.plan)+'%</b><br>A <b>'+NF.format(d.actual)+'%</b></div>'+ar+'</div>');
     }
-    host.innerHTML='<div class="wkdv-hd"><span class="wkdv-t">Deviasi mingguan (aktual − plan) · W'+from+'–W'+sel+'</span>'+
+    host.innerHTML='<div class="wkdv-hd"><span class="wkdv-t">Deviasi mingguan (aktual − plan, poin) · W'+from+'–W'+sel+'</span>'+
       '<span class="wkdv-lg"><span><i style="background:#16875d"></i>Di atas plan</span><span><i style="background:#d97706"></i>0 s.d. −2</span><span><i style="background:#c83232"></i>&lt; −2</span></span></div>'+
       '<div class="wkdv-g" role="list">'+cards.join('')+'</div>';
   };
