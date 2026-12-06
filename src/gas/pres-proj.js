@@ -178,6 +178,23 @@ const GS_PATCHES = [
 
 /** Skrip browser (disisipkan bersama mode presentasi di AccountMenu). */
 const PRES_PROJ_JS = String.raw`<style>
+.fpk{position:relative;margin-left:auto;margin-right:12px}
+.ph .fpk+.hint{margin-left:0}
+.pp-card .fpk button,.pp-card .fpk input{pointer-events:auto}
+@media print{.fpk{display:none}}
+.fpk-btn{font:600 12.5px/1 inherit;padding:7px 12px;border-radius:99px;border:1px solid var(--line,#d6e0ea);background:var(--card,#fff);color:var(--ink,#16324a);cursor:pointer;white-space:nowrap}
+.fpk-btn.on{background:#e8f2fd;border-color:#0f5fa8;color:#0f5fa8}
+.fpk-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:340px;max-width:80vw;background:var(--card,#fff);color:var(--ink,#16324a);border:1px solid var(--line,#d6e0ea);border-radius:12px;box-shadow:0 12px 32px rgba(15,40,70,.18);padding:12px 14px;text-align:left}
+.fpk-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px}
+.fpk-h button{font:600 12px inherit;border:0;background:none;color:#0f5fa8;cursor:pointer;padding:2px 4px}
+.fpk-l{display:grid;gap:2px;max-height:300px;overflow:auto}
+.fpk-i{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 4px;border-radius:8px;font-size:13px;cursor:pointer}
+.fpk-i:hover{background:var(--th,#f1f5f9)}
+.fpk-i input{width:16px;height:16px;accent-color:#0f5fa8}
+.fpk-i em{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;color:#0f5fa8;background:rgba(15,95,168,.10)}
+.fpk-i em.r{color:#0f8a5f;background:rgba(15,138,95,.10)}
+.fpk-n{margin:8px 0 0;font-size:11.5px;color:var(--muted,#6f8296)}
+:root[data-theme="dark"] .fpk-btn.on{background:rgba(56,189,248,.15);color:#7dd3fc;border-color:#38bdf8}
 .pjx{font-family:inherit;color:inherit}
 .pjx-h{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:0 0 16px}
 .pjx-h h3{margin:0;font-size:22px;line-height:1.2;font-weight:800}
@@ -427,8 +444,9 @@ html.m-mode #progBox{padding:12px}
     card.querySelectorAll('.xb-act').forEach(function(x){x.remove()});
   }
   /* Narasi realisasi keuangan portofolio (gaya Laporan Bulanan) dari data Monthly Executive Review */
-  function finNarr(d){
+  function finNarr(d,keep){
     var F=d&&d.financial;if(!F||!Array.isArray(F.rows)||!F.rows.length)return '';
+    if(keep)F=Object.assign({},F,{rows:F.rows.filter(function(r){return keep(r.projectId)})});if(!F.rows.length)return '<div class="pjx-fnarr"><p style="margin:0">catatan : belum ada proyek yang dipilih.</p></div>';
     var G=(d.groups&&d.groups.map)||{},ty=function(id){var g=G[id]||{};var t=g.type||'PENGEMBANGAN';if(t==='SUB'&&g.parent)t=(G[g.parent]&&G[g.parent].type)||'PENGEMBANGAN';return t==='RUTIN'?'RUTIN':'PENGEMBANGAN'};
     var per=String(F.period||d.period||''),mon=per.split(' ')[0]||'',yr=per.split(' ')[1]||'';
     var rp=function(j){return fin(j)?'Rp. '+Math.round(j*1e6).toLocaleString('id-ID'):'-'},px=function(v){return fin(v)?(v*100).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'-'};
@@ -445,6 +463,64 @@ html.m-mode #progBox{padding:12px}
     if(F.basis)h+='<p class="pjx-note">Berdasarkan Laporan Keuangan Bulan '+esc(F.basis.period||'')+' (data '+esc(F.basis.selected||'')+' belum lengkap).</p>';
     return h+'</div>';
   }
+  /* Slide Realisasi keuangan: pilih proyek yang ditampilkan; subtotal, nomor, jumlah, dan catatan ikut pilihan.
+     Pilihan disimpan di browser (localStorage) per perangkat; tidak mengubah data. */
+  var FPK={fin:'pmoPresFinHide',la:'pmoPresLaHide',ms:'pmoPresMsHide'};
+  function fpGet(k){try{var a=JSON.parse(localStorage.getItem(FPK[k])||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+  function fpSet(k,a){try{localStorage.setItem(FPK[k],JSON.stringify(a))}catch(e){}}
+  /* Pemilih proyek generik untuk slide hasil clone: elemen proyek ber-atribut data-fpid/data-xg/data-fname (diberi pmoExecGroups),
+     header kelompok ber-data-xg berisi "<span>n proyek</span>". opt.onApply(keep, cnt) untuk total/catatan khusus slide. */
+  function projPick(b,key,opt){
+    opt=opt||{};
+    var els=Array.prototype.slice.call(b.querySelectorAll(opt.item||'[data-fpid]'));
+    var ids=[],nmOf={},grOf={};els.forEach(function(el){var id=el.getAttribute('data-fpid');if(!id||nmOf[id]!=null)return;ids.push(id);var n=el.getAttribute('data-fname')||id;nmOf[id]=typeof pmoProjName==='function'?pmoProjName(n):n;grOf[id]=el.getAttribute('data-xg')});
+    if(!ids.length){if(opt.onApply)opt.onApply(null,{});return}
+    var ph=b.querySelector('.ph');
+    var bar=document.createElement('div');bar.className='fpk';
+    bar.innerHTML='<button type="button" class="fpk-btn" aria-haspopup="true" aria-expanded="false"></button><div class="fpk-pop" hidden><div class="fpk-h"><b>Proyek yang ditampilkan</b><span><button type="button" data-fpk="all">Semua</button></span></div><div class="fpk-l"></div><p class="fpk-n">'+esc(opt.note||'Nomor dan jumlah proyek menyesuaikan pilihan.')+' Pilihan tersimpan di browser ini.</p></div>';
+    if(ph){var hint=ph.querySelector('.hint');ph.insertBefore(bar,hint||null)}else b.insertBefore(bar,b.firstChild);
+    var btn=bar.querySelector('.fpk-btn'),pop=bar.querySelector('.fpk-pop'),lst=bar.querySelector('.fpk-l');
+    lst.innerHTML=ids.map(function(id){var g=grOf[id];return '<label class="fpk-i"><input type="checkbox" value="'+esc(id)+'"><span>'+esc(nmOf[id])+'</span><em class="'+(g==='RUTIN'?'r':'d')+'">'+(g==='RUTIN'?'Rutin':'Pengembangan')+'</em></label>'}).join('');
+    function apply(){
+      var hide=fpGet(key).filter(function(id){return ids.indexOf(id)>=0});
+      if(hide.length>=ids.length){hide=[];fpSet(key,[])} /* minimal 1 proyek tampil */
+      var keep=function(id){return hide.indexOf(id)<0},cnt={};
+      els.forEach(function(el){var id=el.getAttribute('data-fpid'),on=keep(id),g=el.getAttribute('data-xg');el.style.display=on?'':'none';if(on)cnt[g]=(cnt[g]||0)+1});
+      b.querySelectorAll(opt.head||'.xg-h[data-xg],.xg-la-h[data-xg]').forEach(function(h){var n=cnt[h.getAttribute('data-xg')]||0;h.style.display=n?'':'none';var sp=h.querySelector('span');if(sp)sp.textContent=n+' proyek'});
+      if(opt.number){var no=0;b.querySelectorAll(opt.number).forEach(function(tr){if(tr.style.display==='none'||tr.classList.contains('xg-h')||tr.classList.contains('xg-tot'))return;no++;if(tr.children[0])tr.children[0].textContent=no})}
+      if(opt.onApply)opt.onApply(hide.length?keep:null,cnt);
+      lst.querySelectorAll('input').forEach(function(i){i.checked=keep(i.value)});
+      btn.textContent='Proyek: '+(ids.length-hide.length)+' dari '+ids.length+' ▾';btn.classList.toggle('on',hide.length>0);
+    }
+    var first=true,_ap=apply;apply=function(){_ap();if(first){first=false;return}try{window.dispatchEvent(new Event('resize'))}catch(e){}};
+    btn.addEventListener('click',function(e){e.stopPropagation();pop.hidden=!pop.hidden;btn.setAttribute('aria-expanded',String(!pop.hidden))});
+    pop.addEventListener('click',function(e){e.stopPropagation();var a=e.target.closest&&e.target.closest('[data-fpk]');if(a&&a.getAttribute('data-fpk')==='all'){fpSet(key,[]);apply()}});
+    lst.addEventListener('change',function(e){var i=e.target;if(!i||i.type!=='checkbox')return;var h=fpGet(key).filter(function(x){return x!==i.value});if(!i.checked)h.push(i.value);
+      if(ids.every(function(id){return h.indexOf(id)>=0})){i.checked=true;return}fpSet(key,h);apply();try{i.blur()}catch(x){}});
+    document.addEventListener('click',function(){pop.hidden=true;btn.setAttribute('aria-expanded','false')});
+    apply();
+  }
+  /* Slide Realisasi keuangan: subtotal kelompok dan catatan dihitung ulang dari proyek terpilih. */
+  function finPick(b,d){
+    var F=d&&d.financial,rows=F&&Array.isArray(F.rows)?F.rows:[];if(!b||!rows.length)return;
+    var byId={};rows.forEach(function(r){if(r.projectId)byId[r.projectId]=r});
+    var jt=function(v){if(v==null||v===''||!isFinite(Number(v))||Math.abs(Number(v))<0.05)return '—';return Number(v).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:1})};
+    var pc=function(v){return v==null||!isFinite(Number(v))?'—':(Number(v)*100).toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'};
+    var sum=function(list,k){var any=false,t=0;list.forEach(function(f){var v=f[k];if(v==null||v==='')return;any=true;t+=Number(v)});return any?t:null};
+    projPick(b,'fin',{item:'tbody tr[data-fpid]',head:'tbody tr.xg-h[data-xg]',number:'tbody tr',note:'Subtotal, nomor, dan catatan menyesuaikan pilihan.',onApply:function(keep){
+      b.querySelectorAll('tbody tr.xg-tot[data-xg]').forEach(function(t){var g=t.getAttribute('data-xg');
+        var L=Array.prototype.slice.call(b.querySelectorAll('tbody tr[data-fpid][data-xg="'+g+'"]')).filter(function(tr){return tr.style.display!=='none'}).map(function(tr){return byId[tr.getAttribute('data-fpid')]}).filter(Boolean);
+        t.style.display=L.length?'':'none';if(!L.length)return;
+        var T={investment:sum(L,'investment'),contract:sum(L,'contract'),weight:sum(L,'weight'),historical:sum(L,'historical'),monthActual:sum(L,'monthActual'),monthRkap:sum(L,'monthRkap'),actualToDate:sum(L,'actualToDate'),rkap2026:sum(L,'rkap2026'),totalToDate:sum(L,'totalToDate')};
+        var v=[jt(T.investment),jt(T.contract),pc(T.weight),jt(T.historical),jt(T.monthActual),jt(T.monthRkap),jt(T.actualToDate),jt(T.rkap2026),jt(T.totalToDate),pc(T.rkap2026?T.actualToDate/T.rkap2026:null),pc(T.investment?T.totalToDate/T.investment:null)];
+        v.forEach(function(x,i){var c=t.children[i+2];if(c)c.textContent=x})});
+      var old=b.querySelector('.pjx-fnarr'),html=finNarr(d,keep);
+      if(old)old.outerHTML=html;else b.insertAdjacentHTML('beforeend',html);
+    }});
+  }
+  /* Slide 3 Month Look Ahead & Next target milestone. */
+  function laPick(b){projPick(b,'la',{item:'details[data-fpid]',head:'.xg-la-h[data-xg]'})}
+  function msPick(b){projPick(b,'ms',{item:'tbody tr[data-fpid]',head:'tbody tr.xg-h[data-xg]',number:'tbody tr'})}
   /* ================= Isu manajemen (satu sumber untuk Monthly & Weekly) ================= */
   var ISS={},SEVR={Tinggi:0,Sedang:1,Rendah:2},PER=3;
   function role(){try{var u=JSON.parse(sessionStorage.getItem('pmoUser')||'null');return String(u&&u.role||'').toUpperCase()}catch(e){return ''}}
@@ -550,7 +626,7 @@ html.m-mode #progBox{padding:12px}
     });
     refresh();
   }
-  window.pmoPresProj={KINDS:KINDS,SHORT:SHORT,slide:slide,title:title,render:render,load:load,progCard:progCard,briefRefs:briefRefs,finNarr:finNarr,issueSlides:issueSlides,prefetch:prefetch,manageIssues:manageIssues};
+  window.pmoPresProj={KINDS:KINDS,SHORT:SHORT,slide:slide,title:title,render:render,load:load,progCard:progCard,briefRefs:briefRefs,finNarr:finNarr,finPick:finPick,laPick:laPick,msPick:msPick,issueSlides:issueSlides,prefetch:prefetch,manageIssues:manageIssues};
   if(window.__pmoLastProg&&document.getElementById('progBox')){
     try{progCard(window.__pmoLastProg.d,window.__pmoLastProg.pid)}catch(e){}
   }
@@ -559,6 +635,12 @@ html.m-mode #progBox{padding:12px}
 
 /** Patch halaman: card Prognosa + slide bawaan Weekly. */
 const HTML_PATCHES = [
+  {
+    // 7 Des 2026: slide 3 Month Look Ahead & Next target milestone · pilih proyek yang ditampilkan.
+    file: 'ExecutiveDashboard',
+    find: "    add('#lookAheadPanel',{scroll:true,dw:1280});\n    add('#milestoneSection>article');",
+    replace: "    add('#lookAheadPanel',{scroll:true,dw:1280,after:function(card){if(window.pmoPresProj&&pmoPresProj.laPick)pmoPresProj.laPick(card)}});\n    add('#milestoneSection>article',{after:function(card){if(window.pmoPresProj&&pmoPresProj.msPick)pmoPresProj.msPick(card)}});",
+  },
   {
     // Monthly Executive Review: slide Isu manajemen setelah Ringkasan eksekutif.
     file: 'ExecutiveDashboard',
@@ -581,7 +663,7 @@ const HTML_PATCHES = [
     // Slide Realisasi keuangan proyek: tabel saja (tanpa kartu pencapaian) + narasi seperti Laporan Bulanan.
     file: 'ExecutiveDashboard',
     find: "      if(vis(fp)){const a=fp.cloneNode(true),g=a.querySelector('.fin-cards');if(g)g.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';host.appendChild(a)}\n      if(vis(fd)){const b=fd.cloneNode(true);b.style.marginTop='18px';host.appendChild(b)}",
-    replace: "      if(vis(fd)){const b=fd.cloneNode(true);host.appendChild(b);if(window.pmoPresProj)b.insertAdjacentHTML('beforeend',pmoPresProj.finNarr(d))}\n      else if(vis(fp)){const a=fp.cloneNode(true),g=a.querySelector('.fin-cards');if(g)g.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';host.appendChild(a)}",
+    replace: "      if(vis(fd)){const b=fd.cloneNode(true);host.appendChild(b);if(window.pmoPresProj)pmoPresProj.finPick(b,d)}\n      else if(vis(fp)){const a=fp.cloneNode(true),g=a.querySelector('.fin-cards');if(g)g.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';host.appendChild(a)}",
   },
   {
     file: 'Dashboard',

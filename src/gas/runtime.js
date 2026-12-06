@@ -298,10 +298,10 @@ function pmoExecGroups(data){
     var ff=document.createDocumentFragment(),no=0;
     groupsUsed.forEach(function(t){
       var list=order[t].map(function(id){return finById[id]}).filter(Boolean);
-      var h=document.createElement('tr');h.className='xg-h '+(t==='RUTIN'?'xg-rut':'xg-dev');h.innerHTML='<td colspan="13"><b class="xg-pill '+(t==='RUTIN'?'xg-rut':'xg-dev')+'">'+LABEL[t]+'</b><span>'+list.length+' proyek</span></td>';ff.appendChild(h);
-      order[t].forEach(function(id){var tr=fById[id];if(!tr)return;no++;if(tr.children[0])tr.children[0].textContent=no;if(type(id)==='SUB'&&par(id)){if(isNested(id))tr.classList.add('xg-sub-row');var c=tr.children[1];if(c&&!c.querySelector('.xg-tag')){c.classList.add('xg-name');c.insertAdjacentHTML('afterbegin','<span class="xg-tag">Sub-proyek · '+esc(nm(par(id)))+'</span>')}}ff.appendChild(tr)});
+      var h=document.createElement('tr');h.className='xg-h '+(t==='RUTIN'?'xg-rut':'xg-dev');h.setAttribute('data-xg',t);h.innerHTML='<td colspan="13"><b class="xg-pill '+(t==='RUTIN'?'xg-rut':'xg-dev')+'">'+LABEL[t]+'</b><span>'+list.length+' proyek</span></td>';ff.appendChild(h);
+      order[t].forEach(function(id){var tr=fById[id];if(!tr)return;no++;tr.setAttribute('data-fpid',id);tr.setAttribute('data-xg',t);tr.setAttribute('data-fname',nm(id));if(tr.children[0])tr.children[0].textContent=no;if(type(id)==='SUB'&&par(id)){if(isNested(id))tr.classList.add('xg-sub-row');var c=tr.children[1];if(c&&!c.querySelector('.xg-tag')){c.classList.add('xg-name');c.insertAdjacentHTML('afterbegin','<span class="xg-tag">Sub-proyek · '+esc(nm(par(id)))+'</span>')}}ff.appendChild(tr)});
       var T={investment:sum(list,'investment'),contract:sum(list,'contract'),weight:sum(list,'weight'),historical:sum(list,'historical'),monthActual:sum(list,'monthActual'),monthRkap:sum(list,'monthRkap'),actualToDate:sum(list,'actualToDate'),rkap2026:sum(list,'rkap2026'),totalToDate:sum(list,'totalToDate')};
-      var tot=document.createElement('tr');tot.className='xg-tot '+(t==='RUTIN'?'xg-rut':'xg-dev');
+      var tot=document.createElement('tr');tot.className='xg-tot '+(t==='RUTIN'?'xg-rut':'xg-dev');tot.setAttribute('data-xg',t);
       tot.innerHTML='<td></td><td>Total '+LABEL[t].replace('Proyek ','')+'</td><td>'+jt(T.investment)+'</td><td>'+jt(T.contract)+'</td><td>'+pc(T.weight)+'</td><td>'+jt(T.historical)+'</td><td>'+jt(T.monthActual)+'</td><td>'+jt(T.monthRkap)+'</td><td>'+jt(T.actualToDate)+'</td><td>'+jt(T.rkap2026)+'</td><td>'+jt(T.totalToDate)+'</td><td>'+pc(T.rkap2026?T.actualToDate/T.rkap2026:null)+'</td><td>'+pc(T.investment?T.totalToDate/T.investment:null)+'</td>';
       if(groupsUsed.length>1)ff.appendChild(tot);
     });
@@ -322,9 +322,9 @@ function pmoExecGroups(data){
     groupsUsed.forEach(function(t){
       var items=order[t].filter(function(id){return !!mById[id]});
       if(!items.length)return;
-      var h=document.createElement('tr');h.className='xg-h '+(t==='RUTIN'?'xg-rut':'xg-dev');h.innerHTML='<td colspan="6"><b class="xg-pill '+(t==='RUTIN'?'xg-rut':'xg-dev')+'">'+LABEL[t]+'</b><span>'+items.length+' proyek</span></td>';mf.appendChild(h);
+      var h=document.createElement('tr');h.className='xg-h '+(t==='RUTIN'?'xg-rut':'xg-dev');h.setAttribute('data-xg',t);h.innerHTML='<td colspan="6"><b class="xg-pill '+(t==='RUTIN'?'xg-rut':'xg-dev')+'">'+LABEL[t]+'</b><span>'+items.length+' proyek</span></td>';mf.appendChild(h);
       items.forEach(function(id){
-        var tr=mById[id];mno++;if(tr.children[0])tr.children[0].textContent=mno;
+        var tr=mById[id];mno++;if(tr.children[0])tr.children[0].textContent=mno;tr.setAttribute('data-fpid',id);tr.setAttribute('data-xg',t);tr.setAttribute('data-fname',nm(id));
         if(type(id)==='SUB'&&par(id)){if(isNested(id))tr.classList.add('xg-sub-row');var c=tr.children[1];if(c&&!c.querySelector('.xg-tag')){c.classList.add('xg-name');c.insertAdjacentHTML('afterbegin','<span class="xg-tag">Sub-proyek · '+esc(nm(par(id)))+'</span>')}}
         mf.appendChild(tr);
       });
@@ -390,11 +390,11 @@ function pmoExecGroupLa(data){
   groupsUsed.forEach(function(t){
     var items=order[t].filter(function(id){return !!byId[id]});
     if(!items.length)return;
-    var h=document.createElement('div');h.className='xg-la-h '+(t==='RUTIN'?'xg-rut':'xg-dev');
+    var h=document.createElement('div');h.className='xg-la-h '+(t==='RUTIN'?'xg-rut':'xg-dev');h.setAttribute('data-xg',t);
     h.innerHTML='<b class="xg-pill '+(t==='RUTIN'?'xg-rut':'xg-dev')+'">'+LABEL[t]+'</b><span>'+items.length+' proyek</span>';
     frag.appendChild(h);
     items.forEach(function(id){
-      var d=byId[id];
+      var d=byId[id];d.setAttribute('data-fpid',id);d.setAttribute('data-xg',t);d.setAttribute('data-fname',nm(id));
       if(type(id)==='SUB'&&par(id)){if(isNested(id))d.classList.add('xg-la-sub');var sm=d.querySelector('summary > span');if(sm&&!sm.querySelector('.xg-tag'))sm.insertAdjacentHTML('afterbegin','<span class="xg-tag">Sub-proyek · '+esc(nm(par(id)))+'</span>')}
       frag.appendChild(d);
     });
