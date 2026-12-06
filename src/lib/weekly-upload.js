@@ -194,6 +194,11 @@ async function init() {
   await loadDrafts();
 }
 
-const bridge = { draft, saveDraft };
+/** Semua kiriman kontraktor yang belum disimpan PIC/Admin (untuk notifikasi lonceng). */
+function pending() {
+  return Array.from(drafts.values()).map((d) => JSON.parse(JSON.stringify(d)));
+}
+
+const bridge = { draft, saveDraft, pending };
 
 module.exports = { init, status, session, done, afterSave, canUpload, bridge, LIMIT };

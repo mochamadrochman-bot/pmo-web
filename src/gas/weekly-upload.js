@@ -32,6 +32,43 @@ getInputFormData = function(token, projectId, week) {
   } catch (e) { /* kiriman kontraktor tidak wajib */ }
   return out;
 };
+/**
+ * Notifikasi lonceng (6 Des 2026): kiriman kontraktor (HSE + video/materi) yang belum disimpan PIC/Admin
+ * tampil untuk ADMIN/INPUT/PIC proyek itu; klik membuka Input Progress proyek & week kiriman.
+ * Hilang sendiri setelah PIC/Admin menyimpan week tersebut (status DIPAKAI).
+ */
+var __wuOrigNtf = getNotifications;
+getNotifications = function(token) {
+  var r = __wuOrigNtf(token);
+  try {
+    if (!r || !r.success) return r;
+    var user = requireUser_(token), role = String(user.role || '').trim().toUpperCase();
+    if (['ADMIN', 'INPUT', 'PIC'].indexOf(role) < 0) return r;
+    var list = __bridge.weeklyUp().pending() || [];
+    if (!list.length) return r;
+    var db = loadDb_(), add = [];
+    list.forEach(function(d) {
+      var p = (db.allProjects || []).filter(function(x) { return x.id === d.projectId; })[0];
+      if (!p || !userCanOperateProject_(user, p)) return;
+      var isi = [];
+      if (d.hseEnabled !== false) isi.push('data HSE/K3'); else isi.push('HSE: tidak ada kegiatan');
+      if (d.videoUrl) isi.push('video');
+      if (d.materialUrl) isi.push('materi');
+      var at = d.at ? new Date(d.at) : null, when = '';
+      if (at && !isNaN(at.getTime())) when = formatDateId_(at) + ' ' + Utilities.formatDate(at, Session.getScriptTimeZone(), 'HH:mm');
+      add.push({ id: 'ktrwk:' + d.projectId + ':' + d.week + ':' + (d.at || ''), kind: 'review', level: 'warn', project: p.name,
+        title: 'Persetujuan kiriman kontraktor W' + d.week,
+        text: (d.byName || d.by || 'Kontraktor') + ' mengirim ' + isi.join(', ') + '. Buka Input Progress W' + d.week + ', periksa, lalu Simpan ke database.',
+        when: when, ts: at ? at.getTime() : 0, action: { page: 'input', project: p.name, week: d.week } });
+    });
+    if (!add.length) return r;
+    add.sort(function(a, b) { return b.ts - a.ts; });
+    add.forEach(function(x) { delete x.ts; });
+    var items = (r.items || []).slice(), acc = items.filter(function(x) { return x.kind === 'account'; }), rest = items.filter(function(x) { return x.kind !== 'account'; });
+    r = Object.assign({}, r, { items: acc.concat(add, rest) });
+  } catch (e) { /* notifikasi lain tetap tampil */ }
+  return r;
+};
 /** Kontraktor: kirim HSE + link video/materi untuk diperiksa dan disimpan PIC/Admin. */
 function submitKtrWeekly(token, payload) {
   const user = requireUser_(token);
@@ -265,6 +302,9 @@ const HTML_PATCHES = [
   { file: 'InputProgress', find: 'Link baru wajib dicek (tombol <b>Cek link</b>) sebelum disimpan.',
     replace: 'Link baru wajib dicek (tombol <b>Cek link</b>) sebelum disimpan. Atau tekan <b>Unggah file</b>: video maks 2 GB, materi maks 200 MB, langsung ke Drive akun tim proyek dan link terisi otomatis. File lama yang diganti dipindah ke sampah Drive saat disimpan.' },
   { file: 'InputProgress', find: '</body>', replace: JS + '</body>' },
+  // Notifikasi kiriman kontraktor membuka ?page=input&project=..&week=..: muat week itu pada pembukaan pertama.
+  { file: 'InputProgress', find: 'sel.value=init.id;loadForm(init.id);',
+    replace: "sel.value=init.id;loadForm(init.id,(function(){try{var w=Number(new URLSearchParams(location.search).get('week'));return w>0&&initialProjectName&&(key(init.id)===key(initialProjectName)||key(init.name)===key(initialProjectName))?w:''}catch(e){return ''}})());" },
   // Menu ponsel / menu akun: kontraktor mendapat satu menu input.
   { file: 'AccountMenu', find: "    if(!ktr&&inp)out.push({tag:'INPUT'",
     replace: "    if(ktr)out.push({tag:'INPUT',t:'Input Mingguan',items:[['input','Input HSE & Video Mingguan','edit','Data K3 dan video/materi mingguan']]});\n    if(!ktr&&inp)out.push({tag:'INPUT'" },
