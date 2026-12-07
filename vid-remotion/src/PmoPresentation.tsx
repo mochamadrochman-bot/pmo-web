@@ -12,8 +12,8 @@ export type PmoPresentationProps = {
 };
 
 // Total durasi (frame @30fps) dipakai Root.tsx. Ubah juga bila durasi babak di bawah diubah.
-// 01 570 + 02 450 + 03 750 + 04 360 + 05 600 + 06 525+210 + 07 390 + 08 405+375
-export const TOTAL_FRAMES = 4635;
+// 01 570 + 02 450 + 03 750 + 04 360 + 05 600 + 06 525+210 + 07 390 + 08 405+120
+export const TOTAL_FRAMES = 4380;
 
 export const PmoPresentation: React.FC<PmoPresentationProps> = ({
   externalCctvFile,
@@ -47,17 +47,18 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
   const s7Dur = 13 * fps; // 390: Governance & Arsip (trimmed past loading)
 
   const s8Start = s7Start + s7Dur;
-  const s8MobileDur = Math.round(13.5 * fps); // 405: Dual Mobile Split + selesai VO-08 sebelum Sena bicara
-  const s8CloseDur = Math.round(12.5 * fps); // 375: video Sena 02 layar penuh (10 dtk) + logo PMO tanpa tagline
+  const s8MobileDur = Math.round(13.5 * fps); // 405: Dual Mobile Split + selesai narasi sebelum logo
+  const s8CloseDur = 4 * fps; // 120: logo PMO tanpa tagline
 
   return (
     <div style={{ flex: 1, position: 'relative', background: '#040d18' }}>
       {/* Latar tetap di bawah semua babak, supaya perpindahan scene tidak berkedip hitam */}
       <ExecutiveBackdrop />
+      {/* Narasi Suara B + musik latar satu trek penuh; dibuat oleh build-narasi.py, waktunya mengikuti offset babak di atas */}
+      <Audio src={staticFile('audio/narasi-musik-b.mp3')} />
       {/* Babak 1: The Morning Friction */}
       <Sequence name="01. Morning Friction" from={s1Start} durationInFrames={s1Dur}>
         <TitleIntroScene />
-        <Audio src={staticFile('audio/vo-01-intro.mp3')} />
       </Sequence>
 
       {/* Babak 2: The Reveal (Portal & Executive Dashboard, no cropping zoom) */}
@@ -73,7 +74,6 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
             { from: 13.2, dur: 8 }, // Monthly Executive Review (melewati layar loading 9-13 dtk)
           ]}
         />
-        <Audio src={staticFile('audio/vo-02-reveal.mp3')} />
       </Sequence>
 
       {/* Babak 3A: EPCC Control (E, P, C, Comm) & Master Schedule */}
@@ -132,9 +132,6 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           startFrom={2 * fps}
         />
       </Sequence>
-      <Sequence name="Audio 03 EPCC" from={s3Start} durationInFrames={s3Dur}>
-        <Audio src={staticFile('audio/vo-03-epcc.mp3')} />
-      </Sequence>
 
       {/* Babak 3B: Laporan Weekly (PDF sudah terload) & Presentasi Weekly Progress */}
       <Sequence name="04. Laporan Weekly & Presentasi" from={s4Start} durationInFrames={s4Dur}>
@@ -149,7 +146,6 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
             { from: 24, dur: 6, rate: 1.0 }, // Weekly Progress mode presentasi
           ]}
         />
-        <Audio src={staticFile('audio/vo-04-reports.mp3')} />
       </Sequence>
 
       {/* Babak 3C: Galeri Foto Penuh (5s) + Model 3D Tangki Layar Penuh & Zoom (5s) */}
@@ -191,9 +187,6 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           }
         />
       </Sequence>
-      <Sequence name="Audio 05 Visual & 3D" from={s5Start} durationInFrames={s5Dur}>
-        <Audio src={staticFile('audio/vo-05-visual-3d.mp3')} />
-      </Sequence>
 
       {/* Babak 3D: AI Sena (speed up 1.8x agar ketikan & jawaban penuh tampil) & Spotlight Lobby (skip 15s awal) */}
       <Sequence name="06a. AI Assistant Sena" from={s6Start} durationInFrames={s6SenaDur}>
@@ -222,7 +215,6 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
             { atSec: 16.5, scale: 1.8, originX: 100, originY: 70 }, // ikuti jawaban yang digulir
           ]}
         />
-        <Audio src={staticFile('audio/vo-06a-sena.mp3')} />
       </Sequence>
       <Sequence name="06b. Spotlight Lobby" from={s6Start + s6SenaDur} durationInFrames={s6SpotDur}>
         <Device3DFrame
@@ -234,7 +226,6 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
           playbackRate={1.0}
           startFrom={Math.round(39.5 * fps)}
         />
-        <Audio src={staticFile('audio/vo-06b-spotlight.mp3')} />
       </Sequence>
 
       {/* Babak 4: Governance & Arsip (trimmed past initial loading) */}
@@ -259,13 +250,11 @@ export const PmoPresentation: React.FC<PmoPresentationProps> = ({
             { atSec: 13, scale: 1.0, originX: 50, originY: 50 },
           ]}
         />
-        <Audio src={staticFile('audio/vo-07-governance.mp3')} />
       </Sequence>
 
-      {/* Babak 5: Dual Mobile Split (Portal -> Executive Monthly) + Sena Closing (bersuara) */}
+      {/* Babak 5: Dual Mobile Split (Portal -> Executive Monthly) + logo penutup */}
       <Sequence name="08a. Mobile Executive Monthly" from={s8Start} durationInFrames={s8MobileDur}>
         <MobileSplitScene />
-        <Audio src={staticFile('audio/vo-08-mobile-closing.mp3')} />
       </Sequence>
       <Sequence name="08b. Closing" from={s8Start + s8MobileDur} durationInFrames={s8CloseDur}>
         <ClosingScene />

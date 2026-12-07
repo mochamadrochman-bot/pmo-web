@@ -123,3 +123,14 @@ Dokumen ini merangkum seluruh struktur, aset, skrip, dan konfigurasi yang sudah 
 node vid-remotion/record-clips.mjs --only=clip7
 ```
 `record-clips.mjs` kini menunggu jawaban Sena v2 selesai (sampai 150 dtk), memperingatkan bila kena batas, menggulir jawaban 8 dtk, dan menulis titik potong ke `src/sena-times.json` secara otomatis. Setiap perekaman memakai 1 jatah pertanyaan.
+
+---
+
+## 7. Versi 2, 8 Des 2026 (Claude)
+
+- **Hasil:** `out/pmo-executive-brief-v2.mp4` (2:26, 4380 frame). Versi lama `out/pmo-executive-brief.mp4` tidak diubah.
+- **Narasi baru Suara B** (Supertonic 3, sid 8), kalimat per halaman supaya tidak ada jeda panjang. Menggantikan `generate-vo.py` (Ardi) dan `public/audio/vo-*.mp3`, yang kini tidak dipakai.
+- **Musik latar** dibuat oleh skrip (bukan lagu berlisensi) dan mengecil saat narasi berbunyi.
+- Narasi + musik menjadi satu trek: `public/audio/narasi-musik-b.mp3`, dibuat oleh `build-narasi.py`. Bila durasi babak di `PmoPresentation.tsx` diubah, sesuaikan waktu di daftar `S` dan `TOTAL`, lalu buat ulang.
+- **Penutup (08b):** video Sena 02 dihapus; dari tampilan HP langsung ke logo PMO 4 detik.
+- Bagian 1 s.d. 6 di atas mencatat kondisi versi sebelumnya.

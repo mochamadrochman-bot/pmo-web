@@ -55,6 +55,15 @@ const GS_PATCHES = [
 
 const HTML_PATCHES = [
   {
+    // 8 Des 2026: slide Visual 3D punya tombol layar penuh sendiri (iframe ditumpuk di atas layar penuh presentasi).
+    // Esc di Chrome keluar dari SEMUA layar penuh, lalu handler fullscreenchange menutup presentasi. Kini keluar dari
+    // layar penuh bertingkat (elemen ≠ <html>) tidak menutup presentasi: presentasi tetap terbuka di jendela biasa,
+    // tekan F untuk layar penuh lagi.
+    file: 'AccountMenu',
+    find: "document.addEventListener('fullscreenchange',function(){var on=!!fsEl();document.documentElement.classList.toggle('pp-fs',on&&!!(st||busy));if(on){if(st||busy)fsIn=true}else if(fsIn){fsIn=false;if(st){close();return}}if(st)setTimeout(fitAll,120)});",
+    replace: "var fsNest=false;document.addEventListener('fullscreenchange',function(){var on=!!fsEl();if(on)fsNest=fsEl()!==document.documentElement&&!!(st||busy);document.documentElement.classList.toggle('pp-fs',on&&!!(st||busy));if(on){if(st||busy)fsIn=true}else if(fsIn){fsIn=false;if(fsNest){fsNest=false;if(st)setTimeout(fitAll,120);return}if(st){close();return}}if(st)setTimeout(fitAll,120)});",
+  },
+  {
     // Portal · Modul 4: judul "Overview Proyek" + tombol Visual 3D Proyek.
     file: 'Portal',
     find: '<span class="no">MODUL 4</span><h3>Spotlight Lapangan</h3>',
