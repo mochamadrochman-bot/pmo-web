@@ -106,4 +106,75 @@ router.get('/api/drive/preview-pdf/:id', requireUser, async (req, res) => {
   }
 });
 
+// --- Thumbnail galeri foto (7/8 Des 2026) ------------------------------------
+// GET /media/gal/:id?w=480|1280 → JPEG thumbnail Drive (thumbnailLink=sN) dengan cache memori + disk,
+// lalu cache browser 7 hari. Dipakai kartu Galeri di halaman Weekly: gambar dimuat paralel oleh browser
+// dan tidak antre di runtime kode lama (getGalleryThumbs). Akun KONTRAKTOR tidak boleh (sama dengan ktrBlock_).
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const GAL_DIR = process.env.GAL_CACHE_DIR || path.join(os.tmpdir(), 'pmo-gal-cache');
+const galMem = new Map(); // key -> { buf, type }
+const galPending = new Map();
+const galFail = new Map();
+const GAL_MEM_MAX = 160;
+
+function galMemSet(k, v) {
+  if (galMem.has(k)) galMem.delete(k);
+  galMem.set(k, v);
+  while (galMem.size > GAL_MEM_MAX) galMem.delete(galMem.keys().next().value);
+}
+
+async function galThumb(id, size) {
+  const key = size + '_' + id;
+  if (galMem.has(key)) return galMem.get(key);
+  const file = path.join(GAL_DIR, key);
+  try {
+    const buf = fs.readFileSync(file);
+    const type = fs.readFileSync(file + '.type', 'utf8').trim() || 'image/jpeg';
+    if (buf.length > 200) { const v = { buf, type }; galMemSet(key, v); return v; }
+  } catch (e) { /* belum ada di disk */ }
+  if (galFail.has(key) && Date.now() - galFail.get(key) < 3 * 60 * 1000) return null;
+  if (galPending.has(key)) return galPending.get(key);
+  const job = (async () => {
+    try {
+      const token = await gauth.accessToken();
+      const H = { Authorization: `Bearer ${token}` };
+      const m = await fetchTimed(`${DRIVE_API}/files/${encodeURIComponent(id)}?fields=thumbnailLink,mimeType,trashed&supportsAllDrives=true`, H, 15000);
+      if (!m.ok) throw new Error('meta ' + m.status);
+      const meta = await m.json().catch(() => ({}));
+      if (meta.trashed || !/^image\//.test(String(meta.mimeType || '')) || !meta.thumbnailLink) throw new Error('bukan gambar');
+      const url = String(meta.thumbnailLink).replace(/=s\d+(-[a-z0-9-]+)?$/i, '') + '=s' + size;
+      const r = await fetchTimed(url, H, 20000);
+      const type = String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!r.ok || !/^image\//.test(type)) throw new Error('thumb ' + r.status);
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length < 200) throw new Error('kosong');
+      try { fs.mkdirSync(GAL_DIR, { recursive: true }); fs.writeFileSync(file, buf); fs.writeFileSync(file + '.type', type); } catch (e) { /* memori saja */ }
+      const v = { buf, type };
+      galMemSet(key, v);
+      galFail.delete(key);
+      return v;
+    } catch (e) {
+      galFail.set(key, Date.now());
+      return null;
+    } finally {
+      galPending.delete(key);
+    }
+  })();
+  galPending.set(key, job);
+  return job;
+}
+
+router.get('/media/gal/:id', requireUser, async (req, res) => {
+  const id = String(req.params.id || '').trim();
+  if (!ID_RE.test(id)) return res.status(400).type('text').send('ID gambar tidak valid.');
+  if (String((req.user && req.user.role) || '').trim().toUpperCase() === 'KONTRAKTOR') return res.status(403).type('text').send('Tidak diizinkan.');
+  const size = Number(req.query.w) >= 1000 ? 1280 : 480;
+  const v = await galThumb(id, size).catch(() => null);
+  if (!v) { res.set('Cache-Control', 'no-store'); return res.status(404).type('text').send('Foto tidak tersedia.'); }
+  res.set('Cache-Control', 'private, max-age=604800');
+  res.type(v.type).send(v.buf);
+});
+
 module.exports = router;

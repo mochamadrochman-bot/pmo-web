@@ -306,7 +306,7 @@ router.delete('/api/pres/decks/:id', requireUser, onlyManager, async (req, res, 
     if (!canManageDeckRow(req.user, d.rows[0])) return res.status(403).json({ ok: false, error: 'Materi ini hanya dapat dihapus oleh PIC / Input proyek terkait atau Admin.' });
     const driveRows = await db.query('select image_drive_id, thumb_drive_id from pres_pages where deck_id = $1', [id]);
     // Lepaskan dari semua susunan slide.
-    const sets = await db.query("select key, data from pres_sets where key <> '_settings' and key not like 'layout:%'");
+    const sets = await db.query("select key, data from pres_sets where key <> '_settings' and key not like 'layout:%' and key not like 'settings:%'");
     for (const s of sets.rows) {
       const items = Array.isArray(s.data) ? s.data : [];
       const kept = items.filter((x) => Number(x.deck) !== id);
@@ -330,8 +330,8 @@ router.get('/api/pres/set', requireUser, async (req, res, next) => {
     if (!KEY_RE.test(key) || key === '_settings') return bad(res, 'Kunci presentasi tidak valid.');
     const fb = normKey(req.query.fallbackKey);
     const useFb = fb && fb !== key && KEY_RE.test(fb) && fb !== '_settings';
-    const keys = [key, '_settings', 'layout:' + key];
-    if (useFb) keys.push(fb, 'layout:' + fb);
+    const keys = [key, '_settings', 'layout:' + key, 'settings:' + key];
+    if (useFb) keys.push(fb, 'layout:' + fb, 'settings:' + fb);
     const r = await db.query("select key, data from pres_sets where key = any($1::text[])", [keys]);
     const get = (k, d) => { const x = r.rows.find((y) => y.key === k); return x ? x.data : d; };
     const hasPrimaryItems = r.rows.some((y) => y.key === key && Array.isArray(y.data) && y.data.length);
@@ -374,7 +374,12 @@ router.get('/api/pres/set', requireUser, async (req, res, next) => {
         key,
         items: full,
         layout,
-        settings: get('_settings', {}),
+        // 8 Des 2026: teks sampul/penutup Weekly per proyek (settings:weekly:<proyek>), diisi admin atau tim proyek.
+        // Executive tetap memakai _settings (admin).
+        settings: key.startsWith('weekly:')
+          ? (r.rows.some((y) => y.key === 'settings:' + key) ? get('settings:' + key, {}) : (useFb ? get('settings:' + fb, {}) : {}))
+          : get('_settings', {}),
+        canSettings: key.startsWith('weekly:') ? canManageSet(req.user, key, fb) : isAdmin(req.user),
         canManage: canManageSet(req.user, key, fb),
         isAdmin: isAdmin(req.user),
         allowedProjects: canManageAny(req.user) ? allowedProjects(req.user) : [],
@@ -486,13 +491,15 @@ router.put('/api/pres/set', requireUser, onlyManager, async (req, res, next) => 
         ['layout:' + key, JSON.stringify(lay), req.user.username]
       );
     }
-    if (admin && b.settings && typeof b.settings === 'object') {
+    // Weekly: teks sampul per proyek (tim proyek boleh, sudah lolos canManageSet di atas). Executive: global, admin saja.
+    const weeklySet = key.startsWith('weekly:');
+    if ((weeklySet || admin) && b.settings && typeof b.settings === 'object') {
       const s = {};
       ['coverTitle', 'coverSub', 'thanksSub', 'thanksContact'].forEach((k) => { if (b.settings[k] !== undefined) s[k] = String(b.settings[k] || '').slice(0, 200); });
       await db.query(
-        `insert into pres_sets (key, data, updated_by, updated_at) values ('_settings', $1, $2, now())
+        `insert into pres_sets (key, data, updated_by, updated_at) values ($1, $2, $3, now())
          on conflict (key) do update set data = excluded.data, updated_by = excluded.updated_by, updated_at = now()`,
-        [JSON.stringify(s), req.user.username]
+        [weeklySet ? 'settings:' + key : '_settings', JSON.stringify(s), req.user.username]
       );
     }
     res.json({ ok: true });

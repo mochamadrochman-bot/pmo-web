@@ -152,7 +152,7 @@ const PRES_PREP_JS = String.raw`<style>
       var built=[];try{built=((cfg.build?cfg.build():[])||[]).filter(Boolean)}catch(e){console.warn(e)}
       try{X.decorate(cfg,built)}catch(e){}
       var C=X.state(),r=rowsFrom(cfg,built);
-      P.rows=r.rows;P.byT=r.byT;P.can=!!C.canManage;P.isAdmin=!!C.isAdmin;P.allowed=C.allowedProjects||[];P.pagePid=C.pageProjectId||'';P.S=Object.assign({},C.settings||{});P.bn=X.parts.banners();
+      P.rows=r.rows;P.byT=r.byT;P.can=!!C.canManage;P.isAdmin=!!C.isAdmin;P.canTxt=C.canSettings!==undefined?!!C.canSettings:!!C.isAdmin;P.allowed=C.allowedProjects||[];P.pagePid=C.pageProjectId||'';P.S=Object.assign({},C.settings||{});P.bn=X.parts.banners();
       P.vidList=C.vidList||[];P.key=C.key;P.err=C.err;
       if(opt.at){var k=P.rows.map(titleOf).indexOf(opt.at);if(k>=0)P.sel=k}
       primePick();
@@ -194,9 +194,9 @@ const PRES_PREP_JS = String.raw`<style>
 
   function preview(){
     var r=P.rows[P.sel],R=P.m.querySelector('.pq-right');if(!r||!R)return;
-    var can=P.can,canTxt=can&&!!P.isAdmin;
+    var can=P.can,canTxt=can&&!!P.canTxt;
     var txt='';
-    if(r.k==='cover'&&canTxt)txt='<div class="pq-f"><label>Judul sampul<input data-s="coverTitle" placeholder="Rapat Progres Proyek" value="'+esc(P.S.coverTitle||'')+'"></label><label>Subjudul sampul<input data-s="coverSub" placeholder="otomatis: nama halaman · periode" value="'+esc(P.S.coverSub||'')+'"></label></div>';
+    if(r.k==='cover'&&canTxt)txt='<div class="pq-f"><label>Judul sampul<input data-s="coverTitle" placeholder="Rapat Progres Proyek" value="'+esc(P.S.coverTitle||'')+'"></label><label>Subjudul sampul<input data-s="coverSub" placeholder="otomatis: nama halaman · periode" value="'+esc(P.S.coverSub||'')+'"></label><small style="grid-column:1/-1;color:var(--muted,#6f8296)">'+(String(P.key||'').indexOf('weekly:')===0?'Berlaku untuk presentasi Weekly proyek ini saja.':'Berlaku untuk presentasi Executive.')+'</small></div>';
     if(r.k==='thanks'&&canTxt)txt='<div class="pq-f"><label>Subjudul penutup<input data-s="thanksSub" placeholder="Sesi diskusi &amp; tanya jawab" value="'+esc(P.S.thanksSub||'')+'"></label><label>Kontak / keterangan<input data-s="thanksContact" placeholder="mis. PMO Infrastruktur · ext. 1234" value="'+esc(P.S.thanksContact||'')+'"></label></div>';
     var roleNote=can?(P.isAdmin?'Susunan yang disimpan dipakai semua orang saat presentasi halaman ini. ':'Anda dapat menambah & menyusun slide PDF'+(P.key==='executive'?', video,':'')+', Visual 3D, dan slide proyek (ringkasan minggu, keuangan cut-off, look ahead, prognosa) khusus proyek Anda ('+(P.allowed.map(function(x){return x.name}).join(', ')||'sesuai akses')+'). '):'Perubahan susunan hanya berlaku untuk sesi presentasi ini. ';
     R.innerHTML='<div class="pq-pt">Pratinjau slide '+(P.rows.slice(0,P.sel+1).filter(shown).length)+(shown(r)?'':' (disembunyikan)')+'<b>'+esc(titleOf(r))+'</b></div><div class="pq-frame"></div>'+txt+

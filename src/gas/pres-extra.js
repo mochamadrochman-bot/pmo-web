@@ -308,7 +308,7 @@ const PRES_EXTRA_JS = String.raw`<script>
     }
     function weekOpts(p){return ((p&&p.videos)||[]).map(function(v){return '<option value="'+v.week+'">W'+v.week+(v.range?' · '+esc(v.range):'')+'</option>'}).join('')}
     function drawTxt(){
-      bd.innerHTML='<p class="px-note">Teks ini dipakai di halaman sampul dan halaman Terima Kasih pada semua presentasi (Executive dan Weekly). Kosongkan untuk memakai teks bawaan.</p><div class="px-f">'+
+      bd.innerHTML='<p class="px-note">'+(String(key).indexOf('weekly:')===0?'Teks ini khusus presentasi Weekly proyek ini (sampul dan Terima Kasih). Kosongkan untuk memakai teks bawaan.':'Teks ini dipakai di sampul dan halaman Terima Kasih presentasi Executive. Kosongkan untuk memakai teks bawaan.')+'</p><div class="px-f">'+
         [['coverTitle','Judul sampul','Rapat Progres Proyek'],['coverSub','Subjudul sampul','otomatis: nama halaman · periode'],['thanksSub','Subjudul terima kasih','Sesi diskusi & tanya jawab'],['thanksContact','Kontak / keterangan penutup','mis. PMO Infrastruktur · ext. 1234']].map(function(f){return '<label>'+f[1]+'<input data-k="'+f[0]+'" maxlength="200" placeholder="'+esc(f[2])+'" value="'+esc(S[f[0]]||'')+'"></label>'}).join('')+'</div>';
     }
     function drawLib(){
