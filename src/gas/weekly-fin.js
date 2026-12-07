@@ -103,6 +103,14 @@ const WFX_CSS = `
 .wfx-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .wfx-col>.wfx{display:flex;flex-direction:column;gap:10px}
 .wfx-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* Baris per pos mengikuti lebar KOLOM-nya, bukan lebar panel: di bawah 540px bar pindah ke baris kedua.
+   Selektor sengaja setara .fin-row supaya aturan ponsel (@container panel) setelahnya tetap menang. */
+.wfx-cols>.wfx-col{container:wfxcol/inline-size}
+.wfx-col .fin-row .fl{white-space:normal;overflow-wrap:anywhere}
+@container wfxcol (max-width:540px){
+.fin-row{grid-template-columns:minmax(0,1fr) 78px 98px 52px;gap:6px 10px}
+.fin-bar{grid-column:1/-1;grid-row:2}
+}
 @container panel (max-width:760px){.wfx-cols{grid-template-columns:minmax(0,1fr)}}
 .wfx-k{border:1px solid var(--line);border-radius:11px;padding:8px 11px;background:rgba(127,148,170,.06);min-width:0}
 .wfx-k small{display:block;font-size:11px;color:var(--muted);font-weight:600}
