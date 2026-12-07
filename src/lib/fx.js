@@ -281,4 +281,11 @@ async function saveCost(projectId, month, b, actor) {
   return (costs[projectId] || {})[month] || null;
 }
 
-module.exports = { load, snapshot, rateFor, rateOn, refreshMonth, ensure, start, saveContract, saveFs, saveCost, toIdr, idrOf, CUR };
+/** Hapus realisasi satu bulan (laporan bulanan dihapus). Mengembalikan baris yang dihapus untuk catatan audit. */
+async function deleteCost(projectId, month) {
+  const r = await db.query('delete from cost_fx where project_id = $1 and month = $2 returning *', [projectId, month]);
+  if (r.rows.length) await loadCosts();
+  return r.rows;
+}
+
+module.exports = { load, snapshot, rateFor, rateOn, refreshMonth, ensure, start, saveContract, saveFs, saveCost, deleteCost, toIdr, idrOf, CUR };

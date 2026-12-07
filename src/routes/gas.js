@@ -264,6 +264,20 @@ router.post('/app/rpc/:fn', requireUser, async (req, res, next) => {
     }
     // Input mingguan: tandai kiriman kontraktor terpakai + buang file unggahan lama yang tidak dipakai lagi.
     if (!failed && name === 'submitWeeklyInput') require('../lib/weekly-upload').afterSave(args[1] || {}, legacyUser(req.user)).catch((e) => console.error(JSON.stringify({ ev: 'weekly_upload_after_fail', message: String(e.message || e) })));
+    // Hapus laporan bulanan: rincian valas / Biaya lain ikut dihapus, isi lama dicatat di audit (src/gas/monthly-delete.js).
+    if (!failed && name === 'deleteMonthlyReport' && result) {
+      const { before, ...rest } = result;
+      result = rest;
+      let costFx = null;
+      try {
+        costFx = await require('../lib/fx').deleteCost(rest.projectId, rest.monthKey);
+        if (costFx.length) { require('./fx').bumpData(); await store.flush(); }
+      } catch (err) {
+        console.error(JSON.stringify({ ev: 'cost_fx_delete_fail', message: String(err.message || err) }));
+        failed = new Error('Laporan ' + rest.month + ' dihapus, tetapi rincian mata uang / biaya lain belum terhapus. Muat ulang halaman lalu hapus sekali lagi.');
+      }
+      await audit(req.user, 'monthly_delete', 'project', rest.projectId, { month: rest.monthKey, before, costFx });
+    }
     if (!failed && name === 'saveProjectSetup') await require('../lib/project-sync').syncProjects().catch(() => {});
     const ms = Date.now() - started;
     if (ms > 3000) console.warn(JSON.stringify({ ev: 'gas_slow', fn: name, ms }));
