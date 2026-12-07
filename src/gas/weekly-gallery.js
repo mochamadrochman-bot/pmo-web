@@ -131,4 +131,23 @@ const WEEKLY_GALLERY_PATCHES = [
   },
 ];
 
-module.exports = { WEEKLY_GALLERY_PATCHES };
+// Galeri (Gallery.html, Portal, Weekly, Presentasi) mengikuti urutan dari server: foto terbaru dulu.
+const GALLERY_GS_PATCHES = [
+  {
+    file: 'Code',
+    find: 'files.sort(function(a, b) { return a.getDateCreated() - b.getDateCreated(); });',
+    replace: 'files.sort(function(a, b) { return b.getDateCreated() - a.getDateCreated(); });',
+  },
+  {
+    file: 'Code',
+    find: "src: 'Folder galeri', date: formatDateId_(f.getDateCreated()) }",
+    replace: "src: 'Folder galeri', date: formatDateId_(f.getDateCreated()), t: f.getDateCreated().getTime() }",
+  },
+  {
+    file: 'Code',
+    find: 'return { key: k, label: m.label, photos: by[k], actual: prog.actual,',
+    replace: 'return { key: k, label: m.label, photos: by[k].slice().sort(function(a, b) { return (b.t || 0) - (a.t || 0); }), actual: prog.actual,',
+  },
+];
+
+module.exports = { WEEKLY_GALLERY_PATCHES, GALLERY_GS_PATCHES };

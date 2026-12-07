@@ -51,7 +51,7 @@ aiToolPortfolio_ = function(T) {
       x.spi = ac !== null && pl ? aiN_(ac / pl, 3) : null;
       if (berjalan) x.status = senaWeeklyStatus_(dv);
       const cc = (w.concern || []).map(function(c) { return typeof c === 'string' ? c : (c && (c.concern || c.text || c.isu)) || ''; }).filter(Boolean).join('; ');
-      const isu = String(cc || w.highlight || '').replace(/\s+/g, ' ').trim().slice(0, 250);
+      const isu = String(cc || String(w.highlight || '').replace(/^\s*\[(?:EPCC|Umum)\]\s*/gim, '') || '').replace(/\s+/g, ' ').trim().slice(0, 250);
       x.isu = isu || null;
       T.src('Weekly ' + x.nama + ' W' + w.week);
     } else {

@@ -307,7 +307,7 @@ html.m-mode #progBox{padding:12px}
     h+='<table class="pjx-tbl"><thead><tr><th style="text-align:left">Bidang</th><th>Plan</th><th>Aktual</th><th>Deviasi</th><th style="width:34%">Capaian</th></tr></thead><tbody>'+
       (d.fields||[]).map(function(f){var a=fin(f.actual)?Math.max(0,Math.min(100,f.actual)):0,p=fin(f.plan)?Math.max(0,Math.min(100,f.plan)):null;
         return '<tr><td><b>'+esc(f.name)+'</b></td><td style="text-align:right">'+pc(f.plan)+'</td><td style="text-align:right">'+pc(f.actual)+'</td><td style="text-align:right" class="'+devCls(f.deviation)+'">'+(fin(f.deviation)&&f.deviation>0?'+':'')+pc(f.deviation)+'</td><td><div class="pjx-bar"><i style="width:'+a+'%"></i>'+(p===null?'':'<u style="left:calc('+p+'% - 1px)"></u>')+'</div></td></tr>'}).join('')+'</tbody></table>';
-    var hl=String(d.highlight||'').trim();if(hl)h+='<div class="pjx-hl"><b>Highlight aktivitas:</b> '+esc(hl.length>420?hl.slice(0,420)+'…':hl)+'</div>';
+    var hl=String(d.highlight||'').replace(/^[ \t]*\[(?:EPCC|Umum)\][ \t]*/gim,'').trim();if(hl)h+='<div class="pjx-hl"><b>Highlight aktivitas:</b> '+esc(hl.length>420?hl.slice(0,420)+'…':hl)+'</div>';
     return h;
   }
   function rFin(F,P){
