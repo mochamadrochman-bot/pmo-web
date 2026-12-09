@@ -271,7 +271,8 @@ function numWordVal(digits, word) {
 }
 
 function parseDateVal(v, shown) {
-  if (v instanceof Date && !Number.isNaN(v.getTime())) return v.toISOString().slice(0, 10);
+  // Tanggal dari sheet = tengah malam waktu lokal (Asia/Bangkok): pakai komponen lokal, bukan UTC (UTC mundur satu hari).
+  if (v instanceof Date && !Number.isNaN(v.getTime())) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
   if (typeof v === 'number' && Number.isFinite(v) && v > 20000 && v < 80000) {
     const d = new Date(Math.round((v - 25569) * 86400000));
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);

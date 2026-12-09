@@ -15,6 +15,7 @@
  *   POST /api/persiapan/:pid/agenda            Tambah / ubah kegiatan agenda manual (Tahap 3)
  *   POST /api/persiapan/:pid/agenda/:aid/delete Hapus kegiatan agenda manual
  *   POST /api/persiapan/:pid/cats              Ubah nama empat kategori agenda
+ *   POST /api/persiapan/:pid/efektif           Effective Date aktual: ajukan / batal (PIC, Admin) · selesai (Admin, setelah status Berjalan) (Tahap 4)
  *
  * Perhitungan (concept §3): perkiraan ED = tanggal selesai terakhir dari semua syarat, mengikuti urutan sub-syarat;
  * yang lewat batas & belum selesai dihitung minimal hari ini; tanggal belum pasti → perkiraan "sementara".
@@ -67,6 +68,18 @@ function projectName(pid) {
 }
 function contractor(pid) {
   try { return (pep.readMonthlyProfile(store.book(), pid) || {}).contractor || ''; } catch (e) { return ''; }
+}
+/** Status proyek di DATA BULANAN (Tahap 4): PERSIAPAN / BERJALAN / SELESAI / DITUTUP, dan tanggal mulai efektif. */
+/** Proyek yang dikembalikan ke Persiapan: Effective Date lama tidak dianggap berlaku. */
+function liveRow(p, life) {
+  return life && life.stage === 'PERSIAPAN' && p.ed_aktual ? Object.assign({}, p, { ed_aktual: null, ed_confirmed_at: null, ed_confirmed_by: null }) : p;
+}
+function lifecycle(pid) {
+  try {
+    const m = pep.readMonthlyProfile(store.book(), pid) || {};
+    const st = String(m.stage || 'BERJALAN').toUpperCase();
+    return { stage: ['PERSIAPAN', 'SELESAI', 'DITUTUP'].includes(st) ? st : 'BERJALAN', startDate: m.startDate || '' };
+  } catch (e) { return { stage: 'BERJALAN', startDate: '' }; }
 }
 
 // ---------------------------------------------------------------- perhitungan
@@ -215,6 +228,10 @@ function prepOut(p) {
   return {
     project: p.project_id, active: p.active, info: p.info, tglPemenang: ymd(p.tgl_pemenang), tglKontrak: ymd(p.tgl_kontrak),
     rencanaEd: ymd(p.rencana_ed), targetEd: ymd(p.target_ed), edAktual: ymd(p.ed_aktual), updatedBy: p.updated_by || '', updatedAt: p.updated_at,
+    efektif: {
+      usul: ymd(p.ed_usul), bukti: p.ed_bukti || '', catatan: p.ed_catatan || '', alasan: p.ed_alasan || '',
+      usulBy: p.ed_usul_by || '', usulAt: p.ed_usul_at || null, confirmedBy: p.ed_confirmed_by || '', confirmedAt: p.ed_confirmed_at || null,
+    },
   };
 }
 
@@ -241,9 +258,10 @@ router.get('/api/persiapan', requireUser, async (req, res, next) => {
     const t = today();
     const preps = (await db.query('select * from prep_projects where active order by target_ed, project_id')).rows;
     const list = [];
-    for (const p of preps) {
+    for (const p0 of preps) {
+      const p = liveRow(p0, lifecycle(p0.project_id));
       const c = compute(p, await loadSteps(p.project_id), t);
-      list.push(Object.assign(prepOut(p), { name: projectName(p.project_id), summary: c.summary, phases: phases(p, c.summary), canEdit: K.scopeOk(req.user, p.project_id) }));
+      list.push(Object.assign(prepOut(p), { name: projectName(p.project_id), summary: c.summary, phases: phases(p, c.summary), canEdit: K.scopeOk(req.user, p.project_id), lifecycle: lifecycle(p.project_id) }));
     }
     const activeIds = new Set(preps.map((p) => p.project_id));
     const allowed = K.canManageAny(req.user) ? K.allowedProjects(req.user) : [];
@@ -271,8 +289,9 @@ router.get('/api/persiapan/:pid', requireUser, async (req, res, next) => {
   try {
     if (!canRead(req.user)) return res.status(403).json({ ok: false, error: 'Proyek Persiapan tidak tersedia untuk akun ini.' });
     const pid = K.resolveProjectId(req.params.pid);
-    const p = pid && await loadPrep(pid);
-    if (!p || !p.active) return res.status(404).json({ ok: false, error: 'Proyek ini belum dipantau di Proyek Persiapan.' });
+    const p0 = pid && await loadPrep(pid);
+    if (!p0 || !p0.active) return res.status(404).json({ ok: false, error: 'Proyek ini belum dipantau di Proyek Persiapan.' });
+    const p = liveRow(p0, lifecycle(pid));
     const t = today();
     const steps = await loadSteps(pid);
     const c = compute(p, steps, t);
@@ -315,7 +334,7 @@ router.get('/api/persiapan/:pid', requireUser, async (req, res, next) => {
     const cats = Array.isArray(p.agenda_cats) ? p.agenda_cats.filter((c) => c && CAT_KEYS.includes(c.key)).map((c) => ({ key: c.key, name: clip(c.name, 60) })) : [];
     res.json({ ok: true, data: {
       agenda: { items: agItems, actions: agActs, cats },
-      today: t, prep: Object.assign(prepOut(p), { name: projectName(pid), contractor: contractor(pid) }),
+      today: t, prep: Object.assign(prepOut(p), { name: projectName(pid), contractor: contractor(pid) }), lifecycle: lifecycle(pid),
       summary: c.summary, phases: phases(p, c.summary), steps: c.steps, upcoming: upcoming(c.steps, t),
       edHistory: ed, issues: iss, stepHistory: hist,
       canEdit: K.scopeOk(req.user, pid), isAdmin: K.isAdmin(req.user), statuses: ST,
@@ -380,6 +399,61 @@ router.post('/api/persiapan', requireUser, async (req, res, next) => {
         [pid, info, dates.tglPemenang, dates.tglKontrak, rencana, req.user.username]);
     }
     res.json({ ok: true, data: { project: pid } });
+  } catch (err) { next(err); }
+});
+
+// Effective Date aktual (Tahap 4): PIC/Admin mengajukan tanggal + bukti; Admin mengonfirmasi lewat form setup
+// (tanggal mulai = ED aktual), lalu halaman setup memanggil action 'selesai' setelah status proyek menjadi Berjalan.
+router.post('/api/persiapan/:pid/efektif', requireUser, async (req, res, next) => {
+  try {
+    const pid = K.resolveProjectId(req.params.pid);
+    const p = pid && await loadPrep(pid);
+    if (!p || !p.active) return bad(res, 'Proyek ini belum dipantau di Proyek Persiapan.');
+    if (!K.scopeOk(req.user, pid)) return deny(res);
+    const b = req.body || {};
+    const action = String(b.action || '');
+    const life = lifecycle(pid);
+    const t = today();
+    if (action === 'ajukan') {
+      if (life.stage !== 'PERSIAPAN') return bad(res, 'Status proyek di data proyek bukan Persiapan. Ubah status ke Persiapan lewat menu Tambah/Edit Proyek bila perlu.');
+      if (!isYmd(b.tanggal)) return bad(res, 'Isi tanggal Effective Date aktual.');
+      if (b.tanggal > t) return bad(res, 'Effective Date aktual tidak boleh di masa depan.');
+      const bukti = clip(b.bukti, 500);
+      if (!/^https:\/\//i.test(bukti)) return bad(res, 'Isi tautan bukti Effective Date (diawali https://), misalnya surat atau berita acara di Document Control.');
+      const c = compute(p, await loadSteps(pid), t);
+      const lengkap = c.summary.syaratTotal > 0 && c.summary.syaratDone === c.summary.syaratTotal;
+      const alasan = clip(b.alasan, 600);
+      if (!lengkap) {
+        if (!K.isAdmin(req.user)) return bad(res, 'Effective Date bisa diajukan setelah semua syarat terpenuhi (' + c.summary.syaratDone + ' dari ' + c.summary.syaratTotal + '). Admin dapat mengajukan dengan alasan tertulis.');
+        if (alasan.length < 10) return bad(res, 'Syarat belum lengkap: tulis alasan (minimal 10 karakter), misalnya kontrak mengizinkan.');
+      }
+      await db.query(
+        `update prep_projects set ed_usul = $2, ed_bukti = $3, ed_catatan = $4, ed_alasan = $5, ed_usul_by = $6, ed_usul_at = now(),
+           ed_confirmed_by = null, ed_confirmed_at = null, updated_by = $6, updated_at = now() where project_id = $1`,
+        [pid, b.tanggal, bukti, clip(b.catatan, 600), lengkap ? '' : alasan, req.user.username]);
+      audit(req.user, 'prep_ed_usul', 'project', pid, { tanggal: b.tanggal, lengkap });
+      return res.json({ ok: true, data: { project: pid, usul: b.tanggal } });
+    }
+    if (action === 'batal') {
+      if (p.ed_confirmed_at) return bad(res, 'Effective Date sudah dikonfirmasi.');
+      if (!p.ed_usul) return bad(res, 'Belum ada pengajuan Effective Date.');
+      await db.query(`update prep_projects set ed_usul = null, ed_bukti = '', ed_catatan = '', ed_alasan = '', ed_usul_by = null, ed_usul_at = null, updated_by = $2, updated_at = now() where project_id = $1`,
+        [pid, req.user.username]);
+      audit(req.user, 'prep_ed_batal', 'project', pid, null);
+      return res.json({ ok: true });
+    }
+    if (action === 'selesai') {
+      if (!K.isAdmin(req.user)) return deny(res, 'Hanya Admin yang dapat mengonfirmasi Effective Date.');
+      if (life.stage !== 'BERJALAN') return bad(res, 'Status proyek belum Berjalan. Simpan konfirmasi di form setup proyek terlebih dahulu.');
+      const ed = isYmd(b.tanggal) ? b.tanggal : (ymd(p.ed_usul) || life.startDate);
+      if (!isYmd(ed)) return bad(res, 'Tanggal Effective Date tidak diketahui.');
+      await db.query(
+        `update prep_projects set ed_aktual = $2, ed_usul = coalesce(ed_usul, $2), ed_confirmed_by = $3, ed_confirmed_at = now(), updated_by = $3, updated_at = now() where project_id = $1`,
+        [pid, ed, req.user.username]);
+      audit(req.user, 'prep_ed_konfirmasi', 'project', pid, { tanggal: ed });
+      return res.json({ ok: true, data: { project: pid, edAktual: ed } });
+    }
+    return bad(res, 'Aksi tidak dikenal.');
   } catch (err) { next(err); }
 });
 

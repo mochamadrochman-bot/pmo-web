@@ -165,6 +165,10 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-inp:disabled{opacity:.7;background:var(--tint)}
 .prp-ck{display:flex;gap:7px;align-items:center;font-size:12.5px;color:var(--ink);margin-top:2px}
 .prp-ck input{width:16px;height:16px;margin:0}
+.prp-efk{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-left:4px solid var(--prp-warn)}
+.prp-efk.ok{border-left-color:var(--prp-ok)}.prp-efk.info{border-left-color:var(--prp-info)}
+.prp-efk .tx{flex:1 1 320px;min-width:0}.prp-efk .tx b{display:block;font-size:14.5px;color:var(--text)}.prp-efk .tx p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.prp-efk .tx a{font-weight:600}.prp-efk .ac{display:flex;flex-wrap:wrap;gap:6px}
 .prp-note{font-size:12.5px;padding:8px 10px;border-radius:9px;background:var(--prp-warn-bg);color:var(--prp-warn);margin-top:10px}
 .prp-hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .prp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center}
@@ -333,6 +337,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
     </section>
 
     <div id="tabKes">
+    <section class="prp-card prp-efk" id="secEfektif" hidden aria-live="polite"></section>
     <section class="prp-card" id="secSyarat">
       <div class="prp-ch">
         <div><h2>Syarat Effective Date</h2><p>Sub-syarat ditambah langsung di bawah syarat utamanya. Status syarat dihitung dari sub-syaratnya. Garis merah = jalur kritis.</p></div>
@@ -426,6 +431,23 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 </div>
 
 <!-- Dialog target ED -->
+<div class="prp-mb" id="mEfk" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEfkTitle" style="width:min(560px,100%)">
+    <div class="prp-dh"><h2 id="mEfkTitle">Ajukan Effective Date aktual</h2><button type="button" class="btn" onclick="closeM('mEfk')">Tutup</button></div>
+    <div class="prp-db">
+      <p class="prp-hint" id="fkNow" style="margin:0 0 10px"></p>
+      <div class="prp-fg">
+        <label class="prp-f w2"><span>Effective Date aktual</span><input class="prp-inp" type="date" id="fkDate"></label>
+        <label class="prp-f full"><span>Tautan bukti</span><input class="prp-inp" type="url" id="fkBukti" maxlength="500" placeholder="https://… surat / berita acara Effective Date"></label>
+        <label class="prp-f full"><span>Catatan (opsional)</span><textarea class="prp-inp" id="fkCatatan" rows="2" maxlength="600"></textarea></label>
+        <label class="prp-f full" id="fkAlasanW" hidden><span>Alasan (syarat belum lengkap)</span><textarea class="prp-inp" id="fkAlasan" rows="2" maxlength="600" placeholder="Contoh: kontrak mengizinkan Effective Date sebelum cover note terbit"></textarea></label>
+      </div>
+      <p class="prp-hint">Setelah diajukan, Admin mengonfirmasi lewat form setup proyek: tanggal mulai proyek = Effective Date aktual, plan mingguan ikut bergeser, plan bulanan diperiksa. Setelah itu status proyek menjadi Berjalan dan input mingguan terbuka.</p>
+      <div class="prp-acts"><button type="button" class="btn" onclick="closeM('mEfk')">Batal</button><button type="button" class="btn pri" id="fkSave" onclick="saveEfk()">Ajukan</button></div>
+    </div>
+  </div>
+</div>
+
 <div class="prp-mb" id="mEd" hidden>
   <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEdTitle" style="width:min(520px,100%)">
     <div class="prp-dh"><h2 id="mEdTitle">Ubah target Effective Date</h2><button type="button" class="btn" onclick="closeM('mEd')">Tutup</button></div>
@@ -574,7 +596,7 @@ function api(url, body){
 function closeM(id){ $(id).hidden = true; }
 function stPill(s, crit){ const c = s === 'Selesai' ? 'ok' : s === 'Terhambat' ? 'bad' : s === 'Proses' ? 'warn' : 'mute'; return '<span class="bdg ' + c + '">' + esc(s) + '</span>' + (crit ? ' <span class="bdg crit" title="Menentukan perkiraan Effective Date">Kritis</span>' : ''); }
 function isuUrl(extra){ return (appUrl || '/app') + '?page=isu&project=' + encodeURIComponent(D ? D.prep.name : '') + (extra || ''); }
-function lock(on){ busy = on; ['stSave', 'sSave', 'eSave', 'aSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
+function lock(on){ busy = on; ['stSave', 'sSave', 'eSave', 'aSave', 'fkSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
 
 function init(){
   paintIc();
@@ -606,7 +628,7 @@ function init(){
   let rz = 0, wasList = window.innerWidth <= 760;
   window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ const nowList = window.innerWidth <= 760; if (nowList !== wasList) { wasList = nowList; renderTab(); } }, 200); });
   try { const q = new URLSearchParams(location.search).get('tab'); if (q) curTab = q; } catch (e) {}
-  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mQuick', 'mSetup', 'mEd', 'mAg', 'mCats'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mQuick', 'mSetup', 'mEd', 'mAg', 'mCats', 'mEfk'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
   loadList(initialProjectName);
 }
 
@@ -672,8 +694,67 @@ function render(){
       + esc(ph.state === 'done' && !ph.date ? 'Selesai' : [ph.note, ph.date ? fmtD(ph.date) : ''].filter(Boolean).join(' ') || '—') + '</small></div>';
   }).join('');
 
-  renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
+  renderEfk(); renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
   try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
+}
+
+/* ===== Effective Date aktual (Tahap 4): status proyek di data proyek, pengajuan PIC, konfirmasi Admin ===== */
+function setupUrl(extra){ return (appUrl || '/app') + '?page=project&project=' + encodeURIComponent(D.prep.project) + (extra || ''); }
+function renderEfk(){
+  const box = $('secEfektif'), L = D.lifecycle || {}, E = D.prep.efektif || {}, s = D.summary;
+  let cls = '', h = '';
+  if (L.stage === 'PERSIAPAN') {
+    if (E.usul) {
+      cls = 'info';
+      h = '<div class="tx"><b>Effective Date aktual diajukan: ' + esc(fmtD(E.usul)) + '</b><p>Oleh ' + esc(E.usulBy || '—') + (E.bukti ? ' · <a href="' + esc(E.bukti) + '" target="_blank" rel="noopener">bukti</a>' : '')
+        + (E.alasan ? ' · syarat belum lengkap: ' + esc(E.alasan) : '') + (E.catatan ? ' · ' + esc(E.catatan) : '') + '. '
+        + (D.isAdmin ? 'Lanjutkan ke form setup untuk mengonfirmasi: tanggal mulai = Effective Date aktual, lalu periksa plan dan simpan.' : 'Menunggu konfirmasi Admin.') + '</p></div>'
+        + '<div class="ac">' + (D.isAdmin ? '<a class="btn pri" id="fkGo" href="' + esc(setupUrl('&efektif=' + E.usul)) + '">Konfirmasi di form setup</a>' : '')
+        + (D.canEdit ? '<button type="button" class="btn" onclick="cancelEfk()">Batalkan pengajuan</button>' : '') + '</div>';
+    } else {
+      const done = s.syaratTotal > 0 && s.syaratDone === s.syaratTotal;
+      cls = done ? 'info' : '';
+      h = '<div class="tx"><b>Status proyek: Persiapan</b><p>Input mingguan dan laporan bulanan ditutup sampai Effective Date dikonfirmasi. '
+        + (done ? 'Semua syarat terpenuhi: Effective Date aktual bisa diajukan.' : 'Effective Date aktual bisa diajukan setelah semua syarat terpenuhi (' + s.syaratDone + ' dari ' + s.syaratTotal + ')' + (D.isAdmin ? '; Admin dapat mengajukan lebih awal dengan alasan tertulis.' : '.')) + '</p></div>'
+        + '<div class="ac">' + (D.canEdit && (done || D.isAdmin) ? '<button type="button" class="btn pri" onclick="openEfk()">Ajukan Effective Date</button>' : '') + '</div>';
+    }
+  } else if (E.confirmedAt || D.prep.edAktual) {
+    cls = 'ok';
+    h = '<div class="tx"><b>Sudah efektif: ' + esc(fmtD(D.prep.edAktual || L.startDate)) + '</b><p>Status proyek Berjalan' + (E.confirmedBy ? ', dikonfirmasi ' + esc(E.confirmedBy) : '') + '. Progres mingguan diinput di Input Progress Mingguan; catatan persiapan tetap bisa dibaca di sini.</p></div>';
+  } else if (L.stage === 'BERJALAN' && E.usul) {
+    cls = 'ok';
+    h = '<div class="tx"><b>Status proyek sudah Berjalan</b><p>Effective Date yang diajukan ' + esc(fmtD(E.usul)) + '. Tanggal mulai proyek di data proyek: ' + esc(L.startDate ? fmtD(L.startDate) : '—') + '.</p></div>'
+      + (D.isAdmin ? '<div class="ac"><button type="button" class="btn" onclick="finishEfk()">Tandai sudah efektif</button></div>' : '');
+  }
+  box.className = 'prp-card prp-efk' + (cls ? ' ' + cls : '');
+  box.innerHTML = h; box.hidden = !h;
+}
+function openEfk(){
+  const s = D.summary, done = s.syaratTotal > 0 && s.syaratDone === s.syaratTotal;
+  $('fkNow').textContent = 'Target ' + fmtD(s.target) + ' · ' + s.syaratDone + ' dari ' + s.syaratTotal + ' syarat terpenuhi';
+  $('fkDate').value = D.today; $('fkDate').max = D.today; $('fkBukti').value = ''; $('fkCatatan').value = ''; $('fkAlasan').value = '';
+  $('fkAlasanW').hidden = done;
+  $('mEfk').hidden = false; $('fkDate').focus();
+}
+function saveEfk(){
+  if (busy) return;
+  const b = { action: 'ajukan', tanggal: $('fkDate').value, bukti: $('fkBukti').value.trim(), catatan: $('fkCatatan').value.trim(), alasan: $('fkAlasan').value.trim() };
+  if (!b.tanggal) { toast('Isi tanggal Effective Date aktual.', true); $('fkDate').focus(); return; }
+  if (b.tanggal > D.today) { toast('Effective Date aktual tidak boleh di masa depan.', true); $('fkDate').focus(); return; }
+  if (!/^https:\/\//i.test(b.bukti)) { toast('Isi tautan bukti (diawali https://).', true); $('fkBukti').focus(); return; }
+  if (!$('fkAlasanW').hidden && b.alasan.length < 10) { toast('Tulis alasan, minimal 10 karakter.', true); $('fkAlasan').focus(); return; }
+  lock(true);
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/efektif', b).then(function(){ lock(false); closeM('mEfk'); toast('Effective Date aktual diajukan.'); return refresh(); })
+    .catch(function(e){ lock(false); toast(e.message, true); });
+}
+function cancelEfk(){
+  if (!confirm('Batalkan pengajuan Effective Date aktual?')) return;
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/efektif', { action: 'batal' }).then(function(){ toast('Pengajuan dibatalkan.'); return refresh(); })
+    .catch(function(e){ toast(e.message, true); });
+}
+function finishEfk(){
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/efektif', { action: 'selesai' }).then(function(){ toast('Tercatat sudah efektif.'); return refresh(); })
+    .catch(function(e){ toast(e.message, true); });
 }
 
 function dRange(a, b){ if (!a && !b) return ''; if (a && b && a !== b) return fmtDs(a) + ' – ' + fmtDs(b); return fmtDs(b || a); }
