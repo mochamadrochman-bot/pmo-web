@@ -249,10 +249,15 @@ const SETUP_JS = String.raw`
   function base(){return (typeof appUrl!=='undefined'&&appUrl)||'/app'}
   function prepUrl(id,extra){return base()+'?page=persiapan&project='+encodeURIComponent(id)+(extra||'')}
   var css=document.createElement('style');css.textContent=
-    '.pst-seg{display:inline-flex;border:1px solid var(--line,#d8e2ec);border-radius:10px;overflow:hidden;margin-top:4px}'+
-    '.pst-seg button{border:0;background:transparent;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--muted,#5b7085);cursor:pointer}'+
-    '.pst-seg button+button{border-left:1px solid var(--line,#d8e2ec)}.pst-seg button.on{background:var(--navy,#0b3a66);color:#fff}'+
-    '.pst-seg button:disabled{cursor:not-allowed;opacity:.6}'+
+    '.pst-stage{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}'+
+    '.pst-stage .pst-lab{font-size:12px;font-weight:600;color:var(--muted)}.pst-stage .pst-lab em{color:var(--bad,#c0302f);font-style:normal}'+
+    '.pst-stage .hint{max-width:860px;line-height:1.45}'+
+    '.pst-seg{display:inline-flex;border:1px solid var(--line,#d8e2ec);border-radius:10px;overflow:hidden}'+
+    '.pst-seg button{border:0;background:var(--card,#fff);padding:9px 16px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted,#5b7085);cursor:pointer}'+
+    '.pst-seg button+button{border-left:1px solid var(--line,#d8e2ec)}'+
+    '.pst-seg button.on{background:var(--pri,#0f5fa8)!important;color:#fff!important}'+
+    'html[data-theme=dark] .pst-seg button{background:transparent;color:#c9d6e3}html[data-theme=dark] .pst-seg button.on{background:var(--pri,#1f6db3)!important;color:#fff!important}'+
+    '.pst-seg button:disabled{cursor:not-allowed}.pst-seg button:disabled:not(.on){opacity:.55}'+
     '.pst-box{border:1px solid var(--line,#d8e2ec);border-left:4px solid #b7791f;border-radius:12px;padding:12px 14px;background:rgba(183,121,31,.06)}'+
     '.pst-box b{display:block;margin-bottom:4px}.pst-box p{margin:0;font-size:13px;color:var(--muted,#5b7085)}'+
     '.pst-act{border-left-color:#0f5fa8;background:rgba(15,95,168,.06)}'+
@@ -262,7 +267,7 @@ const SETUP_JS = String.raw`
 
   /* ---- isian tambahan di bagian Identitas ---- */
   var secId=document.getElementById('sec-id'),cb=secId&&secId.querySelector('.cb');
-  var stageRow=el('<div class="f" id="pstStageW"><span>Tahap proyek <em>*</em></span><div class="pst-seg" id="pstSeg" role="tablist" aria-label="Tahap proyek"><button type="button" data-v="EFEKTIF" class="on">Sudah efektif</button><button type="button" data-v="PERSIAPAN">Persiapan</button></div><small class="hint" id="pstStageHint">Persiapan: pemenang tender sudah ditetapkan, Effective Date belum. Cukup isi identitas, kontraktor, dan target Effective Date; jadwal dan plan diisi saat Effective Date dikonfirmasi.</small></div>');
+  var stageRow=el('<div class="pst-stage" id="pstStageW"><span class="pst-lab">Tahap proyek <em>*</em></span><div class="seg pst-seg" id="pstSeg" role="tablist" aria-label="Tahap proyek"><button type="button" data-v="EFEKTIF" class="on">Sudah efektif</button><button type="button" data-v="PERSIAPAN">Persiapan</button></div><small class="hint" id="pstStageHint">Persiapan: pemenang tender sudah ditetapkan, Effective Date belum. Cukup isi identitas, kontraktor, dan target Effective Date; jadwal dan plan diisi saat Effective Date dikonfirmasi.</small></div>');
   var prepBox=el('<div id="pstPrep" hidden><div class="g g4">'+
     '<label class="f"><span>Target Effective Date <em>*</em></span><input class="inp" type="date" id="pstTarget"></label>'+
     '<label class="f"><span>Pemenang ditetapkan</span><input class="inp" type="date" id="pstWin"></label>'+

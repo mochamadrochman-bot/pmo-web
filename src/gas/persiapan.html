@@ -169,6 +169,40 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-efk.ok{border-left-color:var(--prp-ok)}.prp-efk.info{border-left-color:var(--prp-info)}
 .prp-efk .tx{flex:1 1 320px;min-width:0}.prp-efk .tx b{display:block;font-size:14.5px;color:var(--text)}.prp-efk .tx p{margin:3px 0 0;font-size:13px;color:var(--muted)}
 .prp-efk .tx a{font-weight:600}.prp-efk .ac{display:flex;flex-wrap:wrap;gap:6px}
+/* ===== Early work (Tahap 5) ===== */
+.prp-sub{font-size:13.5px;color:var(--navy);margin:14px 0 6px;font-weight:700}.prp-sub small{font-weight:600;color:var(--muted);margin-left:6px}
+.ew-list{display:grid;gap:14px}
+.ew-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.ew-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;justify-content:space-between}
+.ew-top h3{margin:0;font-size:16px;color:var(--navy)}.ew-top small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ew-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ew-chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--tint);color:var(--muted);border:1px solid var(--line)}
+.ew-chip.PENGADAAN{background:var(--prp-info-bg);color:var(--prp-info);border-color:transparent}
+.ew-chip.MENUNGGU_IZIN{background:var(--prp-warn-bg);color:var(--prp-warn);border-color:transparent}
+.ew-chip.BERJALAN{background:var(--prp-ok-bg);color:var(--prp-ok);border-color:transparent}
+.ew-chip.SELESAI{background:var(--prp-ok);color:#fff;border-color:transparent}
+.ew-chip.DITAHAN{background:var(--prp-bad-bg);color:var(--prp-bad);border-color:transparent}
+.ew-acts{display:flex;flex-wrap:wrap;gap:6px}
+.ew-prog{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin:12px 0 4px}
+.ew-big{font-size:30px;font-weight:800;line-height:1;color:var(--navy)}.ew-big small{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-top:4px}
+.ew-bars{display:grid;gap:5px}.ew-bar{height:10px;border-radius:99px;background:var(--tint);border:1px solid var(--line);overflow:hidden}.ew-bar i{display:block;height:100%;border-radius:99px}
+.ew-bar.p i{background:#16a34a;opacity:.55}.ew-bar.a i{background:#2563eb}
+.ew-leg{font-size:12px;color:var(--muted)}.ew-leg b{color:var(--ink)}
+.ew-dev.sesuai{color:var(--prp-ok)}.ew-dev.terlambat{color:var(--prp-warn)}.ew-dev.kritis{color:var(--prp-bad)}
+.ew-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin-top:10px}
+.ew-chk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.ew-chk div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.35}
+.ew-chk div.on{border-color:transparent;background:var(--prp-ok-bg)}.ew-chk b{display:block;font-size:12.5px;margin-bottom:2px}
+.ew-chk div.on b::before{content:"✓ ";color:var(--prp-ok)}.ew-chk div:not(.on) b::before{content:"○ ";color:var(--muted)}
+.ew-k3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.ew-k3 div{background:var(--tint);border-radius:10px;padding:8px 10px}.ew-k3 small{display:block;font-size:11px;color:var(--muted)}.ew-k3 b{font-size:16px}
+.ew-note{margin-top:10px;font-size:13px;line-height:1.5}.ew-note b{color:var(--navy)}
+.ew-foto{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ew-foto a{font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:99px}
+.ew-chart svg{width:100%;height:auto;display:block}.ew-chart text{font-size:10px;fill:var(--muted)}
+.ew-srow{display:grid;grid-template-columns:minmax(0,1fr) 110px 36px;gap:6px;margin-bottom:6px}
+.ew-card details{margin-top:10px}.ew-card summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--navy)}
+.ew-hist{overflow-x:auto}
+@media (max-width:760px){.ew-grid{grid-template-columns:1fr}.ew-chk,.ew-k3{grid-template-columns:repeat(2,minmax(0,1fr))}.ew-big{font-size:26px}}
 .prp-note{font-size:12.5px;padding:8px 10px;border-radius:9px;background:var(--prp-warn-bg);color:var(--prp-warn);margin-top:10px}
 .prp-hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .prp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center}
@@ -301,6 +335,8 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
       <p class="prp-hero-sub" id="prepHeroSub">—</p>
     </section>
 
+    <section class="prp-card prp-ms" id="prepMs" aria-label="Milestone proyek"></section>
+
     <section class="prp-kpis" aria-label="Ringkasan kesiapan">
       <div class="prp-kpi"><small>Target efektif</small><b id="kTarget">—</b><em id="kTargetS"></em></div>
       <div class="prp-kpi" id="kEstBox"><small>Perkiraan efektif</small><b id="kEst">—</b><em id="kEstS"></em></div>
@@ -315,6 +351,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
       <button type="button" role="tab" class="prp-tab" data-tab="kes" aria-selected="true">Kesiapan</button>
       <button type="button" role="tab" class="prp-tab" data-tab="tl" aria-selected="false">Timeline</button>
       <button type="button" role="tab" class="prp-tab" data-tab="ag" aria-selected="false">Agenda</button>
+      <button type="button" role="tab" class="prp-tab" data-tab="ew" aria-selected="false">Early work</button>
     </nav>
 
     <section class="prp-card" id="tabAg" hidden>
@@ -331,6 +368,11 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
       <div id="prepAgenda"></div>
     </section>
 
+    <section class="prp-card" id="tabEw" hidden>
+      <div class="prp-ch"><div><h2>Early work</h2><p>Pekerjaan lingkup EPCC sebelum Effective Date. Mode Mandiri: tahap dan bobot sendiri, tidak mengubah EPCC Control dan Week 1. Paket bisa Berjalan setelah izin mulai lengkap.</p></div>
+        <button type="button" class="btn pri" id="ewAdd" hidden onclick="openEwPkg(0)"><i class="ic" data-ic="plus"></i>Tambah paket</button></div>
+      <div id="prepEw"><p class="prp-empty">Memuat early work…</p></div>
+    </section>
     <section class="prp-card" id="tabTl" hidden>
       <div class="prp-ch"><div><h2>Timeline</h2><p>Rencana (hijau), realisasi (biru), dan perkiraan selesai (garis putus) tiap syarat dan sub-syarat. Garis merah = hari ini.</p></div></div>
       <div id="prepTimeline"></div>
@@ -431,6 +473,86 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 </div>
 
 <!-- Dialog target ED -->
+<div class="prp-mb" id="mEwPkg" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEwPkgTitle" style="width:min(720px,100%)">
+    <div class="prp-dh"><h2 id="mEwPkgTitle">Paket early work</h2><button type="button" class="btn" onclick="closeM('mEwPkg')">Tutup</button></div>
+    <div class="prp-db">
+      <div class="prp-fg">
+        <label class="prp-f w2"><span>Nama paket</span><input class="prp-inp" id="ewName" maxlength="160" placeholder="Contoh: Soil investigation"></label>
+        <label class="prp-f w2"><span>Pelaksana</span><input class="prp-inp" id="ewPel" maxlength="160" placeholder="Subkontraktor / pelaksana"></label>
+        <label class="prp-f"><span>PIC</span><input class="prp-inp" id="ewPic" maxlength="80"></label>
+        <label class="prp-f"><span>Rencana mulai (EW-1)</span><input class="prp-inp" type="date" id="ewStart"></label>
+        <label class="prp-f"><span>Rencana selesai</span><input class="prp-inp" type="date" id="ewEnd"></label>
+        <label class="prp-f"><span>Mode</span><input class="prp-inp" value="Mandiri" disabled></label>
+      </div>
+      <h3 class="prp-sub">Tahap progres dan bobot <small id="ewSum"></small></h3>
+      <div id="ewStages"></div>
+      <button type="button" class="btn sm" onclick="ewStageAdd()">+ Tahap</button>
+      <h3 class="prp-sub">Rencana kumulatif per EW (%)</h3>
+      <textarea class="prp-inp" id="ewPlan" rows="2" oninput="ewPlanHint()" placeholder="Contoh: 10, 25, 40, 60, 80, 100 (EW-1, EW-2, …; terakhir 100)"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px"><button type="button" class="btn sm" onclick="ewPlanLinear()">Isi linier dari rencana mulai–selesai</button><small class="prp-hint" id="ewPlanHint"></small></div>
+      <label class="prp-f full" style="margin-top:10px"><span>Catatan</span><textarea class="prp-inp" id="ewNote" rows="2" maxlength="600"></textarea></label>
+      <div class="prp-acts"><button type="button" class="btn bad" id="ewDel" hidden onclick="deleteEwPkg()">Hapus paket</button><span style="flex:1"></span><button type="button" class="btn" onclick="closeM('mEwPkg')">Batal</button><button type="button" class="btn pri" id="ewPkgSave" onclick="saveEwPkg()">Simpan</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="prp-mb" id="mEwPermit" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEwPermitTitle" style="width:min(680px,100%)">
+    <div class="prp-dh"><h2 id="mEwPermitTitle">Izin mulai</h2><button type="button" class="btn" onclick="closeM('mEwPermit')">Tutup</button></div>
+    <div class="prp-db">
+      <p class="prp-hint" style="margin:0 0 10px">Paket baru bisa Berjalan setelah keempat pemeriksaan selesai, masing-masing dengan tautan bukti (mis. dokumen di Document Control).</p>
+      <div id="ewPermitRows"></div>
+      <div id="ewOvBox" hidden style="margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">
+        <b style="font-size:13px">Pengecualian Admin</b>
+        <p class="prp-hint" style="margin:2px 0 6px">Hanya bila izin belum lengkap tetapi pekerjaan harus dimulai. Alasan tercatat.</p>
+        <textarea class="prp-inp" id="ewOvText" rows="2" maxlength="600"></textarea>
+        <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn sm" onclick="saveEwOverride(false)">Simpan pengecualian</button><button type="button" class="btn sm" id="ewOvClear" onclick="saveEwOverride(true)">Hapus pengecualian</button></div>
+      </div>
+      <div class="prp-acts"><button type="button" class="btn" onclick="closeM('mEwPermit')">Batal</button><button type="button" class="btn pri" id="ewPermitSave" onclick="saveEwPermit()">Simpan pemeriksaan</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="prp-mb" id="mEwStatus" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEwStatusTitle" style="width:min(520px,100%)">
+    <div class="prp-dh"><h2 id="mEwStatusTitle">Ubah status paket</h2><button type="button" class="btn" onclick="closeM('mEwStatus')">Tutup</button></div>
+    <div class="prp-db">
+      <div class="prp-fg">
+        <label class="prp-f w2"><span>Status</span><select class="prp-inp" id="ewStSel" onchange="ewStSync()"></select></label>
+        <label class="prp-f w2" id="ewStDateW"><span id="ewStDateL">Tanggal</span><input class="prp-inp" type="date" id="ewStDate"></label>
+        <label class="prp-f full"><span id="ewStNoteL">Catatan</span><textarea class="prp-inp" id="ewStNote" rows="2" maxlength="600"></textarea></label>
+      </div>
+      <p class="prp-hint" id="ewStHint"></p>
+      <div class="prp-acts"><button type="button" class="btn" onclick="closeM('mEwStatus')">Batal</button><button type="button" class="btn pri" id="ewStSave" onclick="saveEwStatus()">Simpan</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="prp-mb prp-sheet" id="mEwWeek" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEwWeekTitle" style="width:min(640px,100%)">
+    <div class="prp-dh"><h2 id="mEwWeekTitle">Isian EW</h2><button type="button" class="btn" onclick="closeM('mEwWeek')">Tutup</button></div>
+    <div class="prp-db">
+      <p class="prp-hint" id="ewWkRange" style="margin:0 0 8px"></p>
+      <h3 class="prp-sub" style="margin-top:0">Progres kumulatif per tahap (%) <small id="ewWkTotal"></small></h3>
+      <div id="ewWkStages" class="prp-fg"></div>
+      <h3 class="prp-sub">K3 minggu ini</h3>
+      <div class="prp-fg">
+        <label class="prp-f"><span>Tenaga kerja (orang)</span><input class="prp-inp" type="number" min="0" step="1" inputmode="numeric" id="ewWkTk"></label>
+        <label class="prp-f"><span>Jam kerja</span><input class="prp-inp" type="number" min="0" step="any" inputmode="decimal" id="ewWkJam"></label>
+        <label class="prp-f"><span>Kecelakaan</span><input class="prp-inp" type="number" min="0" step="1" inputmode="numeric" id="ewWkCel"></label>
+        <label class="prp-f"><span>Safety talk</span><input class="prp-inp" type="number" min="0" step="1" inputmode="numeric" id="ewWkTalk"></label>
+      </div>
+      <div class="prp-fg" style="margin-top:8px">
+        <label class="prp-f w2"><span>Kendala</span><textarea class="prp-inp" id="ewWkKendala" rows="2" maxlength="1500"></textarea></label>
+        <label class="prp-f w2"><span>Tindak lanjut</span><textarea class="prp-inp" id="ewWkTl" rows="2" maxlength="1500"></textarea></label>
+        <label class="prp-f full"><span>Foto (satu per baris: tautan | keterangan)</span><textarea class="prp-inp" id="ewWkFoto" rows="2" placeholder="https://drive.google.com/… | Pengeboran titik BH-03"></textarea></label>
+      </div>
+      <div class="prp-acts"><button type="button" class="btn bad" id="ewWkDel" hidden onclick="deleteEwWeek()">Hapus EW ini</button><span style="flex:1"></span><button type="button" class="btn" onclick="closeM('mEwWeek')">Batal</button><button type="button" class="btn pri" id="ewWkSave" onclick="saveEwWeek()">Simpan</button></div>
+    </div>
+  </div>
+</div>
+
 <div class="prp-mb" id="mEfk" hidden>
   <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEfkTitle" style="width:min(560px,100%)">
     <div class="prp-dh"><h2 id="mEfkTitle">Ajukan Effective Date aktual</h2><button type="button" class="btn" onclick="closeM('mEfk')">Tutup</button></div>
@@ -488,7 +610,7 @@ const P = {
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const LEVEL = { aman: ['Aman', 'ok'], waspada: ['Waspada', 'warn'], berisiko: ['Berisiko', 'bad'], siap: ['Siap efektif', 'ok'], unknown: ['Belum bisa dihitung', 'mute'] };
 let L = null, D = null, curPid = '', openForm = null, busy = false, curTab = 'kes';
-const TABS = { kes: 'tabKes', tl: 'tabTl', ag: 'tabAg' };
+const TABS = { kes: 'tabKes', tl: 'tabTl', ag: 'tabAg', ew: 'tabEw' };
 let agMonth = '', editAg = 0;
 const BLN_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 function agMove(n){
@@ -564,6 +686,7 @@ function renderTab(){
   const V = window.pmoPrepView;
   if (curTab === 'tl') $('prepTimeline').innerHTML = V ? V.timeline(D) : '<p class="prp-empty">Tampilan timeline belum termuat. Muat ulang halaman.</p>';
   if (curTab === 'ag') renderAgenda();
+  if (curTab === 'ew') loadEw(false);
 }
 
 function $(id){ return document.getElementById(id); }
@@ -596,7 +719,7 @@ function api(url, body){
 function closeM(id){ $(id).hidden = true; }
 function stPill(s, crit){ const c = s === 'Selesai' ? 'ok' : s === 'Terhambat' ? 'bad' : s === 'Proses' ? 'warn' : 'mute'; return '<span class="bdg ' + c + '">' + esc(s) + '</span>' + (crit ? ' <span class="bdg crit" title="Menentukan perkiraan Effective Date">Kritis</span>' : ''); }
 function isuUrl(extra){ return (appUrl || '/app') + '?page=isu&project=' + encodeURIComponent(D ? D.prep.name : '') + (extra || ''); }
-function lock(on){ busy = on; ['stSave', 'sSave', 'eSave', 'aSave', 'fkSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
+function lock(on){ busy = on; ['stSave', 'sSave', 'eSave', 'aSave', 'fkSave', 'ewPkgSave', 'ewPermitSave', 'ewStSave', 'ewWkSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
 
 function init(){
   paintIc();
@@ -628,7 +751,7 @@ function init(){
   let rz = 0, wasList = window.innerWidth <= 760;
   window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ const nowList = window.innerWidth <= 760; if (nowList !== wasList) { wasList = nowList; renderTab(); } }, 200); });
   try { const q = new URLSearchParams(location.search).get('tab'); if (q) curTab = q; } catch (e) {}
-  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mQuick', 'mSetup', 'mEd', 'mAg', 'mCats', 'mEfk'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mQuick', 'mSetup', 'mEd', 'mAg', 'mCats', 'mEfk', 'mEwPkg', 'mEwPermit', 'mEwStatus', 'mEwWeek'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
   loadList(initialProjectName);
 }
 
@@ -694,8 +817,218 @@ function render(){
       + esc(ph.state === 'done' && !ph.date ? 'Selesai' : [ph.note, ph.date ? fmtD(ph.date) : ''].filter(Boolean).join(' ') || '—') + '</small></div>';
   }).join('');
 
+  try { $('prepMs').innerHTML = window.pmoPrepView ? pmoPrepView.milestone(D) : ''; } catch (e) { $('prepMs').innerHTML = ''; }
   renderEfk(); renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
   try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
+}
+
+/* ===== Early work mode Mandiri (Tahap 5): paket, izin mulai, isian EW (API /api/early) ===== */
+let EW = null, EWpid = '', ewCur = null, ewWkEw = 0;
+function ewUrl(x){ return '/api/early/' + encodeURIComponent(curPid) + (x || ''); }
+function loadEw(force){
+  if (!curPid) return Promise.resolve();
+  if (!force && EW && EWpid === curPid) { renderEw(); return Promise.resolve(); }
+  if (!EW || EWpid !== curPid) $('prepEw').innerHTML = '<p class="prp-empty">Memuat early work…</p>';
+  return fetch(ewUrl(), { credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Early work gagal dimuat.');
+    EW = j.data; EWpid = curPid; renderEw();
+  }).catch(function(e){ $('prepEw').innerHTML = '<p class="prp-empty">' + esc(e.message) + '</p>'; });
+}
+function pct(v){ return v == null ? '—' : String(Math.round(v * 100) / 100).replace('.', ',') + '%'; }
+function ewDevTxt(d){ return d == null ? '' : (d > 0 ? '+' : '') + String(Math.round(d * 100) / 100).replace('.', ','); }
+function ewChart(p){
+  const n = Math.max(p.plan.length, p.lastEw || 0, Math.min(p.ewNow || 0, 104), 4);
+  const W = 560, H = 170, L = 30, R = 24, T = 10, B = 24;
+  const x = function(e){ return L + (n <= 1 ? 0 : (e - 1) / (n - 1) * (W - L - R)); }, y = function(v){ return T + (100 - v) / 100 * (H - T - B); };
+  let g = '';
+  [0, 25, 50, 75, 100].forEach(function(v){ g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + (L - 4) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + v + '</text>'; });
+  const step = Math.max(1, Math.ceil(n / 10));
+  for (let e = 1; e <= n; e += step) g += '<text x="' + x(e) + '" y="' + (H - 8) + '" text-anchor="middle">EW-' + e + '</text>';
+  if (p.ewNow && p.ewNow >= 1 && p.ewNow <= n) g += '<line x1="' + x(p.ewNow) + '" x2="' + x(p.ewNow) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#dc2626" stroke-dasharray="4 3"/>';
+  const pl = p.plan.map(function(r){ return x(r.ew) + ',' + y(r.pct); }).join(' ');
+  const ac = p.weekly.map(function(w){ return x(w.ew) + ',' + y(w.actual); }).join(' ');
+  if (pl) g += '<polyline points="' + pl + '" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-opacity=".75"/>';
+  if (ac) g += '<polyline points="' + ac + '" fill="none" stroke="#2563eb" stroke-width="2.5"/>' + p.weekly.map(function(w){ return '<circle cx="' + x(w.ew) + '" cy="' + y(w.actual) + '" r="3.5" fill="#2563eb"><title>EW-' + w.ew + ': ' + pct(w.actual) + '</title></circle>'; }).join('');
+  return '<div class="ew-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Rencana dan realisasi per EW">' + g + '</svg>'
+    + '<div class="ew-leg"><span style="color:#16a34a">━</span> Rencana · <span style="color:#2563eb">━</span> Realisasi' + (p.ewNow ? ' · <span style="color:#dc2626">┆</span> minggu ini EW-' + p.ewNow : '') + '</div></div>';
+}
+function ewCard(p){
+  const can = EW.canEdit;
+  const last = p.weekly[p.weekly.length - 1] || null;
+  const sub = [p.pelaksana, p.pic ? 'PIC ' + p.pic : '', p.planStart ? 'Rencana ' + fmtDs(p.planStart) + (p.planEnd ? ' – ' + fmtD(p.planEnd) : '') : '', p.actStart ? 'Mulai ' + fmtD(p.actStart) : '', p.actEnd ? 'Selesai ' + fmtD(p.actEnd) : ''].filter(Boolean).join(' · ');
+  let h = '<article class="ew-card" id="ew-' + p.id + '"><div class="ew-top"><div><h3>' + esc(p.name) + '</h3><small>' + esc(sub) + '</small>'
+    + '<div class="ew-chips"><span class="ew-chip ' + p.status + '">' + esc(p.statusLabel) + '</span><span class="ew-chip">Mandiri</span>'
+    + '<span class="ew-chip">Izin mulai ' + p.permitDone + '/4' + (p.permitOverride ? ' · pengecualian' : '') + '</span>' + (p.ewNow ? '<span class="ew-chip">Minggu ini EW-' + p.ewNow + '</span>' : '') + '</div>'
+    + (p.status === 'DITAHAN' && p.statusNote ? '<small style="color:var(--prp-bad)">Ditahan: ' + esc(p.statusNote) + '</small>' : '') + '</div>'
+    + '<div class="ew-acts">' + (can ? (p.status === 'BERJALAN' ? (p.nextEw <= Math.max(p.ewNow || 1, 1) ? '<button type="button" class="btn pri sm" onclick="openEwWeek(' + p.id + ',0)">Isi EW-' + p.nextEw + '</button>' : '<button type="button" class="btn sm" onclick="openEwWeek(' + p.id + ',' + p.lastEw + ')" title="EW-' + p.nextEw + ' dibuka mulai minggu depan">Ubah EW-' + p.lastEw + '</button>') : '')
+      + '<button type="button" class="btn sm" onclick="openEwPermit(' + p.id + ')">Izin mulai</button><button type="button" class="btn sm" onclick="openEwStatus(' + p.id + ')">Ubah status</button><button type="button" class="btn sm" onclick="openEwPkg(' + p.id + ')">Ubah paket</button>' : '') + '</div></div>';
+  h += '<div class="ew-prog"><div class="ew-big">' + pct(p.actual) + '<small>' + (p.lastEw ? 'Realisasi s.d. EW-' + p.lastEw : 'Belum ada isian EW') + '</small></div>'
+    + '<div class="ew-bars"><div class="ew-leg">Rencana <b>' + pct(p.planNow) + '</b> · Realisasi <b>' + pct(p.actual) + '</b>' + (p.deviation != null ? ' · Deviasi <b class="ew-dev ' + p.devStatus + '">' + ewDevTxt(p.deviation) + '</b> (' + esc(p.devStatus === 'sesuai' ? 'sesuai rencana' : p.devStatus) + ')' : '') + '</div>'
+    + '<div class="ew-bar p" title="Rencana"><i style="width:' + Math.min(100, p.planNow || 0) + '%"></i></div><div class="ew-bar a" title="Realisasi"><i style="width:' + Math.min(100, p.actual || 0) + '%"></i></div></div></div>';
+  const prog = last ? last.progress : {};
+  h += '<div class="ew-grid"><div><table class="prp-tbl"><thead><tr><th>Tahap</th><th style="text-align:right">Bobot</th><th style="text-align:right">Kumulatif</th><th style="text-align:right">Kontribusi</th></tr></thead><tbody>'
+    + p.stages.map(function(s){ const v = prog[s.id] || 0; return '<tr><td>' + esc(s.name) + '</td><td style="text-align:right">' + pct(s.bobot).replace('%', '') + '</td><td style="text-align:right">' + pct(v) + '</td><td style="text-align:right">' + pct(s.bobot * v / 100) + '</td></tr>'; }).join('')
+    + '</tbody></table></div><div>' + ewChart(p) + '</div></div>';
+  h += '<div class="ew-chk">' + p.permits.map(function(c){ return '<div class="' + (c.done ? 'on' : '') + '"><b>' + esc(c.name) + '</b>' + (c.done ? (c.tanggal ? esc(fmtD(c.tanggal)) + ' · ' : '') + (c.bukti ? '<a href="' + esc(c.bukti) + '" target="_blank" rel="noopener">bukti</a>' : '') : '<span style="color:var(--muted)">Belum</span>') + '</div>'; }).join('') + '</div>';
+  if (p.permitOverride) h += '<p class="prp-note">Pengecualian izin mulai oleh ' + esc(p.permitOverrideBy || 'Admin') + ': ' + esc(p.permitOverride) + '</p>';
+  h += '<div class="ew-k3"><div><small>Jam kerja kumulatif</small><b>' + (p.k3.jamKerja || 0).toLocaleString('id-ID') + '</b></div><div><small>Kecelakaan</small><b' + (p.k3.kecelakaan ? ' style="color:var(--prp-bad)"' : '') + '>' + p.k3.kecelakaan + '</b></div><div><small>Safety talk</small><b>' + p.k3.safetyTalk + '</b></div><div><small>Tenaga kerja terakhir</small><b>' + (p.k3.tenagaKerja == null ? '—' : p.k3.tenagaKerja) + '</b></div></div>';
+  if (last && (last.kendala || last.tindakLanjut || last.foto.length)) {
+    h += '<div class="ew-note">' + (last.kendala ? '<b>Kendala EW-' + last.ew + ':</b> ' + esc(last.kendala) + '<br>' : '') + (last.tindakLanjut ? '<b>Tindak lanjut:</b> ' + esc(last.tindakLanjut) : '')
+      + (last.foto.length ? '<div class="ew-foto">' + last.foto.map(function(f){ return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.cap || 'Foto') + '</a>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  if (p.weekly.length) {
+    h += '<details><summary>Riwayat isian EW (' + p.weekly.length + ')</summary><div class="ew-hist"><table class="prp-tbl"><thead><tr><th>EW</th><th>Minggu</th><th style="text-align:right">Rencana</th><th style="text-align:right">Realisasi</th><th style="text-align:right">Deviasi</th><th style="text-align:right">TK</th><th style="text-align:right">Jam kerja</th><th style="text-align:right">Kecelakaan</th><th>Kendala</th><th></th></tr></thead><tbody>'
+      + p.weekly.slice().reverse().map(function(w){ return '<tr><td>EW-' + w.ew + '</td><td>' + (w.range ? esc(fmtDs(w.range.from) + ' – ' + fmtDs(w.range.to)) : '') + '</td><td style="text-align:right">' + pct(w.plan) + '</td><td style="text-align:right"><b>' + pct(w.actual) + '</b></td><td style="text-align:right">' + ewDevTxt(w.deviation) + '</td><td style="text-align:right">' + (w.tenagaKerja == null ? '' : w.tenagaKerja) + '</td><td style="text-align:right">' + (w.jamKerja == null ? '' : w.jamKerja.toLocaleString('id-ID')) + '</td><td style="text-align:right">' + (w.kecelakaan == null ? '' : w.kecelakaan) + '</td><td>' + esc(w.kendala || '') + '<small>' + esc(w.by) + '</small></td><td>' + (can && p.status === 'BERJALAN' ? '<button type="button" class="prp-lk" onclick="openEwWeek(' + p.id + ',' + w.ew + ')">Ubah</button>' : '') + '</td></tr>'; }).join('')
+      + '</tbody></table></div></details>';
+  }
+  if (p.note) h += '<p class="prp-hint">' + esc(p.note) + '</p>';
+  return h + '</article>';
+}
+function renderEw(){
+  if (!EW) return;
+  $('ewAdd').hidden = !EW.canEdit;
+  $('prepEw').innerHTML = EW.packages.length ? '<div class="ew-list">' + EW.packages.map(ewCard).join('') + '</div>'
+    : '<p class="prp-empty">Belum ada paket early work. ' + (EW.canEdit ? 'Tambah paket, misalnya soil investigation atau site preparation, lengkap dengan tahap dan bobotnya.' : '') + '</p>';
+}
+function ewPkg(id){ return EW && EW.packages.find(function(p){ return p.id === id; }); }
+function ewPost(path, body){ return api(ewUrl(path), body || {}); }
+function ewDone(msg, closeId){ lock(false); if (closeId) closeM(closeId); toast(msg); return loadEw(true); }
+function ewFail(e){ lock(false); toast(e.message, true); }
+
+/* paket */
+function ewStageRow(s){ return '<div class="ew-srow" data-id="' + (s.id || '') + '"><input class="prp-inp" data-k="name" maxlength="120" placeholder="Nama tahap" value="' + esc(s.name || '') + '"><input class="prp-inp" data-k="bobot" type="number" min="0" max="100" step="any" placeholder="Bobot" oninput="ewSum()" value="' + (s.bobot == null ? '' : s.bobot) + '"><button type="button" class="btn sm" aria-label="Hapus tahap" onclick="this.parentNode.remove();ewSum()">×</button></div>'; }
+function ewStageAdd(){ $('ewStages').insertAdjacentHTML('beforeend', ewStageRow({})); ewSum(); }
+function ewStagesVal(){ return [].map.call($('ewStages').querySelectorAll('.ew-srow'), function(r){ return { id: r.getAttribute('data-id') ? Number(r.getAttribute('data-id')) : null, name: r.querySelector('[data-k=name]').value.trim(), bobot: r.querySelector('[data-k=bobot]').value === '' ? null : Number(r.querySelector('[data-k=bobot]').value) }; }); }
+function ewSum(){ const s = ewStagesVal().reduce(function(m, x){ return m + (Number(x.bobot) || 0); }, 0); $('ewSum').textContent = 'Total bobot ' + pct(s).replace('%', '') + (Math.abs(s - 100) > 0.01 ? ' · harus 100' : ' ✓'); $('ewSum').style.color = Math.abs(s - 100) > 0.01 ? 'var(--prp-bad)' : 'var(--prp-ok)'; }
+function ewPlanParse(){ const t = $('ewPlan').value.trim(); return t ? t.split(/[\s,;]+/).filter(Boolean).map(function(v){ return Number(String(v).replace('%', '').replace(',', '.')); }) : []; }
+function ewPlanHint(){ const a = ewPlanParse(); $('ewPlanHint').textContent = a.length ? a.length + ' EW · akhir ' + (a[a.length - 1] || 0) + '%' : 'Kosongkan bila rencana per EW belum ada.'; }
+function ewPlanLinear(){
+  const a = $('ewStart').value, b = $('ewEnd').value;
+  if (!a || !b || b < a) { toast('Isi rencana mulai dan selesai dulu.', true); return; }
+  const mon = function(s){ const t = Date.parse(s + 'T00:00:00Z'); return t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5; };
+  const n = Math.max(1, Math.round((mon(b) - mon(a)) / (7 * 864e5)) + 1);
+  const out = []; for (let i = 1; i <= n; i++) out.push(i === n ? 100 : Math.round(i / n * 10000) / 100);
+  $('ewPlan').value = out.join(', '); ewPlanHint();
+}
+function openEwPkg(id){
+  const p = id ? ewPkg(id) : null; ewCur = p;
+  $('mEwPkgTitle').textContent = p ? 'Ubah paket · ' + p.name : 'Tambah paket early work';
+  $('ewName').value = p ? p.name : ''; $('ewPel').value = p ? p.pelaksana : ''; $('ewPic').value = p ? p.pic : '';
+  $('ewStart').value = p ? p.planStart : ''; $('ewEnd').value = p ? p.planEnd : ''; $('ewNote').value = p ? p.note : '';
+  $('ewStages').innerHTML = (p ? p.stages : [{ name: 'Mobilisasi', bobot: 10 }, { name: '', bobot: null }]).map(ewStageRow).join('');
+  $('ewPlan').value = p ? p.plan.map(function(r){ return r.pct; }).join(', ') : '';
+  $('ewDel').hidden = !(p && !p.weekly.length);
+  ewSum(); ewPlanHint(); $('mEwPkg').hidden = false; $('ewName').focus();
+}
+function saveEwPkg(){
+  if (busy) return;
+  const st = ewStagesVal().filter(function(s){ return s.name || s.bobot != null || s.id; });
+  const b = { id: ewCur ? ewCur.id : 0, name: $('ewName').value.trim(), pelaksana: $('ewPel').value.trim(), pic: $('ewPic').value.trim(), planStart: $('ewStart').value, planEnd: $('ewEnd').value, note: $('ewNote').value.trim(), stages: st, plan: ewPlanParse() };
+  if (b.name.length < 3) { toast('Isi nama paket.', true); $('ewName').focus(); return; }
+  if (!b.planStart) { toast('Isi rencana mulai (menentukan EW-1).', true); $('ewStart').focus(); return; }
+  if (!st.length || st.some(function(s){ return !s.name || s.bobot == null; })) { toast('Lengkapi nama dan bobot setiap tahap.', true); return; }
+  const sum = st.reduce(function(m, s){ return m + s.bobot; }, 0);
+  if (Math.abs(sum - 100) > 0.01) { toast('Total bobot tahap harus 100.', true); return; }
+  if (b.plan.some(function(v){ return !isFinite(v); })) { toast('Rencana per EW berisi angka yang tidak valid.', true); $('ewPlan').focus(); return; }
+  lock(true);
+  ewPost('/packages', b).then(function(){ return ewDone('Paket tersimpan.', 'mEwPkg'); }).catch(ewFail);
+}
+function deleteEwPkg(){
+  if (!ewCur || !confirm('Hapus paket ' + ewCur.name + '?')) return;
+  lock(true); ewPost('/packages/' + ewCur.id + '/delete').then(function(){ return ewDone('Paket dihapus.', 'mEwPkg'); }).catch(ewFail);
+}
+
+/* izin mulai */
+function openEwPermit(id){
+  const p = ewPkg(id); ewCur = p; if (!p) return;
+  $('mEwPermitTitle').textContent = 'Izin mulai · ' + p.name;
+  $('ewPermitRows').innerHTML = p.permits.map(function(c){
+    return '<div class="ew-prow" data-k="' + c.key + '" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px">'
+      + '<label class="prp-ck" style="font-weight:600"><input type="checkbox" data-f="done"' + (c.done ? ' checked' : '') + '>' + esc(c.name) + '</label>'
+      + '<div class="prp-fg" style="margin-top:6px"><label class="prp-f w2"><span>Tautan bukti</span><input class="prp-inp" data-f="bukti" type="url" maxlength="500" placeholder="https://…" value="' + esc(c.bukti) + '"></label>'
+      + '<label class="prp-f"><span>Tanggal</span><input class="prp-inp" data-f="tanggal" type="date" value="' + esc(c.tanggal || '') + '"></label>'
+      + '<label class="prp-f"><span>Catatan</span><input class="prp-inp" data-f="catatan" maxlength="300" value="' + esc(c.catatan) + '"></label></div></div>';
+  }).join('');
+  $('ewOvBox').hidden = !EW.isAdmin; $('ewOvText').value = p.permitOverride || ''; $('ewOvClear').hidden = !p.permitOverride;
+  $('mEwPermit').hidden = false;
+}
+function saveEwPermit(){
+  if (busy || !ewCur) return;
+  const rows = [].map.call($('ewPermitRows').querySelectorAll('.ew-prow'), function(r){ const g = function(f){ return r.querySelector('[data-f=' + f + ']'); }; return { key: r.getAttribute('data-k'), done: g('done').checked, bukti: g('bukti').value.trim(), tanggal: g('tanggal').value, catatan: g('catatan').value.trim() }; });
+  const changed = rows.filter(function(r){ const o = ewCur.permits.find(function(c){ return c.key === r.key; }) || {}; return r.done !== o.done || r.bukti !== (o.bukti || '') || (r.tanggal || '') !== (o.tanggal || '') || r.catatan !== (o.catatan || ''); });
+  const miss = changed.find(function(r){ return r.done && !/^https:\/\//i.test(r.bukti); });
+  if (miss) { toast('Isi tautan bukti (https://) untuk pemeriksaan yang dicentang.', true); return; }
+  if (!changed.length) { closeM('mEwPermit'); return; }
+  lock(true);
+  let chain = Promise.resolve();
+  changed.forEach(function(r){ chain = chain.then(function(){ return ewPost('/packages/' + ewCur.id + '/permit', r); }); });
+  chain.then(function(){ return ewDone('Izin mulai tersimpan.', 'mEwPermit'); }).catch(function(e){ ewFail(e); loadEw(true); });
+}
+function saveEwOverride(clear){
+  if (busy || !ewCur) return;
+  const t = $('ewOvText').value.trim();
+  if (!clear && t.length < 10) { toast('Tulis alasan pengecualian, minimal 10 karakter.', true); $('ewOvText').focus(); return; }
+  lock(true); ewPost('/packages/' + ewCur.id + '/override', clear ? { clear: true } : { alasan: t }).then(function(){ return ewDone(clear ? 'Pengecualian dihapus.' : 'Pengecualian tersimpan.', 'mEwPermit'); }).catch(ewFail);
+}
+
+/* status */
+function openEwStatus(id){
+  const p = ewPkg(id); ewCur = p; if (!p) return;
+  $('mEwStatusTitle').textContent = 'Ubah status · ' + p.name;
+  $('ewStSel').innerHTML = EW.statuses.map(function(s){ return '<option value="' + s.key + '"' + (s.key === p.status ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('');
+  $('ewStNote').value = ''; $('ewStDate').value = D.today; $('ewStDate').max = D.today;
+  ewStSync(); $('mEwStatus').hidden = false;
+}
+function ewStSync(){
+  const v = $('ewStSel').value, p = ewCur;
+  $('ewStDateW').hidden = !(v === 'BERJALAN' && !p.actStart) && v !== 'SELESAI';
+  $('ewStDateL').textContent = v === 'SELESAI' ? 'Tanggal selesai aktual' : 'Tanggal mulai aktual';
+  $('ewStNoteL').textContent = v === 'DITAHAN' ? 'Alasan ditahan' : 'Catatan';
+  $('ewStHint').textContent = v === 'BERJALAN' ? (p.permitOk ? 'Izin mulai lengkap. Setelah Berjalan, isian EW terbuka.' : 'Izin mulai belum lengkap (' + p.permitDone + ' dari 4): lengkapi dulu, atau minta pengecualian Admin.')
+    : v === 'SELESAI' ? (p.actual >= 99.95 ? 'Progres sudah 100%.' : 'Progres baru ' + pct(p.actual) + '. Hanya Admin dengan catatan yang bisa menandai selesai.')
+    : v === 'DITAHAN' ? 'Isian EW ditutup selama Ditahan. Alasan wajib diisi.' : '';
+}
+function saveEwStatus(){
+  if (busy || !ewCur) return;
+  const b = { status: $('ewStSel').value, note: $('ewStNote').value.trim(), tanggal: $('ewStDateW').hidden ? '' : $('ewStDate').value };
+  if (b.status === 'DITAHAN' && b.note.length < 5) { toast('Tulis alasan paket ditahan.', true); $('ewStNote').focus(); return; }
+  lock(true); ewPost('/packages/' + ewCur.id + '/status', b).then(function(){ return ewDone('Status tersimpan.', 'mEwStatus'); }).catch(ewFail);
+}
+
+/* isian EW */
+function openEwWeek(id, ew){
+  const p = ewPkg(id); ewCur = p; if (!p) return;
+  ewWkEw = ew || p.nextEw;
+  const row = p.weekly.find(function(w){ return w.ew === ewWkEw; });
+  const prev = p.weekly.filter(function(w){ return w.ew < ewWkEw; }).pop();
+  const base = row ? row.progress : prev ? prev.progress : {};
+  $('mEwWeekTitle').textContent = 'EW-' + ewWkEw + ' · ' + p.name + (row ? ' (ubah)' : '');
+  const rg = (function(){ if (!p.planStart) return null; const t = Date.parse(p.planStart + 'T00:00:00Z'); const m = t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5 + (ewWkEw - 1) * 7 * 864e5; return [new Date(m).toISOString().slice(0, 10), new Date(m + 6 * 864e5).toISOString().slice(0, 10)]; })();
+  $('ewWkRange').textContent = (rg ? 'Minggu ' + fmtDs(rg[0]) + ' – ' + fmtD(rg[1]) + '. ' : '') + 'Isi persen kumulatif tiap tahap sampai minggu ini; angka EW sebelumnya sudah terisi.';
+  $('ewWkStages').innerHTML = p.stages.map(function(s){ return '<label class="prp-f w2"><span>' + esc(s.name) + ' <small style="font-weight:500">bobot ' + pct(s.bobot).replace('%', '') + (prev ? ' · EW-' + prev.ew + ' ' + pct(prev.progress[s.id] || 0) : '') + '</small></span><input class="prp-inp" type="number" min="0" max="100" step="any" inputmode="decimal" data-s="' + s.id + '" value="' + (base[s.id] == null ? 0 : base[s.id]) + '" oninput="ewWkTotal()"></label>'; }).join('');
+  $('ewWkTk').value = row && row.tenagaKerja != null ? row.tenagaKerja : ''; $('ewWkJam').value = row && row.jamKerja != null ? row.jamKerja : '';
+  $('ewWkCel').value = row && row.kecelakaan != null ? row.kecelakaan : (row ? '' : 0); $('ewWkTalk').value = row && row.safetyTalk != null ? row.safetyTalk : '';
+  $('ewWkKendala').value = row ? row.kendala : ''; $('ewWkTl').value = row ? row.tindakLanjut : '';
+  $('ewWkFoto').value = row ? row.foto.map(function(f){ return f.url + (f.cap ? ' | ' + f.cap : ''); }).join('\n') : '';
+  $('ewWkDel').hidden = !(row && p.lastEw === row.ew);
+  ewWkTotal(); $('mEwWeek').hidden = false;
+}
+function ewWkVals(){ const o = {}; $('ewWkStages').querySelectorAll('[data-s]').forEach(function(i){ o[i.getAttribute('data-s')] = i.value === '' ? null : Number(i.value); }); return o; }
+function ewWkTotal(){ const v = ewWkVals(); const t = ewCur.stages.reduce(function(m, s){ return m + s.bobot * (Number(v[s.id]) || 0) / 100; }, 0); $('ewWkTotal').textContent = 'Progres paket ' + pct(t); }
+function saveEwWeek(){
+  if (busy || !ewCur) return;
+  const prog = ewWkVals();
+  if (Object.keys(prog).some(function(k){ return prog[k] == null || !isFinite(prog[k]) || prog[k] < 0 || prog[k] > 100; })) { toast('Isi progres kumulatif 0–100 untuk setiap tahap.', true); return; }
+  const num = function(id){ const v = $(id).value; return v === '' ? null : Number(v); };
+  const b = { ew: ewWkEw, progress: prog, tenagaKerja: num('ewWkTk'), jamKerja: num('ewWkJam'), kecelakaan: num('ewWkCel'), safetyTalk: num('ewWkTalk'), kendala: $('ewWkKendala').value.trim(), tindakLanjut: $('ewWkTl').value.trim(),
+    foto: $('ewWkFoto').value.split('\n').map(function(l){ const t = l.split('|'); return { url: (t[0] || '').trim(), cap: t.slice(1).join('|').trim() }; }).filter(function(f){ return f.url; }) };
+  if (b.tenagaKerja == null || b.jamKerja == null || b.kecelakaan == null) { toast('Isi tenaga kerja, jam kerja, dan kecelakaan (isi 0 bila tidak ada).', true); return; }
+  if (b.foto.some(function(f){ return !/^https:\/\//i.test(f.url); })) { toast('Tautan foto harus diawali https://', true); $('ewWkFoto').focus(); return; }
+  lock(true); ewPost('/packages/' + ewCur.id + '/weekly', b).then(function(r){ return ewDone('EW-' + b.ew + ' tersimpan · progres ' + pct(r && r.actual), 'mEwWeek'); }).catch(ewFail);
+}
+function deleteEwWeek(){
+  if (!ewCur || !confirm('Hapus isian EW-' + ewWkEw + '?')) return;
+  lock(true); ewPost('/packages/' + ewCur.id + '/weekly/' + ewWkEw + '/delete').then(function(){ return ewDone('EW-' + ewWkEw + ' dihapus.', 'mEwWeek'); }).catch(ewFail);
 }
 
 /* ===== Effective Date aktual (Tahap 4): status proyek di data proyek, pengajuan PIC, konfirmasi Admin ===== */
@@ -901,7 +1234,7 @@ function deleteStep(id){
     .catch(function(e){ lock(false); toast(e.message, true); });
 }
 function refresh(){
-  return api('/api/persiapan').then(function(d){ L = d; return loadProject(curPid); });
+  return api('/api/persiapan').then(function(d){ L = d; return loadProject(curPid); }).then(function(){ if (curTab === 'ew') return loadEw(true); });
 }
 
 /* ===== Data proyek / mulai pantau ===== */

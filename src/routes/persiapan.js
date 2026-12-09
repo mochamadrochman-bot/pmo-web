@@ -336,7 +336,7 @@ router.get('/api/persiapan/:pid', requireUser, async (req, res, next) => {
       agenda: { items: agItems, actions: agActs, cats },
       today: t, prep: Object.assign(prepOut(p), { name: projectName(pid), contractor: contractor(pid) }), lifecycle: lifecycle(pid),
       summary: c.summary, phases: phases(p, c.summary), steps: c.steps, upcoming: upcoming(c.steps, t),
-      edHistory: ed, issues: iss, stepHistory: hist,
+      edHistory: ed, issues: iss, stepHistory: hist, early: await require('./early').summary(pid).catch(() => []),
       canEdit: K.scopeOk(req.user, pid), isAdmin: K.isAdmin(req.user), statuses: ST,
     } });
   } catch (err) { next(err); }

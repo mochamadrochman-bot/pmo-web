@@ -6,6 +6,7 @@
  *                      perkiraan (biru garis putus), garis hari ini.
  *   agendaItems(D,o)   Agenda otomatis (sub-syarat, tahap, target ED) + manual + tindak lanjut isu (opsional).
  *   calendar(D,o)      Kalender Senin–Jumat (bulan atau 2 minggu).
+ *   milestone(D,o)     Milestone untuk direksi: tercapai · hari ini · menuju ED + 3 kartu (halaman awal & slide pms).
  *   slide(kind,D)      Slide presentasi: pms Milestone, ped Kesiapan ED, ptl Timeline, pag Agenda.
  * Dipasang di AccountMenu (tersedia di semua halaman, termasuk mode presentasi) dan dipakai halaman Proyek Persiapan.
  * D = respons GET /api/persiapan/:pid. Prefix CSS: ppv-.
@@ -86,6 +87,48 @@ const PREP_VIEW_CSS = String.raw`<style id="ppv-css">
 html[data-theme="dark"] .ppv-b.ok{background:rgba(16,185,129,.16);color:#34d399}html[data-theme="dark"] .ppv-b.warn{background:rgba(245,158,11,.16);color:#fbbf24}html[data-theme="dark"] .ppv-b.bad{background:rgba(239,68,68,.16);color:#f87171}html[data-theme="dark"] .ppv-b.mute{background:rgba(148,163,184,.14);color:#cbd5e1}
 .ppv-empty{padding:24px 8px;text-align:center;color:var(--ppv-muted)}
 @media (max-width:760px){.ppv-cal .d{min-height:72px}.ppv-kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---- Milestone ala slide direksi (jalur tercapai → hari ini → menuju ED) ---- */
+.ppv-ms{--ms-ok:#16a34a;--ms-okbg:#e8f5ec;--ms-nx:#a16207;--ms-nxbg:#fff7e0;--ms-bad:#dc2626}
+html[data-theme="dark"] .ppv-ms{--ms-ok:#34d399;--ms-okbg:rgba(16,185,129,.13);--ms-nx:#fbbf24;--ms-nxbg:rgba(245,158,11,.13)}
+.ppv-ms-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 10px}
+.ppv-ms-head b{font-size:16px;color:var(--ppv-navy)}.ppv-ms-head i{font-size:12.5px;color:var(--ppv-muted)}
+.ppv-ms-wrap{overflow-x:auto;padding-bottom:4px}
+.ppv-ms-trk{display:grid;grid-auto-flow:column;grid-template-rows:auto 46px auto;min-width:100%;position:relative}
+.ppv-ms-col{display:contents}
+.ppv-ms-c{display:flex;flex-direction:column;align-items:center;min-width:112px;padding:0 4px}
+.ppv-ms-c.top{justify-content:flex-end;grid-row:1}.ppv-ms-c.bot{justify-content:flex-start;grid-row:3}
+.ppv-ms-box{width:100%;max-width:170px;border-radius:9px;padding:7px 8px;text-align:center;background:var(--ms-okbg);font-size:11.5px;line-height:1.3;color:var(--ppv-ink)}
+.ppv-ms-box b{display:block;font-size:12px;font-weight:700}.ppv-ms-box small{display:block;color:var(--ppv-muted);font-size:10.5px;margin-top:2px}
+.ppv-ms-box.nx{background:var(--ms-nxbg)}.ppv-ms-box.crit{box-shadow:inset 0 0 0 1.5px var(--ms-bad)}.ppv-ms-box.ed{background:var(--ms-nxbg);box-shadow:inset 0 0 0 1.5px var(--ms-nx)}
+.ppv-ms-d{font-weight:800;font-size:13px;margin:5px 0 2px;color:var(--ms-ok);white-space:nowrap}.ppv-ms-d.nx{color:var(--ms-nx)}
+.ppv-ms-tick{width:2px;height:8px;background:var(--ppv-line)}
+.ppv-ms-mid{grid-row:2;position:relative;display:flex;align-items:center;justify-content:center}
+.ppv-ms-mid::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--ms-ok);opacity:.55}
+.ppv-ms-mid.nx::before{background:repeating-linear-gradient(90deg,var(--ms-nx) 0 10px,transparent 10px 16px);opacity:.7}
+.ppv-ms-mid.first::before{left:50%}.ppv-ms-mid.last::before{right:50%}
+.ppv-ms-dot{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ms-ok);color:#fff;font-size:15px;font-weight:800;box-shadow:0 0 0 3px var(--ppv-card)}
+.ppv-ms-dot.nx{background:var(--ppv-card);border:3px solid var(--ms-nx);color:var(--ms-nx)}
+.ppv-ms-dot.ed{width:36px;height:36px;background:var(--ms-nx);border:0;color:#fff;font-size:11px}
+.ppv-ms-dot.late{background:var(--ms-bad)}
+.ppv-ms-today{grid-row:1/4;position:relative;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ppv-ms-today::before{content:"";position:absolute;top:10%;bottom:8%;left:50%;border-left:2px dashed var(--ms-bad)}
+.ppv-ms-today span{position:relative;margin-top:96px;background:var(--ppv-card);color:var(--ms-bad);font-size:11px;font-weight:700;padding:1px 3px;white-space:nowrap}
+.ppv-ms-more{font-size:11.5px;color:var(--ppv-muted);margin:4px 0 0}
+.ppv-ms-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.ppv-ms-card{border-radius:12px;padding:12px 14px 12px 16px;background:var(--ms-okbg);border-left:5px solid var(--ms-ok)}
+.ppv-ms-card.run{border-left-color:#0f766e}.ppv-ms-card.ed{background:var(--ms-nxbg);border-left-color:var(--ms-nx)}.ppv-ms-card.ed.bad{border-left-color:var(--ms-bad)}
+.ppv-ms-card b{display:block;font-size:14.5px;color:var(--ppv-ink);margin-bottom:3px}.ppv-ms-card.ed b{color:var(--ms-nx)}.ppv-ms-card.ed.bad b{color:var(--ms-bad)}
+.ppv-ms-card p{margin:0;font-size:12.5px;line-height:1.45;color:var(--ppv-ink)}
+.ppv-ms-list{display:none}
+@media (max-width:760px){
+  .ppv-ms-wrap{display:none}.ppv-ms-list{display:block;position:relative;padding-left:22px}
+  .ppv-ms-list::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:3px;background:var(--ms-ok);opacity:.5}
+  .ppv-ms-li{position:relative;padding:4px 0 10px}.ppv-ms-li::before{content:"";position:absolute;left:-20px;top:7px;width:13px;height:13px;border-radius:50%;background:var(--ms-ok)}
+  .ppv-ms-li.nx::before{background:var(--ppv-card);border:3px solid var(--ms-nx);width:9px;height:9px}
+  .ppv-ms-li b{font-size:12.5px;color:var(--ms-ok)}.ppv-ms-li.nx b{color:var(--ms-nx)}.ppv-ms-li>span{display:block;font-size:13px}.ppv-ms-li .ppv-b{display:inline-flex;margin-left:4px}.ppv-ms-li small{color:var(--ppv-muted);font-size:11.5px}
+  .ppv-ms-li.today{color:var(--ms-bad);font-weight:700;font-size:12px;padding:0 0 8px}.ppv-ms-li.today::before{background:var(--ms-bad);border:0;width:13px;height:3px;top:8px;border-radius:0}
+  .ppv-ms-cards{grid-template-columns:1fr}
+}
 </style>`;
 
 const PREP_VIEW_JS = String.raw`<script id="ppv-js">
@@ -258,30 +301,99 @@ const PREP_VIEW_JS = String.raw`<script id="ppv-js">
     if(I.length)h+='<div style="margin-top:12px"><b style="font-size:13px;color:var(--ppv-navy)">Isu yang menahan</b>'+I.map(function(i){return '<div style="margin-top:5px;font-size:12.5px"><span class="ppv-b '+(i.severity==='Tinggi'?'bad':i.severity==='Sedang'?'warn':'mute')+'">'+esc(i.severity)+'</span> '+esc(i.title)+(i.lastProgress?' <span style="color:var(--ppv-muted)">· '+esc(i.lastProgress)+'</span>':'')+'</div>'}).join('')+'</div>';
     return h+'</div>';
   }
-  function slideMilestone(D){
-    var done=[],next=[],p=D.prep||{};
-    if(p.tglPemenang)done.push({d:p.tglPemenang,n:'Pemenang tender ditetapkan',s:''});
-    if(p.tglKontrak)done.push({d:p.tglKontrak,n:'Tanda tangan kontrak',s:''});
+  /* ---- Milestone untuk direksi: tercapai (hijau) · hari ini · menuju ED (kuning), plus 3 kartu ringkasan ---- */
+  function msEvents(D){
+    var t=D.today,p=D.prep||{},C=cats(D),ev=[];
+    function push(d,n,s,o){if(!ok(d))return;o=o||{};ev.push({d:d,n:n,s:s||'',c:!!o.c,k:o.k||''})}
+    if(p.tglPemenang)push(p.tglPemenang,'Pemenang tender ditetapkan','');
+    if(p.tglKontrak)push(p.tglKontrak,'Penandatanganan kontrak',p.info||'');
     (D.steps||[]).forEach(function(s){
-      if(s.subs&&s.subs.length){s.subs.forEach(function(x){if(x.status==='Selesai')done.push({d:x.actEnd,n:x.name,s:s.name});else next.push({d:x.updUnsure?'':(x.est||x.updEnd||x.planEnd),n:x.name,s:s.name,u:x.updUnsure,c:x.critical})});if(s.status==='Selesai')done.push({d:s.actEnd,n:s.name+' terpenuhi',s:'',b:true})}
-      else if(s.status==='Selesai')done.push({d:s.actEnd,n:s.name+' terpenuhi',s:'',b:true});else next.push({d:s.updUnsure?'':(s.est||s.updEnd||s.planEnd),n:s.name,s:'',u:s.updUnsure,c:s.critical});
+      var subs=s.subs||[];
+      if(s.status==='Selesai'){
+        var last=subs.reduce(function(m,x){return mx(m,x.actEnd)},s.actEnd||'');
+        if(subs.length)subs.forEach(function(x){if(x.actEnd&&x.actEnd!==last)push(x.actEnd,x.name,s.name)});
+        push(last,s.name+' terpenuhi','',{k:'syarat'});return;
+      }
+      if(subs.length)subs.forEach(function(x){
+        if(x.status==='Selesai')push(x.actEnd,x.name,s.name);
+        else if(!x.updUnsure)push(x.est||x.updEnd||x.planEnd,x.name,s.name,{c:x.critical});
+      });
+      else if(!s.updUnsure)push(s.est||s.updEnd||s.planEnd,s.name,'',{c:s.critical});
     });
-    done.sort(function(a,b){return String(a.d).localeCompare(String(b.d))});
-    next.sort(function(a,b){return (a.d||'9999').localeCompare(b.d||'9999')});
-    function tb(L,cap,f){return '<div style="flex:1 1 360px;min-width:0"><b style="font-size:14px;color:var(--ppv-navy)">'+cap+'</b><table class="ppv-tb" style="margin-top:6px"><tbody>'+(L.length?L.map(f).join(''):'<tr><td><small>Belum ada.</small></td></tr>')+'</tbody></table></div>'}
-    return '<div class="ppv ppv-sl">'+kpis(D)+'<div style="display:flex;flex-wrap:wrap;gap:18px">'
-      +tb(done.slice(-12),'Milestone yang telah dicapai',function(x){return '<tr><td style="white-space:nowrap;width:90px">'+esc(fd(x.d)||'—')+'</td><td>'+(x.b?'<b>'+esc(x.n)+'</b>':esc(x.n))+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</td><td style="width:30px">✓</td></tr>'})
-      +tb(next.slice(0,10),'Berikutnya',function(x){return '<tr><td style="white-space:nowrap;width:90px">'+(x.u?'<small>belum pasti</small>':esc(fd(x.d)||'—'))+'</td><td>'+esc(x.n)+(x.c?' <span class="ppv-b crit">Kritis</span>':'')+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</td></tr>'})
-      +'</div></div>';
+    ((D.agenda&&D.agenda.items)||[]).forEach(function(a){
+      if(a.unsure||!a.start)return;var cat=C.find(function(c){return c.key===a.kategori});
+      push(a.end&&a.end<=t?a.end:a.start,a.title,cat?cat.name:'');
+    });
+    var past=ev.filter(function(e){return e.d<=t}),next=ev.filter(function(e){return e.d>t});
+    function group(L){var m={},o=[];L.sort(function(a,b){return a.d.localeCompare(b.d)}).forEach(function(e){if(!m[e.d]){m[e.d]={d:e.d,items:[]};o.push(m[e.d])}m[e.d].items.push(e)});return o}
+    return {past:group(past),next:group(next)};
+  }
+  function msLabel(g){
+    var u=[],cnt={};g.items.forEach(function(e){if(!cnt[e.n]){cnt[e.n]=0;u.push(e)}cnt[e.n]++});
+    var nm=function(e){return e.n+(cnt[e.n]>1?' ('+cnt[e.n]+'×)':'')};
+    var n=u.slice(0,2).map(nm).join(' · ')+(u.length>2?' +'+(u.length-2)+' lainnya':'');
+    var s=u.length===1?u[0].s:'';return {n:n,s:s,c:g.items.some(function(e){return e.c})}
+  }
+  function milestone(D,o){
+    o=o||{};var s=D.summary||{},t=D.today,E=msEvents(D),maxP=o.maxPast||6,maxN=o.maxNext||5;
+    var target=s.target,est=s.perkiraan;
+    var nx=E.next.filter(function(g){return !target||g.d<=mx(target,est)});
+    var hidP=Math.max(0,E.past.length-maxP),hidN=Math.max(0,nx.length-maxN);
+    var P=E.past.slice(-maxP),N=nx.slice(0,maxN);
+    var cols=[],k=0;
+    P.forEach(function(g){cols.push({g:g,past:true})});
+    cols.push({today:true});
+    N.forEach(function(g){cols.push({g:g})});
+    var late=s.slack!=null&&s.slack<0;
+    if(target)cols.push({ed:true,d:target,late:late});
+    var h='',idx=0,n=cols.length;
+    cols.forEach(function(c,i){
+      var cls=(i===0?' first':'')+(i===n-1?' last':'');
+      if(c.today){h+='<div class="ppv-ms-today" style="grid-column:'+(i+1)+'"><span>Hari ini</span></div>';return}
+      var up=idx%2===0;idx++;
+      var nxs=!c.past;
+      var L=c.ed?{n:'Effective Date',s:late?'Perkiraan '+fd(est)+(s.sementara?' (sementara)':''):(est&&est!==target?'Perkiraan '+fd(est):'Target'),c:false}:msLabel(c.g);
+      var date=c.ed?c.d:c.g.d;
+      var box='<div class="ppv-ms-box'+(nxs?' nx':'')+(L.c?' crit':'')+(c.ed?' ed':'')+'"><b>'+esc(L.n)+'</b>'+(L.s?'<small>'+esc(L.s)+'</small>':'')+'</div>';
+      var dt='<div class="ppv-ms-d'+(nxs?' nx':'')+'">'+esc(fd(date))+'</div>';
+      var top=up?box+'<div class="ppv-ms-tick"></div>'+dt:'';
+      var bot=up?'':dt+'<div class="ppv-ms-tick"></div>'+box;
+      var dot=c.ed?'<div class="ppv-ms-dot ed'+(late?' late':'')+'">ED</div>':c.past?'<div class="ppv-ms-dot">✓</div>':'<div class="ppv-ms-dot nx"></div>';
+      var col='grid-column:'+(i+1);
+      h+='<div class="ppv-ms-c top" style="'+col+'">'+top+'</div><div class="ppv-ms-mid'+(nxs?' nx':'')+cls+'" style="'+col+'">'+dot+'</div><div class="ppv-ms-c bot" style="'+col+'">'+bot+'</div>';
+    });
+    // daftar (ponsel)
+    var li='';
+    P.forEach(function(g){var L=msLabel(g);li+='<div class="ppv-ms-li"><b>'+esc(fd(g.d))+'</b><span>'+esc(L.n)+'</span>'+(L.s?'<small>'+esc(L.s)+'</small>':'')+'</div>'});
+    li+='<div class="ppv-ms-li today">Hari ini · '+esc(fdy(t))+'</div>';
+    N.forEach(function(g){var L=msLabel(g);li+='<div class="ppv-ms-li nx"><b>'+esc(fd(g.d))+'</b><span>'+esc(L.n)+(L.c?' <span class="ppv-b crit">Kritis</span>':'')+'</span>'+(L.s?'<small>'+esc(L.s)+'</small>':'')+'</div>'});
+    if(target)li+='<div class="ppv-ms-li nx"><b>'+esc(fd(target))+'</b><span>Effective Date (target)</span>'+(est&&est!==target?'<small>Perkiraan '+esc(fd(est))+'</small>':'')+'</div>';
+    // kartu ringkasan
+    var doneN=E.past.reduce(function(m,g){return m+g.items.length},0);
+    var lastDone=E.past.slice(-3).reverse().map(function(g){return msLabel(g).n});
+    var run=[];(D.steps||[]).forEach(function(st){(st.subs&&st.subs.length?st.subs:[st]).forEach(function(x){if(x.status==='Proses'||x.status==='Terhambat')run.push(x.name+(x.status==='Terhambat'?' (terhambat)':''))})});
+    (D.early||[]).forEach(function(e){if(e.status==='BERJALAN')run.unshift(e.name+' '+String(Math.round(e.actual*10)/10).replace('.',',')+'%'+(e.plan!=null?' (rencana '+String(Math.round(e.plan*10)/10).replace('.',',')+'%)':''))});
+    var wk=add(t,7);((D.agenda&&D.agenda.items)||[]).forEach(function(a){if(!a.unsure&&a.start&&a.start<=wk&&(a.end||a.start)>=t)run.push(a.title)});
+    var crit=s.critical||[];
+    var lv=s.level==='siap'?'Semua syarat terpenuhi':s.slack==null?'Cadangan waktu belum bisa dihitung':s.slack>=0?'Cadangan '+s.slack+' hari':'Perkiraan lewat target '+(-s.slack)+' hari';
+    var cards='<div class="ppv-ms-cards">'
+      +'<div class="ppv-ms-card"><b>Sudah tercapai</b><p>'+(doneN?doneN+' milestone. Terakhir: '+esc(lastDone.join('; ')):'Belum ada milestone tercatat.')+'</p></div>'
+      +'<div class="ppv-ms-card run"><b>Sedang berjalan</b><p>'+(run.length?esc(run.slice(0,4).join('; '))+(run.length>4?' +'+(run.length-4)+' lainnya':''):'Tidak ada kegiatan berjalan minggu ini.')+'</p></div>'
+      +'<div class="ppv-ms-card ed'+(late?' bad':'')+'"><b>Menuju ED '+esc(fd(target)||'—')+'</b><p>'+esc(lv)+(s.sementara&&s.level!=='siap'?' (sementara, ada tanggal belum pasti)':'')+'. '+(crit.length?'Jalur kritis: '+esc(crit.join(', '))+'.':'')+' '+(s.syaratDone!=null?s.syaratDone+' dari '+s.syaratTotal+' syarat terpenuhi.':'')+'</p></div>'
+      +'</div>';
+    var more=(hidP||hidN)?'<p class="ppv-ms-more">'+[hidP?hidP+' milestone sebelumnya':'',hidN?hidN+' kegiatan berikutnya':''].filter(Boolean).join(' dan ')+' tidak ditampilkan; lengkapnya di tab Kesiapan dan Timeline.</p>':'';
+    return '<div class="ppv ppv-ms">'+(o.head===false?'':'<div class="ppv-ms-head"><b>Milestone yang telah dicapai</b><i>Perjalanan proyek hingga '+esc(fdy(t))+' dan langkah menuju Effective Date</i></div>')
+      +'<div class="ppv-ms-wrap"><div class="ppv-ms-trk" style="grid-template-columns:'+cols.map(function(c){return c.today?'44px':'minmax(112px,1fr)'}).join(' ')+'">'+h+'</div></div>'
+      +'<div class="ppv-ms-list">'+li+'</div>'+more+cards+'</div>';
   }
   function slide(kind,D){
     if(!D||!D.prep)return '<div class="ppv-empty">Proyek ini belum dipantau di Proyek Persiapan.</div>';
     if(kind==='ptl')return '<div class="ppv-sl">'+timeline(D)+'</div>';
     if(kind==='pag')return '<div class="ppv-sl">'+calendar(D,{from:D.today,weeks:3,actions:false})+'</div>';
-    if(kind==='pms')return slideMilestone(D);
+    if(kind==='pms')return '<div class="ppv-sl">'+milestone(D,{maxPast:7,maxNext:5})+'</div>';
     return slideKesiapan(D);
   }
-  window.pmoPrepView={timeline:timeline,rows:rows,agendaItems:agendaItems,calendar:calendar,cats:cats,DEF_CATS:DEF_CATS,slide:slide,fd:fd,fdy:fdy,add:add,dow:dow};
+  window.pmoPrepView={milestone:milestone,msEvents:msEvents,timeline:timeline,rows:rows,agendaItems:agendaItems,calendar:calendar,cats:cats,DEF_CATS:DEF_CATS,slide:slide,fd:fd,fdy:fdy,add:add,dow:dow};
 })();
 </script>`;
 
