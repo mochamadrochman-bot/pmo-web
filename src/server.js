@@ -164,6 +164,7 @@ app.use('/', cspRoutes);
 app.use('/', require('./routes/arsip'));
 app.use('/', require('./routes/pres'));
 app.use('/', require('./routes/isu'));
+app.use('/', require('./routes/persiapan'));
 app.use('/', require('./routes/model3d'));
 app.use('/', require('./routes/pep'));
 app.use('/', require('./routes/ms-cp'));

@@ -520,7 +520,7 @@ const ymd = (v) => { if (!v) return ''; const d = v instanceof Date ? v : new Da
 function issueOut(r, u) {
   return {
     id: Number(r.id), project: r.project_id, category: r.category, title: r.title, detail: r.detail, ask: r.ask,
-    severity: r.severity, status: r.status, pic: r.pic, target: ymd(r.target), bidang: r.bidang || 'Umum',
+    severity: r.severity, status: r.status, pic: r.pic, target: ymd(r.target), bidang: r.bidang || 'Umum', prepStepId: r.prep_step_id ? Number(r.prep_step_id) : null,
     createdBy: r.created_by || '', createdAt: r.created_at, updatedBy: r.updated_by || '', updatedAt: r.updated_at, closedAt: r.closed_at,
     canEdit: scopeOk(u, r.project_id),
   };
@@ -568,6 +568,15 @@ router.post('/api/pres/issues', requireUser, async (req, res, next) => {
       row = (await db.query(
         `insert into pres_issues (project_id, category, title, detail, ask, severity, status, pic, target, created_by, updated_by, bidang, closed_at)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10, coalesce($11, 'Umum'), case when $7 = 'Selesai' then now() else null end) returning *`, vals)).rows[0];
+    }
+    // Kaitan ke syarat ED (Proyek Persiapan). Hanya diubah bila dikirim; syarat harus milik proyek yang sama.
+    if (b.prepStepId !== undefined) {
+      let sid = Number(b.prepStepId) || null;
+      if (sid) {
+        const ok = (await db.query('select 1 from prep_steps where id = $1 and project_id = $2 and parent_id is null', [sid, row.project_id])).rows[0];
+        if (!ok) sid = null;
+      }
+      row = (await db.query('update pres_issues set prep_step_id = $2 where id = $1 returning *', [row.id, sid])).rows[0];
     }
     try { require('../lib/isu-cache').refreshSoon(); } catch (_) { /* pengingat lonceng menyusul */ }
     res.json({ ok: true, data: issueOut(row, req.user) });

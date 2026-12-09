@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="id">
+<head>
+<?!= include('PmoCore') ?>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proyek Persiapan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--prp-ok:#0e7a56;--prp-ok-bg:#dcf5ec;--prp-warn:#9a5b00;--prp-warn-bg:#fef3c7;--prp-bad:#b42318;--prp-bad-bg:#fee4e2;--prp-info:#1d4ed8;--prp-info-bg:#e0ecff;color-scheme:light}
+:root[data-theme="dark"]{--prp-ok:#34d399;--prp-ok-bg:rgba(16,185,129,.16);--prp-warn:#fbbf24;--prp-warn-bg:rgba(245,158,11,.16);--prp-bad:#f87171;--prp-bad-bg:rgba(239,68,68,.16);--prp-info:#93c5fd;--prp-info-bg:rgba(59,130,246,.16);color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.ic{display:inline-grid;width:18px;height:18px;flex:none}.ic svg{width:100%;height:100%}
+
+/* ===== Shell + sidebar standar PMO (sama dengan PEP / Document Control) ===== */
+.app{--sw:268px;display:grid;grid-template-columns:var(--sw) minmax(0,1fr);min-height:100vh;transition:grid-template-columns .18s ease}
+.main{min-width:0;display:flex;flex-direction:column}
+.side{position:sticky;top:0;align-self:start;height:100vh;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:40;overflow:hidden}
+.side-head{display:flex;align-items:center;gap:10px;padding:16px 14px 12px 18px;min-height:76px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand img{height:56px;max-width:100%;object-fit:contain;flex:none;display:block}.brand .brand-petro{width:88px}.brand .brand-pmo{width:76px}
+.sbtn{width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center;flex:none}.sbtn:hover{background:var(--soft);color:var(--pri-ink)}
+.side nav{flex:1;overflow-y:auto;padding:2px 12px 12px}
+.sec{display:flex;align-items:center;gap:10px;margin:20px 6px 8px;color:#8697a8;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.sec::after{content:"";flex:1;border-top:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;margin:2px 0;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:14px;font-weight:500;text-align:left;white-space:nowrap}
+.nav:hover{background:var(--soft)}.nav.active{background:var(--pri);color:#fff}
+.side-foot{padding:12px 14px 16px;border-top:1px solid var(--line)}
+.pj{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:0;border-radius:12px;background:var(--tint);text-align:left}
+.pj .pjic{width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--pri-ink);display:grid;place-items:center;flex:none}
+.pj small{display:block;font-size:11px;color:var(--muted);line-height:1.2}.pj b{display:block;font-size:13.5px;color:var(--navy);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:176px}
+.scrim{display:none}.hamb{display:none}
+:root[data-theme="dark"] .brand{flex:0 1 auto;width:auto;background:#fff;border-radius:12px;padding:6px 10px;box-shadow:0 1px 3px rgba(0,0,0,.35)}:root[data-theme="dark"] .brand img{height:48px}
+@media(min-width:901px){
+  .app.collapsed{--sw:76px}
+  .collapsed .nav span,.collapsed .sec span,.collapsed .pj>div:last-child,.collapsed .brand .brand-petro{display:none}
+  .collapsed .side-head{flex-direction:column;justify-content:center;gap:2px;padding:8px 0;min-height:92px}
+  .collapsed .brand{justify-content:center;flex:none}.collapsed .brand .brand-pmo{width:54px;height:44px}
+  .collapsed .nav{justify-content:center;padding:11px 0}.collapsed .sec{margin:16px 18px 10px}
+  .collapsed .side-foot{padding:12px 10px 16px}.collapsed .pj{justify-content:center;padding:6px}
+  .collapsed [data-toggle-nav] .ic svg{transform:rotate(180deg)}
+}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100%;transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 0 40px rgba(7,20,36,.3)}
+  .app.nav-open .side{transform:none}
+  .app.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(7,20,36,.45);z-index:35}
+  .hamb{display:grid}
+}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--topbar);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .t{flex:1;min-width:0}.top .t small{display:block;font-size:11.5px;color:var(--muted)}.top .t b{display:block;font-size:16.5px;color:var(--navy)}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+
+
+.prp-wrap{width:100%;max-width:1380px;margin:0 auto;padding:16px 24px 52px}
+.prp-err{margin:0 0 14px;padding:12px 14px;background:var(--prp-bad-bg);border-radius:10px;color:var(--prp-bad);font-size:13px;font-weight:600}
+.prp-load{padding:48px 20px;text-align:center;color:var(--muted);font-size:14px}
+
+/* Hero (ponsel; desktop dilebur ke banner oleh prep-hero.js) */
+.prp-hero{position:relative;overflow:hidden;border-radius:16px;padding:18px 22px 20px;color:#fff;background:#082745 url('/media/prep-banner.jpg') center 45%/cover no-repeat;box-shadow:0 14px 32px rgba(8,24,42,.20);margin-bottom:16px}
+.prp-hero::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(96deg,rgba(7,25,46,.95) 0%,rgba(11,58,102,.84) 52%,rgba(8,30,51,.55) 100%)}
+html[data-accent="sage"]:not([data-theme="dark"]) .prp-hero::before{background:linear-gradient(98deg,rgba(15,42,29,.95) 0%,rgba(31,58,38,.84) 52%,rgba(55,85,52,.52) 100%)}
+html[data-accent="mocha"]:not([data-theme="dark"]) .prp-hero::before{background:linear-gradient(98deg,rgba(59,42,31,.95) 0%,rgba(84,60,43,.84) 52%,rgba(111,78,55,.52) 100%)}
+html[data-theme="dark"] .prp-hero::before{background:linear-gradient(96deg,rgba(9,14,24,.96) 0%,rgba(15,23,42,.86) 54%,rgba(9,14,24,.60) 100%)}
+.prp-hero>*{position:relative;z-index:2}
+.prp-hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.16)}
+.prp-sel{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;max-width:340px;min-height:38px}
+.prp-sel option{color:#0f253a;background:#fff}
+.prp-sp{flex:1;min-width:8px}
+.prp-hbtn{height:38px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.13);color:#fff;display:inline-flex;align-items:center;gap:6px}
+.prp-hbtn:hover{background:rgba(255,255,255,.22)}
+.prp-hbtn.pri{background:#fff;border-color:#fff;color:#0b3a66;font-weight:700}
+.prp-hbtn.pri:hover{background:#eaf4ff}
+.prp-hbtn .ic{width:16px;height:16px}
+html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn{color:#fff!important}
+html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!important;border-color:#fff!important;color:#0b3a66!important}
+.prp-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.82;font-weight:700;margin-bottom:4px}
+.prp-hero h1{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.prp-hero-sub{margin:0;font-size:12.5px;opacity:.9;max-width:72ch}
+
+/* Kartu angka */
+.prp-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.prp-kpi{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);position:relative;overflow:hidden;min-height:98px}
+.prp-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k,var(--pri))}
+.prp-kpi small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.prp-kpi b{display:block;font-size:24px;line-height:1.2;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;margin:2px 0}
+.prp-kpi em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+.prp-kpi.k-aman{--k:#059669}.prp-kpi.k-waspada{--k:#d97706}.prp-kpi.k-berisiko{--k:#dc2626}.prp-kpi.k-siap{--k:#059669}.prp-kpi.k-unknown{--k:#94a3b8}
+
+/* Tahap proyek */
+.prp-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:14px}
+.prp-ph .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.prp-ph .bar i{display:block;height:100%;background:var(--pri)}
+.prp-ph.done .bar i{background:var(--prp-ok)}
+.prp-ph b{display:block;margin-top:7px;font-size:13px;color:var(--ink)}
+.prp-ph.current b{color:var(--pri-ink)}
+.prp-ph small{display:block;font-size:12px;color:var(--muted)}
+
+.prp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.prp-ch{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
+.prp-ch h2{margin:0;font-size:16px;color:var(--navy)}
+.prp-ch p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.prp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.prp-two>.prp-card{margin-bottom:14px}
+
+/* Tabel syarat */
+.prp-grid{font-size:13px}
+.prp-row{display:grid;grid-template-columns:minmax(240px,1.6fr) 150px 150px 130px 130px 92px;gap:8px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--line)}
+.prp-row.head{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-top:4px}
+.prp-row.top{background:var(--tint)}
+.prp-row.top .nm b{color:var(--navy);font-size:13.5px}
+.prp-row.sub .nm{padding-left:22px;position:relative}
+.prp-row.sub .nm::before{content:"";position:absolute;left:8px;top:2px;bottom:50%;width:9px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:6px}
+.prp-row.crit{box-shadow:inset 3px 0 0 #dc2626}
+.prp-row .nm small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.prp-row .d small{display:block;font-size:11px;color:var(--muted)}
+.prp-row .d.late{color:var(--prp-bad);font-weight:600}
+.prp-row .acts{display:flex;gap:4px;justify-content:flex-end}
+.prp-lk{border:0;background:transparent;color:var(--pri-ink);font-weight:600;font-size:12.5px;padding:6px 6px;border-radius:7px;white-space:nowrap}
+.prp-lk:hover{background:var(--soft)}
+.bdg{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--soft);color:var(--pri-ink)}
+.bdg.bad{background:var(--prp-bad-bg);color:var(--prp-bad)}.bdg.warn{background:var(--prp-warn-bg);color:var(--prp-warn)}
+.bdg.ok{background:var(--prp-ok-bg);color:var(--prp-ok)}.bdg.mute{background:var(--tint);color:var(--muted);border:1px solid var(--line)}
+.bdg.crit{background:#dc2626;color:#fff}
+.prp-form{margin:6px 0 10px;padding:14px;border:2px solid var(--pri);border-radius:12px;background:var(--tint)}
+.prp-form.sub{margin-left:22px}
+.prp-form h4{margin:0 0 10px;font-size:13.5px;color:var(--navy)}
+.prp-fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.prp-f{display:grid;gap:4px;min-width:0}.prp-f.w2{grid-column:span 2}.prp-f.full{grid-column:1/-1}
+.prp-f>span{font-size:12px;font-weight:600;color:var(--muted)}
+.prp-inp{width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.prp-inp:disabled{opacity:.7;background:var(--tint)}
+.prp-ck{display:flex;gap:7px;align-items:center;font-size:12.5px;color:var(--ink);margin-top:2px}
+.prp-ck input{width:16px;height:16px;margin:0}
+.prp-note{font-size:12.5px;padding:8px 10px;border-radius:9px;background:var(--prp-warn-bg);color:var(--prp-warn);margin-top:10px}
+.prp-hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.prp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center}
+.prp-acts .sp{flex:1}
+.btn{height:36px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--pri);color:var(--pri-ink)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{filter:brightness(1.08);color:#fff}
+.btn.bad{color:var(--prp-bad)}
+.btn.sm{height:32px;padding:0 10px;font-size:12px}
+.btn .ic{width:15px;height:15px}
+.prp-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.prp-tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--line)}
+.prp-tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.prp-tbl tr:last-child td{border-bottom:0}
+.prp-tbl small{display:block;color:var(--muted);font-size:11.5px}
+.prp-tbl td.late{color:var(--prp-bad);font-weight:700}
+.prp-iss{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
+.prp-iss:hover{border-color:var(--pri)}
+.prp-iss b{display:block;color:var(--navy);font-size:13.5px}
+.prp-iss small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:3px}
+.prp-iss p{margin:4px 0 0;font-size:12.5px}
+.prp-empty{padding:16px 4px;color:var(--muted);font-size:13px}
+.prp-hist{list-style:none;margin:0;padding:0;font-size:12.5px}
+.prp-hist li{padding:8px 0;border-bottom:1px solid var(--line)}
+.prp-hist li:last-child{border-bottom:0}
+.prp-hist small{color:var(--muted)}
+.prp-welcome{padding:32px 24px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--card)}
+.prp-welcome h2{margin:0 0 6px;color:var(--navy)}
+.prp-welcome p{margin:0 auto 14px;color:var(--muted);max-width:60ch}
+.prp-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:320;background:#0f253a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 12px 28px rgba(0,0,0,.3);max-width:min(520px,calc(100vw - 40px))}
+.prp-toast.bad{background:#b42318}
+.prp-mb{position:fixed;inset:0;z-index:310;background:rgba(7,20,36,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
+.prp-dlg{width:min(680px,100%);background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.4);overflow:hidden}
+.prp-dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.prp-dh h2{margin:0;font-size:16.5px;color:var(--navy)}
+.prp-db{padding:16px 20px 20px}
+.prp-tpl{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--tint)}
+.prp-tpl label{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:13px}
+.prp-tpl input{width:17px;height:17px;margin:2px 0 0;flex:none}
+.prp-tpl small{display:block;color:var(--muted);font-size:11.5px}
+@media (max-width:1180px){.prp-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.prp-two{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .prp-wrap{padding:12px 12px 90px}
+  .top{padding:10px 12px}
+  .prp-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .prp-kpi{min-height:88px;padding:12px}.prp-kpi b{font-size:20px}
+  .prp-phases{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prp-row.head{display:none}
+  .prp-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 8px}
+  .prp-row .nm{grid-column:1/-1}
+  .prp-row .d::before{content:attr(data-l) " ";color:var(--muted);font-size:11.5px}
+  .prp-row .d:empty{display:none}
+  .prp-row .acts{grid-column:1/-1;justify-content:flex-start}
+  .prp-fg{grid-template-columns:1fr 1fr}
+  .prp-f.w2{grid-column:1/-1}
+  .prp-form.sub{margin-left:0}
+  .btn{height:40px}.btn.sm{height:36px}
+  .prp-toast{bottom:96px}
+}
+
+</style>
+</head>
+<body>
+<script>try{if(localStorage.getItem('pmoExecutiveTheme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+<div class="app" id="app">
+<aside class="side" id="side" aria-label="Menu utama">
+  <div class="side-head">
+    <div class="brand">
+      <img src="/media/brand/petro.png" alt="PT Petrokimia Gresik" class="brand-petro" onerror="this.style.display='none'">
+      <img src="/media/brand/logo.png" alt="PMO Infrastruktur &amp; Process Plant" class="brand-pmo" onerror="this.style.display='none'">
+    </div>
+    <button type="button" class="sbtn" data-toggle-nav aria-label="Sembunyikan atau tampilkan menu" aria-expanded="true" title="Sembunyikan atau tampilkan menu"><i class="ic" data-ic="chevl"></i></button>
+  </div>
+  <nav aria-label="Navigasi halaman">
+    <div class="sgrp" data-sgw="dash">
+      <div class="sec sec-t" role="button" tabindex="0" data-sg="dash" aria-expanded="true"><span>Dashboard</span></div>
+      <button type="button" class="nav" onclick="go('portal')" title="Portal proyek"><i class="ic" data-ic="home"></i><span>Portal proyek</span></button>
+      <button type="button" class="nav" onclick="go('executive')" title="Executive Dashboard"><i class="ic" data-ic="grid"></i><span>Executive Dashboard</span></button>
+      <button type="button" class="nav master-monitoring-link" onclick="pmoGoMaster()" title="Master Schedule dan Realisasi Monitoring"><i class="ic" data-ic="gantt"></i><span>Master Schedule</span></button>
+      <button type="button" class="nav" onclick="go('weekly')" title="Weekly Progress"><i class="ic" data-ic="trend"></i><span>Weekly Progress</span></button>
+      <button type="button" class="nav" onclick="go('engineering')" title="EPCC Control"><i class="ic" data-ic="layers"></i><span>EPCC Control</span></button>
+      <button type="button" class="nav" onclick="go('documents')" title="Document Control"><i class="ic" data-ic="folder"></i><span>Document Control</span></button>
+      <button type="button" class="nav" data-mr hidden onclick="go('report')" title="Pelaporan Manajemen"><i class="ic" data-ic="slides"></i><span>Pelaporan Manajemen</span></button>
+      <button type="button" class="nav" data-role="input" hidden onclick="go('input')" title="Input Progress"><i class="ic" data-ic="edit"></i><span>Input Progress</span></button>
+      <button type="button" class="nav" data-role="input" hidden onclick="go('monthly')" title="Laporan Bulanan"><i class="ic" data-ic="cal"></i><span>Laporan Bulanan</span></button>
+      <button type="button" class="nav" data-role="admin" hidden onclick="go('project')" title="Tambah / Edit Proyek"><i class="ic" data-ic="plusc"></i><span>Tambah / Edit Proyek</span></button>
+    </div>
+  </nav>
+  <div class="side-foot">
+    <button type="button" class="pj" id="pjBtn" onclick="$('prepProjSel')&&$('prepProjSel').focus()" title="Proyek yang ditampilkan">
+      <span class="pjic"><i class="ic" data-ic="building"></i></span>
+      <div><small>Proyek ditampilkan</small><b id="pjName">Semua proyek</b></div>
+    </button>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main">
+<header class="top">
+  <button type="button" class="icon-btn hamb" data-toggle-nav aria-label="Buka menu" aria-expanded="false"><i class="ic" data-ic="menu"></i></button>
+  <div class="t"><small>PMO Infrastruktur &amp; Process Plant</small><b>Proyek Persiapan</b></div>
+  <button type="button" class="icon-btn" id="themeBtn" aria-label="Ganti tema terang/gelap" title="Ganti tema" onclick="toggleTheme()"><i class="ic" data-ic="moon"></i></button>
+  <span class="av" id="userAv" title="">–</span>
+</header>
+
+<main class="prp-wrap">
+  <div id="prepErr" class="prp-err" hidden></div>
+  <div id="prepLoad" class="prp-load">Memuat proyek persiapan…</div>
+
+  <section id="prepWelcome" class="prp-welcome" hidden>
+    <h2>Belum ada proyek yang dipantau</h2>
+    <p>Proyek Persiapan memantau proyek dari pemenang tender ditetapkan sampai Effective Date: syarat dan sub-syarat ED, perkiraan tanggal efektif, dan isu yang menahan.</p>
+    <button type="button" class="btn pri" id="btnWelcome" hidden onclick="openSetup(false)"><i class="ic" data-ic="plus"></i>Mulai pantau proyek</button>
+    <p class="prp-hint" id="welcomeHint"></p>
+  </section>
+
+  <div id="prepApp" hidden>
+    <section class="prp-hero" id="prepLegacyHero">
+      <div class="prp-hero-top">
+        <select class="prp-sel" id="prepProjSel" aria-label="Pilih proyek"></select>
+        <div class="prp-sp"></div>
+        <div id="prepLegacyActs" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="prp-hbtn" id="btnEd" hidden onclick="openEd()">Ubah target ED</button>
+          <button type="button" class="prp-hbtn" id="btnSetup" hidden onclick="openSetup(true)">Data proyek</button>
+          <button type="button" class="prp-hbtn pri" id="btnNewProj" hidden onclick="openSetup(false)"><i class="ic" data-ic="plus"></i>Pantau proyek lain</button>
+        </div>
+      </div>
+      <div class="prp-kicker">Modul 1 · Proyek Persiapan</div>
+      <h1 id="prepHeroTitle">Proyek Persiapan</h1>
+      <p class="prp-hero-sub" id="prepHeroSub">—</p>
+    </section>
+
+    <section class="prp-kpis" aria-label="Ringkasan kesiapan">
+      <div class="prp-kpi"><small>Target efektif</small><b id="kTarget">—</b><em id="kTargetS"></em></div>
+      <div class="prp-kpi" id="kEstBox"><small>Perkiraan efektif</small><b id="kEst">—</b><em id="kEstS"></em></div>
+      <div class="prp-kpi" id="kSlackBox"><small>Cadangan waktu</small><b id="kSlack">—</b><em id="kSlackS"></em></div>
+      <div class="prp-kpi"><small>Rencana awal</small><b id="kPlan">—</b><em id="kPlanS"></em></div>
+      <div class="prp-kpi"><small>Syarat efektif</small><b id="kSyarat">—</b><em id="kSyaratS"></em></div>
+    </section>
+
+    <section class="prp-phases" id="prepPhases" aria-label="Tahap proyek"></section>
+
+    <section class="prp-card" id="secSyarat">
+      <div class="prp-ch">
+        <div><h2>Syarat Effective Date</h2><p>Sub-syarat ditambah langsung di bawah syarat utamanya. Status syarat dihitung dari sub-syaratnya. Garis merah = jalur kritis.</p></div>
+        <button type="button" class="btn pri" id="btnAddTop" hidden onclick="openStep(0, null)"><i class="ic" data-ic="plus"></i>Tambah syarat utama</button>
+      </div>
+      <div class="prp-grid" id="prepGrid"></div>
+      <div id="topForm"></div>
+    </section>
+
+    <div class="prp-two">
+      <section class="prp-card">
+        <div class="prp-ch"><div><h2>Batas waktu terdekat</h2><p>Sub-syarat yang belum selesai, 21 hari ke depan dan yang lewat batas.</p></div></div>
+        <div id="prepUpcoming"></div>
+      </section>
+      <section class="prp-card">
+        <div class="prp-ch"><div><h2>Isu syarat ED</h2><p>Isu bidang Syarat ED di Isu Manajemen.</p></div><a class="btn" id="btnIsu" href="#">Tambah isu</a></div>
+        <div id="prepIssues"></div>
+      </section>
+    </div>
+
+    <section class="prp-card">
+      <div class="prp-ch"><div><h2>Riwayat</h2><p>Perubahan target ED dan tanggal sub-syarat. Rencana awal tidak diubah; perubahan tercatat di sini.</p></div></div>
+      <div class="prp-two" style="gap:18px">
+        <div><h3 style="margin:0 0 6px;font-size:13.5px;color:var(--navy)">Target Effective Date</h3><ul class="prp-hist" id="prepEdHist"></ul></div>
+        <div><h3 style="margin:0 0 6px;font-size:13.5px;color:var(--navy)">Sub-syarat</h3><ul class="prp-hist" id="prepStepHist"></ul></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</div>
+
+<!-- Dialog data proyek / mulai pantau -->
+<div class="prp-mb" id="mSetup" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mSetupTitle">
+    <div class="prp-dh"><h2 id="mSetupTitle">Mulai pantau proyek</h2><button type="button" class="btn" onclick="closeM('mSetup')">Tutup</button></div>
+    <div class="prp-db">
+      <div class="prp-fg">
+        <label class="prp-f full"><span>Proyek</span><select class="prp-inp" id="sProj"></select></label>
+        <label class="prp-f full"><span>Keterangan kontrak (opsional)</span><input class="prp-inp" id="sInfo" maxlength="300" placeholder="Contoh: Kontrak EPCC, owner dan kontraktor"></label>
+        <label class="prp-f w2"><span>Pemenang tender ditetapkan</span><input class="prp-inp" type="date" id="sPemenang"></label>
+        <label class="prp-f w2"><span>Tanda tangan kontrak</span><input class="prp-inp" type="date" id="sKontrak"></label>
+        <label class="prp-f w2"><span>Rencana awal Effective Date</span><input class="prp-inp" type="date" id="sRencana"><small class="prp-hint" id="sRencanaHint">Jadwal ajuan kontraktor. Tidak diubah setelah terisi.</small></label>
+        <label class="prp-f w2" id="sTargetW"><span>Target Effective Date</span><input class="prp-inp" type="date" id="sTarget"><small class="prp-hint">Tanggal yang dikejar. Perubahan berikutnya dicatat dengan alasan.</small></label>
+        <div class="prp-f full" id="sTplW"><span>Syarat awal (bisa diubah sesudahnya)</span><div class="prp-tpl" id="sTpl"></div></div>
+      </div>
+      <div class="prp-acts">
+        <button type="button" class="btn bad" id="sOff" hidden onclick="stopProject()">Hentikan pemantauan</button><span class="sp"></span>
+        <button type="button" class="btn" onclick="closeM('mSetup')">Batal</button>
+        <button type="button" class="btn pri" id="sSave" onclick="saveSetup()">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog target ED -->
+<div class="prp-mb" id="mEd" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mEdTitle" style="width:min(520px,100%)">
+    <div class="prp-dh"><h2 id="mEdTitle">Ubah target Effective Date</h2><button type="button" class="btn" onclick="closeM('mEd')">Tutup</button></div>
+    <div class="prp-db">
+      <p class="prp-hint" id="eNow" style="margin:0 0 10px"></p>
+      <div class="prp-fg">
+        <label class="prp-f w2"><span>Target baru</span><input class="prp-inp" type="date" id="eTarget"></label>
+        <label class="prp-f full"><span>Alasan</span><textarea class="prp-inp" id="eAlasan" rows="3" maxlength="600" placeholder="Contoh: kontrak mengizinkan ED setelah uang muka dibayar"></textarea></label>
+      </div>
+      <p class="prp-hint" id="eHint"></p>
+      <div class="prp-acts"><button type="button" class="btn" onclick="closeM('mEd')">Batal</button><button type="button" class="btn pri" id="eSave" onclick="saveEd()">Simpan</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const appUrl = <?!= JSON.stringify(appUrl || '/app') ?>;
+const initialProjectName = <?!= JSON.stringify(initialProjectName || '') ?>;
+const P = {
+  chevl: '<path d="M15 6l-6 6 6 6"/>',
+  chevr: '<path d="M9 6l6 6-6 6"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  gantt: '<path d="M4 4v16h16"/><rect x="7" y="6" width="8" height="3" rx="1"/><rect x="10" y="11" width="9" height="3" rx="1"/><rect x="8" y="16" width="5" height="2.5" rx="1"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  layers: '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>',
+  folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+  slides: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  cal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  plusc: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  building: '<path d="M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 9h4a1 1 0 011 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+  moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+};
+const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const LEVEL = { aman: ['Aman', 'ok'], waspada: ['Waspada', 'warn'], berisiko: ['Berisiko', 'bad'], siap: ['Siap efektif', 'ok'], unknown: ['Belum bisa dihitung', 'mute'] };
+let L = null, D = null, curPid = '', openForm = null, busy = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmtD(s){ const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] + ' ' + m[1] : '—'; }
+function fmtDs(s){ const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] : ''; }
+function dd(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
+function jktDay(t){ try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (e) { return String(t).slice(0, 10); } }
+function go(p){ if (typeof window.pmoGoWithProject === 'function' && p !== 'portal') return window.pmoGoWithProject(p); window.top.location.href = (appUrl || '/app') + '?page=' + p; }
+function svg(k){ return P[k] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + '</svg>' : ''; }
+function paintIc(root){ (root || document).querySelectorAll('[data-ic]').forEach(function(el){ const k = el.getAttribute('data-ic'); if (P[k]) el.innerHTML = svg(k); }); }
+function toast(msg, bad){
+  let t = $('prpToast');
+  if (!t) { t = document.createElement('div'); t.id = 'prpToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.className = 'prp-toast' + (bad ? ' bad' : ''); t.textContent = msg; t.hidden = false;
+  clearTimeout(window.__ptt); window.__ptt = setTimeout(function(){ t.hidden = true; }, bad ? 5500 : 4200);
+}
+function toggleTheme(){
+  const d = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', d ? 'light' : 'dark');
+  try { localStorage.setItem('pmoExecutiveTheme', d ? 'light' : 'dark'); } catch (e) {}
+  $('themeBtn').innerHTML = '<i class="ic" data-ic="' + (d ? 'moon' : 'sun') + '"></i>'; paintIc($('themeBtn'));
+}
+function api(url, body){
+  const opt = { credentials: 'same-origin', headers: { 'content-type': 'application/json' } };
+  if (body !== undefined) { opt.method = 'POST'; opt.body = JSON.stringify(body); }
+  return fetch(url, opt).then(function(r){ return r.json().catch(function(){ return { ok: false, error: 'Respons server tidak valid (' + r.status + ').' }; }); })
+    .then(function(j){ if (!j || !j.ok) throw new Error((j && j.error) || 'Permintaan gagal.'); return j.data; });
+}
+function closeM(id){ $(id).hidden = true; }
+function stPill(s, crit){ const c = s === 'Selesai' ? 'ok' : s === 'Terhambat' ? 'bad' : s === 'Proses' ? 'warn' : 'mute'; return '<span class="bdg ' + c + '">' + esc(s) + '</span>' + (crit ? ' <span class="bdg crit" title="Menentukan perkiraan Effective Date">Kritis</span>' : ''); }
+function isuUrl(extra){ return (appUrl || '/app') + '?page=isu&project=' + encodeURIComponent(D ? D.prep.name : '') + (extra || ''); }
+function lock(on){ busy = on; ['stSave', 'sSave', 'eSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
+
+function init(){
+  paintIc();
+  (function(){
+    const app = $('app'), scrim = $('scrim');
+    try { if (localStorage.getItem('pmoSideCollapsed') === '1' && window.innerWidth > 900) app.classList.add('collapsed'); } catch (e) {}
+    document.querySelectorAll('[data-toggle-nav]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if (window.innerWidth <= 900) app.classList.toggle('nav-open');
+        else { app.classList.toggle('collapsed'); try { localStorage.setItem('pmoSideCollapsed', app.classList.contains('collapsed') ? '1' : '0'); } catch (e) {} }
+      });
+    });
+    if (scrim) scrim.addEventListener('click', function(){ app.classList.remove('nav-open'); });
+  })();
+  if (document.documentElement.getAttribute('data-theme') === 'dark') { $('themeBtn').innerHTML = '<i class="ic" data-ic="sun"></i>'; paintIc($('themeBtn')); }
+  try {
+    const u = JSON.parse(sessionStorage.getItem('pmoUser') || 'null');
+    if (u) {
+      if (u.name) { $('userAv').textContent = u.name.slice(0, 2).toUpperCase(); $('userAv').title = u.name + ' (' + u.role + ')'; }
+      const r = String(u.role || '').toUpperCase();
+      if (['ADMIN', 'PIC', 'INPUT'].indexOf(r) >= 0) document.querySelectorAll('aside.side [data-mr], aside.side [data-role="input"]').forEach(function(el){ el.hidden = false; });
+      if (r === 'ADMIN' || r === 'PIC') document.querySelectorAll('aside.side [data-role="admin"]').forEach(function(el){ el.hidden = false; });
+    }
+  } catch (e) {}
+  $('prepProjSel').addEventListener('change', function(){ loadProject(this.value); });
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mSetup', 'mEd'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
+  loadList(initialProjectName);
+}
+
+function loadList(pick){
+  return api('/api/persiapan').then(function(d){
+    L = d; $('prepLoad').hidden = true; $('prepErr').hidden = true;
+    if (!d.projects.length) {
+      $('prepApp').hidden = true; $('prepWelcome').hidden = false;
+      $('btnWelcome').hidden = !d.canSetup;
+      $('welcomeHint').textContent = d.canSetup ? '' : 'Admin atau PIC proyek dapat memulai pemantauan.';
+      return;
+    }
+    $('prepWelcome').hidden = true;
+    $('prepProjSel').innerHTML = d.projects.map(function(p){ return '<option value="' + esc(p.project) + '">' + esc(p.name) + ' (Target ' + fmtDs(p.targetEd) + ')</option>'; }).join('');
+    let pid = d.projects[0].project;
+    const q = String(pick || '').toLowerCase();
+    if (q) { const m = d.projects.find(function(p){ return String(p.project).toLowerCase() === q || String(p.name).toLowerCase() === q; }); if (m) pid = m.project; }
+    else { try { const s = sessionStorage.getItem('pmoActiveProject'); const m = s && d.projects.find(function(p){ return p.project === s || p.name === s; }); if (m) pid = m.project; } catch (e) {} }
+    $('prepProjSel').value = pid;
+    return loadProject(pid);
+  }).catch(function(e){ $('prepLoad').hidden = true; $('prepErr').hidden = false; $('prepErr').textContent = e.message; });
+}
+
+function loadProject(pid){
+  curPid = pid;
+  return api('/api/persiapan/' + encodeURIComponent(pid)).then(function(d){
+    D = d; openForm = null; $('prepApp').hidden = false; $('prepErr').hidden = true; render();
+  }).catch(function(e){ $('prepErr').hidden = false; $('prepErr').textContent = e.message; });
+}
+
+function render(){
+  const p = D.prep, s = D.summary;
+  if ($('pjName')) $('pjName').textContent = p.name;
+  $('prepHeroTitle').textContent = p.name;
+  $('prepHeroSub').textContent = [p.info || p.contractor, p.tglKontrak ? 'Kontrak ditandatangani ' + fmtD(p.tglKontrak) : '', 'Posisi ' + fmtD(D.today)].filter(Boolean).join(' · ');
+  $('btnEd').hidden = !D.canEdit; $('btnEd').textContent = D.isAdmin ? 'Ubah target ED' : 'Usulkan target ED';
+  $('btnSetup').hidden = !D.canEdit;
+  $('btnNewProj').hidden = !(L && L.canSetup && L.candidates.length);
+  $('btnAddTop').hidden = !D.canEdit;
+  $('btnIsu').href = isuUrl('&new=1&bidang=' + encodeURIComponent('Syarat ED'));
+  $('btnIsu').hidden = !D.canEdit;
+
+  // Kartu angka
+  $('kTarget').textContent = fmtD(s.target);
+  $('kTargetS').textContent = s.daysToTarget == null ? '' : s.daysToTarget > 0 ? s.daysToTarget + ' hari lagi' : s.daysToTarget === 0 ? 'Hari ini' : 'Lewat ' + (-s.daysToTarget) + ' hari';
+  $('kEst').textContent = s.perkiraan ? fmtD(s.perkiraan) : '—';
+  const crit = s.critical.length ? 'Jalur kritis: ' + s.critical.join(', ') : '';
+  $('kEstS').textContent = s.level === 'siap' ? 'Semua syarat terpenuhi' : (s.sementara ? 'Sementara, ada tanggal belum pasti' : 'Dari tanggal syarat terakhir') ;
+  const lv = LEVEL[s.level] || LEVEL.unknown;
+  $('kSlackBox').className = 'prp-kpi k-' + s.level; $('kEstBox').className = 'prp-kpi k-' + s.level;
+  $('kSlack').textContent = s.slack == null ? '—' : s.slack >= 0 ? s.slack + ' hari' : 'Lewat ' + (-s.slack) + ' hari';
+  $('kSlackS').innerHTML = '<span class="bdg ' + lv[1] + '">' + esc(lv[0]) + '</span>' + (crit ? ' <span title="' + esc(crit) + '">' + esc(crit.length > 60 ? crit.slice(0, 58) + '…' : crit) + '</span>' : '');
+  $('kPlan').textContent = s.rencana ? fmtD(s.rencana) : '—';
+  $('kPlanS').textContent = s.rencana && s.target ? (s.target < s.rencana ? 'Target dimajukan ' + dd(s.target, s.rencana) + ' hari' : s.target > s.rencana ? 'Target mundur ' + dd(s.rencana, s.target) + ' hari' : 'Sama dengan target') : 'Jadwal ajuan kontraktor';
+  $('kSyarat').textContent = s.syaratDone + ' dari ' + s.syaratTotal;
+  $('kSyaratS').textContent = (s.syaratTotal - s.syaratDone) + ' belum terpenuhi' + (s.terhambat ? ' · ' + s.terhambat + ' terhambat' : '');
+
+  // Tahap proyek
+  $('prepPhases').innerHTML = D.phases.map(function(ph){
+    const w = ph.state === 'done' ? 100 : ph.pct != null ? ph.pct : 0;
+    return '<div class="prp-ph ' + ph.state + '"><div class="bar"><i style="width:' + w + '%"></i></div><b>' + esc(ph.name) + '</b><small>'
+      + esc(ph.state === 'done' && !ph.date ? 'Selesai' : [ph.note, ph.date ? fmtD(ph.date) : ''].filter(Boolean).join(' ') || '—') + '</small></div>';
+  }).join('');
+
+  renderGrid(); renderUpcoming(); renderIssues(); renderHist();
+  try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
+}
+
+function dRange(a, b){ if (!a && !b) return ''; if (a && b && a !== b) return fmtDs(a) + ' – ' + fmtDs(b); return fmtDs(b || a); }
+function renderGrid(){
+  const can = D.canEdit;
+  let h = '<div class="prp-row head"><div>Syarat dan sub-syarat</div><div>Rencana</div><div>Update / perkiraan</div><div>Realisasi</div><div>Status</div><div></div></div>';
+  if (!D.steps.length) h += '<p class="prp-empty">Belum ada syarat. ' + (can ? 'Tambah syarat utama, lalu sub-syaratnya.' : '') + '</p>';
+  D.steps.forEach(function(s){
+    const hasSub = s.subs.length > 0;
+    const planEnd = hasSub ? s.subs.reduce(function(m, x){ return x.planEnd && (!m || x.planEnd > m) ? x.planEnd : m; }, '') : s.planEnd;
+    const est = s.status === 'Selesai' ? '' : s.est ? fmtD(s.est) + (s.unsure ? '<small>sementara</small>' : '') : '<span style="color:var(--muted)">Belum ada tanggal</span>';
+    h += '<div class="prp-row top' + (s.critical ? ' crit' : '') + '" id="r-' + s.id + '">'
+      + '<div class="nm"><b>' + esc(s.name) + '</b><small>' + (hasSub ? s.progress.done + ' dari ' + s.progress.total + ' sub-syarat selesai' : '') + (s.pic ? (hasSub ? ' · ' : '') + 'PIC ' + esc(s.pic) : '') + '</small>'
+      + (s.needIssue ? '<small style="color:var(--prp-bad);font-weight:600">Terhambat tanpa isu terbuka. ' + (can ? '<a href="' + esc(isuUrl('&new=1&bidang=' + encodeURIComponent('Syarat ED') + '&step=' + s.id)) + '">Buat isu</a>' : '') + '</small>' : '') + '</div>'
+      + '<div class="d" data-l="Rencana">' + (planEnd ? fmtD(planEnd) : '') + '</div>'
+      + '<div class="d' + (s.late ? ' late' : '') + '" data-l="Perkiraan">' + est + '</div>'
+      + '<div class="d" data-l="Realisasi">' + (s.status === 'Selesai' && s.actEnd ? fmtD(s.actEnd) : '') + '</div>'
+      + '<div>' + stPill(s.status, s.critical) + '</div>'
+      + '<div class="acts">' + (can ? '<button type="button" class="prp-lk" onclick="openStep(0,' + s.id + ')">+ Sub</button><button type="button" class="prp-lk" onclick="openStep(' + s.id + ',null)">Ubah</button>' : '') + '</div></div>';
+    s.subs.forEach(function(x){
+      const upd = x.status === 'Selesai' ? '' : x.updUnsure ? 'Belum pasti' + (x.est ? '<small>paling cepat ' + fmtDs(x.est) + '</small>' : '')
+        : (x.est && x.est !== (x.updEnd || x.planEnd) ? fmtD(x.est) + '<small>' + (x.late ? 'lewat batas ' + fmtDs(x.updEnd || x.planEnd) : 'bergeser dari ' + fmtDs(x.updEnd || x.planEnd)) + '</small>' : x.updEnd ? fmtD(x.updEnd) : '');
+      const act = x.actEnd ? fmtD(x.actEnd) : x.actStart ? 'Berjalan sejak ' + fmtDs(x.actStart) : '';
+      h += '<div class="prp-row sub' + (x.critical ? ' crit' : '') + '" id="r-' + x.id + '">'
+        + '<div class="nm">' + esc(x.name) + '<small>' + [x.pic ? 'PIC ' + esc(x.pic) : '', x.afterId ? 'sesudah ' + esc(stepName(x.afterId, s.id)) : '', x.bukti ? 'bukti: ' + esc(x.bukti) : ''].filter(Boolean).join(' · ') + '</small></div>'
+        + '<div class="d" data-l="Rencana">' + dRange(x.planStart, x.planEnd) + '</div>'
+        + '<div class="d' + (x.late ? ' late' : '') + '" data-l="Update">' + upd + '</div>'
+        + '<div class="d" data-l="Realisasi">' + act + '</div>'
+        + '<div>' + stPill(x.status, x.critical) + '</div>'
+        + '<div class="acts">' + (can ? '<button type="button" class="prp-lk" onclick="openStep(' + x.id + ',' + s.id + ')">Ubah</button>' : '') + '</div></div>';
+    });
+    h += '<div id="f-' + s.id + '"></div>';
+  });
+  $('prepGrid').innerHTML = h;
+  $('topForm').innerHTML = '';
+}
+function allSteps(){ const a = []; D.steps.forEach(function(s){ a.push(s); s.subs.forEach(function(x){ a.push(Object.assign({ parentName: s.name }, x)); }); }); return a; }
+function stepName(id, sameParent){ const x = allSteps().find(function(v){ return v.id === id; }); return x ? (x.parentName && x.parentId !== sameParent ? x.parentName + ' › ' : '') + x.name : '?'; }
+
+function renderUpcoming(){
+  const u = D.upcoming;
+  $('prepUpcoming').innerHTML = u.length ? '<div style="overflow-x:auto"><table class="prp-tbl"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Syarat</th></tr></thead><tbody>'
+    + u.map(function(x){ return '<tr><td class="' + (x.late ? 'late' : '') + '" style="white-space:nowrap">' + fmtDs(x.date) + (x.date === D.today ? '<small>hari ini</small>' : x.late ? '<small>lewat batas</small>' : x.unsure ? '<small>belum pasti</small>' : '') + '</td><td>' + esc(x.name) + (x.critical ? ' <span class="bdg crit">Kritis</span>' : '') + (x.pic ? '<small>PIC ' + esc(x.pic) + '</small>' : '') + '</td><td><small style="color:var(--ink);font-size:12.5px">' + esc(x.syarat) + '</small></td></tr>'; }).join('')
+    + '</tbody></table></div>' : '<p class="prp-empty">Tidak ada batas waktu dalam 21 hari ke depan.</p>';
+}
+function renderIssues(){
+  const I = D.issues;
+  $('prepIssues').innerHTML = I.length ? I.map(function(i){
+    const sev = i.severity === 'Tinggi' ? 'bad' : i.severity === 'Sedang' ? 'warn' : 'mute';
+    return '<a class="prp-iss" href="' + esc(isuUrl('&issue=' + i.id)) + '"><b>' + esc(i.title) + '</b><small><span class="bdg ' + sev + '">' + esc(i.severity) + '</span><span class="bdg ' + (i.status === 'Selesai' ? 'ok' : 'mute') + '">' + esc(i.status) + '</span>'
+      + (i.stepId ? '<span>Menahan: ' + esc(stepName(i.stepId)) + '</span>' : '') + (i.target ? '<span>Batas ' + fmtDs(i.target) + '</span>' : '') + (i.progress != null ? '<span>Progres ' + i.progress + '%</span>' : '') + '</small>'
+      + (i.lastProgress ? '<p>' + esc(i.lastProgress) + '</p>' : '') + '</a>';
+  }).join('') : '<p class="prp-empty">Belum ada isu Syarat ED.' + (D.canEdit ? ' Catat isu yang menahan syarat supaya perkembangannya dipantau harian.' : '') + '</p>';
+}
+function renderHist(){
+  const E = D.edHistory;
+  $('prepEdHist').innerHTML = E.length ? E.map(function(h){
+    const pend = h.status === 'DIUSULKAN';
+    return '<li><b>' + (h.oldTarget ? fmtDs(h.oldTarget) + ' → ' : '') + fmtD(h.newTarget) + '</b> ' + (pend ? '<span class="bdg warn">Diusulkan</span>' : h.status === 'DITOLAK' ? '<span class="bdg mute">Ditolak</span>' : '')
+      + '<br>' + esc(h.alasan) + '<br><small>' + esc(h.by) + ' · ' + fmtD(jktDay(h.at)) + (h.decidedBy && h.decidedBy !== h.by ? ' · diputuskan ' + esc(h.decidedBy) : '') + '</small>'
+      + (pend && D.isAdmin ? '<div class="prp-acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm pri" onclick="decideEd(' + h.id + ',\'setujui\')">Setujui</button><button type="button" class="btn sm" onclick="decideEd(' + h.id + ',\'tolak\')">Tolak</button></div>' : '') + '</li>';
+  }).join('') : '<li><small>Belum ada.</small></li>';
+  const S = D.stepHistory;
+  $('prepStepHist').innerHTML = S.length ? S.slice(0, 15).map(function(h){
+    const dt = /^\d{4}-\d{2}-\d{2}$/;
+    const v = function(x){ return dt.test(x) ? fmtDs(x) : x === 'ya' ? 'ya' : (x || '—'); };
+    return '<li><b>' + esc(stepName(h.stepId)) + '</b><br>' + esc(h.field) + ': ' + esc(v(h.old)) + ' → <b>' + esc(v(h.new)) + '</b>' + (h.alasan ? ' (' + esc(h.alasan) + ')' : '') + '<br><small>' + esc(h.by) + ' · ' + fmtD(jktDay(h.at)) + '</small></li>';
+  }).join('') : '<li><small>Belum ada perubahan.</small></li>';
+}
+
+/* ===== Isian syarat / sub-syarat (langsung di tempat) ===== */
+function openStep(id, parentId){
+  if (!D || !D.canEdit) return;
+  document.querySelectorAll('.prp-form').forEach(function(f){ f.remove(); });
+  const all = allSteps();
+  const s = id ? all.find(function(x){ return x.id === id; }) : null;
+  const isSub = !!parentId;
+  const hasSub = s && !isSub && s.subs && s.subs.length;
+  openForm = { id: id, parentId: parentId, prevEnd: s ? (s.updEnd || s.planEnd) : '' };
+  const lockPlan = function(v){ return v && !D.isAdmin ? ' disabled title="Rencana awal dikunci. Pakai kolom Update untuk perubahan."' : ''; };
+  const v = s || { name: '', planStart: '', planEnd: '', updEnd: '', updUnsure: false, actStart: '', actEnd: '', status: 'Belum', pic: '', afterId: null, bukti: '' };
+  const after = all.filter(function(x){ return x.id !== id && x.parentId; }).map(function(x){ return '<option value="' + x.id + '"' + (v.afterId === x.id ? ' selected' : '') + '>' + esc(x.parentName + ' › ' + x.name) + '</option>'; }).join('');
+  const title = id ? (isSub ? 'Ubah sub-syarat' : 'Ubah syarat utama') : (isSub ? 'Sub-syarat baru · ' + stepName(parentId) : 'Syarat utama baru');
+  let f = '<div class="prp-form' + (isSub ? ' sub' : '') + '"><h4>' + esc(title) + '</h4><div class="prp-fg">'
+    + '<label class="prp-f w2"><span>Nama</span><input class="prp-inp" id="stName" maxlength="300" value="' + esc(v.name) + '"></label>'
+    + '<label class="prp-f"><span>PIC</span><input class="prp-inp" id="stPic" maxlength="120" value="' + esc(v.pic) + '"></label>';
+  if (hasSub) {
+    f += '</div><p class="prp-hint">Tanggal dan status syarat ini dihitung dari ' + s.subs.length + ' sub-syaratnya.</p>';
+  } else {
+    f += '<label class="prp-f"><span>Status</span><select class="prp-inp" id="stSt">' + D.statuses.map(function(x){ return '<option' + (x === v.status ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>'
+      + '<label class="prp-f"><span>Rencana mulai</span><input class="prp-inp" type="date" id="stPs" value="' + esc(v.planStart) + '"' + lockPlan(s && v.planStart) + '></label>'
+      + '<label class="prp-f"><span>Rencana selesai</span><input class="prp-inp" type="date" id="stPe" value="' + esc(v.planEnd) + '"' + lockPlan(s && v.planEnd) + '></label>'
+      + '<label class="prp-f"><span>Update selesai</span><input class="prp-inp" type="date" id="stUe" value="' + esc(v.updEnd) + '"><span class="prp-ck"><input type="checkbox" id="stUn"' + (v.updUnsure ? ' checked' : '') + '>Belum pasti</span></label>'
+      + '<label class="prp-f"><span>Sesudah (urutan)</span><select class="prp-inp" id="stAf"><option value="">— tidak ada —</option>' + after + '</select></label>'
+      + '<label class="prp-f"><span>Realisasi mulai</span><input class="prp-inp" type="date" id="stAs" value="' + esc(v.actStart) + '" max="' + D.today + '"></label>'
+      + '<label class="prp-f"><span>Realisasi selesai</span><input class="prp-inp" type="date" id="stAe" value="' + esc(v.actEnd) + '" max="' + D.today + '"></label>'
+      + '<label class="prp-f w2"><span>Bukti (opsional)</span><input class="prp-inp" id="stBk" maxlength="600" value="' + esc(v.bukti) + '" placeholder="Nomor surat atau dokumen di Document Control"></label>'
+      + '<label class="prp-f full" id="stAlW" hidden><span>Alasan tanggal update mundur</span><input class="prp-inp" id="stAl" maxlength="600"></label>'
+      + '</div><p class="prp-hint">Rencana awal dikunci setelah disimpan; perubahan berikutnya diisi di Update selesai dan tercatat di riwayat. "Sesudah" membuat sub-syarat ini ikut bergeser bila pendahulunya mundur.</p>';
+  }
+  f += '<div class="prp-acts">' + (id ? '<button type="button" class="btn bad" onclick="deleteStep(' + id + ')">Hapus</button><span class="sp"></span>' : '')
+    + '<button type="button" class="btn" onclick="closeStep()">Batal</button><button type="button" class="btn pri" id="stSave" onclick="saveStep()">Simpan</button></div></div>';
+  const host = isSub ? $('f-' + parentId) : id ? $('f-' + id) : $('topForm');
+  host.insertAdjacentHTML('afterbegin', f);
+  const ue = $('stUe');
+  if (ue) ue.addEventListener('input', function(){ const p = openForm.prevEnd; $('stAlW').hidden = !(id && p && this.value && this.value > p); });
+  const st = $('stSt'), ae = $('stAe');
+  if (st && ae) {
+    ae.addEventListener('input', function(){ if (this.value) st.value = 'Selesai'; });
+    st.addEventListener('change', function(){ if (this.value === 'Selesai' && !ae.value) ae.value = D.today; });
+  }
+  host.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('stName').focus();
+}
+function closeStep(){ document.querySelectorAll('.prp-form').forEach(function(f){ f.remove(); }); openForm = null; }
+function val(id){ const e = $(id); return e ? e.value.trim() : undefined; }
+function saveStep(){
+  if (busy || !openForm) return;
+  const o = openForm, s = o.id ? allSteps().find(function(x){ return x.id === o.id; }) : null;
+  const b = { id: o.id || undefined, parentId: o.parentId || undefined, name: val('stName'), pic: val('stPic') };
+  if (!b.name) { toast('Isi nama syarat.', true); $('stName').focus(); return; }
+  if ($('stSt')) {
+    Object.assign(b, { status: val('stSt'), planStart: val('stPs'), planEnd: val('stPe'), updEnd: val('stUe'), updUnsure: $('stUn').checked,
+      afterId: val('stAf') ? Number(val('stAf')) : null, actStart: val('stAs'), actEnd: val('stAe'), bukti: val('stBk'), alasan: val('stAl') });
+    if (b.planStart && b.planEnd && b.planStart > b.planEnd) { toast('Rencana selesai tidak boleh sebelum rencana mulai.', true); return; }
+    if (o.id && o.prevEnd && b.updEnd && b.updEnd > o.prevEnd && !b.alasan) { $('stAlW').hidden = false; toast('Tanggal update mundur: tulis alasannya.', true); $('stAl').focus(); return; }
+  } else {
+    // Syarat dengan sub-syarat: tanggal & status dihitung dari sub-syaratnya, yang disimpan hanya nama & PIC.
+    b.status = 'Belum';
+  }
+  lock(true);
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps', b).then(function(r){
+    lock(false);
+    const a = r.before.perkiraan, z = r.after.perkiraan;
+    toast(a !== z ? 'Tersimpan. Perkiraan ED bergeser ' + (a ? fmtDs(a) : '—') + ' → ' + (z ? fmtDs(z) : '—') + '.' : 'Tersimpan. Perkiraan ED tetap ' + (z ? fmtD(z) : '—') + (r.after.sementara ? ' (sementara)' : '') + '.', a && z && z > a);
+    return refresh();
+  }).catch(function(e){ lock(false); toast(e.message, true); });
+}
+function deleteStep(id){
+  const s = allSteps().find(function(x){ return x.id === id; });
+  if (!s || !window.confirm('Hapus "' + s.name + '"' + (s.subs && s.subs.length ? ' beserta ' + s.subs.length + ' sub-syaratnya' : '') + '?')) return;
+  lock(true);
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps/' + id + '/delete', {}).then(function(){ lock(false); toast('Dihapus.'); return refresh(); })
+    .catch(function(e){ lock(false); toast(e.message, true); });
+}
+function refresh(){
+  return api('/api/persiapan').then(function(d){ L = d; return loadProject(curPid); });
+}
+
+/* ===== Data proyek / mulai pantau ===== */
+function openSetup(edit){
+  if (!L) return;
+  const p = edit && D ? D.prep : null;
+  $('mSetupTitle').textContent = p ? 'Data proyek · ' + p.name : 'Mulai pantau proyek persiapan';
+  if (p) { $('sProj').innerHTML = '<option value="' + esc(p.project) + '">' + esc(p.name) + '</option>'; $('sProj').disabled = true; }
+  else {
+    if (!L.candidates.length) { toast('Semua proyek yang dapat Anda kelola sudah dipantau.', true); return; }
+    $('sProj').innerHTML = L.candidates.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join(''); $('sProj').disabled = false;
+  }
+  $('sInfo').value = p ? p.info : ''; $('sPemenang').value = p ? p.tglPemenang : ''; $('sKontrak').value = p ? p.tglKontrak : '';
+  $('sRencana').value = p ? p.rencanaEd : ''; $('sRencana').disabled = !!(p && p.rencanaEd && !D.isAdmin);
+  $('sTarget').value = ''; $('sTargetW').hidden = !!p; $('sTplW').hidden = !!p; $('sOff').hidden = !(p && D.isAdmin);
+  $('sTpl').innerHTML = L.template.map(function(t){
+    return '<label><input type="checkbox" data-tpl="' + esc(t.key) + '"' + (t.on ? ' checked' : '') + '><span>' + esc(t.name) + (t.subs.length ? '<small>Sub-syarat: ' + esc(t.subs.join(', ')) + '</small>' : '') + (t.note ? '<small>' + esc(t.note) + '</small>' : '') + '</span></label>';
+  }).join('');
+  $('mSetup').hidden = false;
+}
+function saveSetup(){
+  if (busy) return;
+  const edit = $('sTargetW').hidden;
+  const b = { project: $('sProj').value, info: $('sInfo').value.trim(), tglPemenang: $('sPemenang').value, tglKontrak: $('sKontrak').value, rencanaEd: $('sRencana').value };
+  if (!edit) {
+    b.targetEd = $('sTarget').value;
+    if (!b.targetEd) { toast('Isi target Effective Date.', true); $('sTarget').focus(); return; }
+    b.template = Array.prototype.slice.call(document.querySelectorAll('[data-tpl]:checked')).map(function(x){ return x.getAttribute('data-tpl'); });
+  }
+  lock(true);
+  api('/api/persiapan', b).then(function(r){ lock(false); closeM('mSetup'); toast(edit ? 'Data proyek tersimpan.' : 'Pemantauan dimulai.'); return loadList(r.project); })
+    .catch(function(e){ lock(false); toast(e.message, true); });
+}
+function stopProject(){
+  if (!D || !window.confirm('Hentikan pemantauan persiapan ' + D.prep.name + '? Data syarat tetap tersimpan dan bisa diaktifkan lagi.')) return;
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/off', {}).then(function(){ closeM('mSetup'); toast('Pemantauan dihentikan.'); return loadList(''); })
+    .catch(function(e){ toast(e.message, true); });
+}
+
+/* ===== Target ED ===== */
+function openEd(){
+  if (!D) return;
+  $('mEdTitle').textContent = D.isAdmin ? 'Ubah target Effective Date' : 'Usulkan target Effective Date';
+  $('eNow').textContent = 'Target sekarang ' + fmtD(D.summary.target) + (D.summary.perkiraan ? ' · perkiraan ' + fmtD(D.summary.perkiraan) : '');
+  $('eHint').textContent = D.isAdmin ? 'Langsung berlaku dan tercatat di riwayat.' : 'Usulan menunggu persetujuan Admin.';
+  $('eTarget').value = ''; $('eAlasan').value = ''; $('eSave').textContent = D.isAdmin ? 'Simpan' : 'Kirim usulan';
+  $('mEd').hidden = false; $('eTarget').focus();
+}
+function saveEd(){
+  if (busy) return;
+  const b = { action: D.isAdmin ? 'ubah' : 'usul', target: $('eTarget').value, alasan: $('eAlasan').value.trim() };
+  if (!b.target) { toast('Isi target baru.', true); return; }
+  if (b.alasan.length < 3) { toast('Tulis alasan perubahan target.', true); $('eAlasan').focus(); return; }
+  lock(true);
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/ed', b).then(function(r){ lock(false); closeM('mEd'); toast(r && r.proposed ? 'Usulan terkirim ke Admin.' : 'Target ED diperbarui.'); return refresh(); })
+    .catch(function(e){ lock(false); toast(e.message, true); });
+}
+function decideEd(id, action){
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/ed', { action: action, id: id }).then(function(){ toast(action === 'setujui' ? 'Usulan disetujui.' : 'Usulan ditolak.'); return refresh(); })
+    .catch(function(e){ toast(e.message, true); });
+}
+
+window.pmoPrep = { reload: function(){ return refresh(); } };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+</script>
+<script>window.pmoAiPage='persiapan';</script>
+<?!= include('AccountMenu') ?>
+<?!= include('AiWidget') ?>
+</body>
+</html>

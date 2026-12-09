@@ -393,6 +393,7 @@ textarea.isu-inp{min-height:76px;resize:vertical}
       <div class="isu-form">
         <label class="isu-f"><span>Proyek</span><select class="isu-inp" id="fiProj"></select></label>
         <label class="isu-f"><span>Bidang</span><select class="isu-inp" id="fiBid"></select></label>
+        <label class="isu-f full" id="fiStepW" hidden><span>Syarat Effective Date yang tertahan</span><select class="isu-inp" id="fiStep"></select></label>
         <label class="isu-f full"><span>Judul isu</span><input class="isu-inp" id="fiTitle" maxlength="200" placeholder="Contoh: Persetujuan desain pondasi belum terbit"></label>
         <label class="isu-f full"><span>Uraian</span><textarea class="isu-inp" id="fiDetail" rows="3" maxlength="1200" placeholder="Apa masalahnya dan dampaknya ke proyek"></textarea></label>
         <label class="isu-f full"><span>Dukungan yang diminta (opsional)</span><input class="isu-inp" id="fiAsk" maxlength="600" placeholder="Keputusan atau bantuan yang dibutuhkan dari manajemen"></label>
@@ -511,6 +512,8 @@ function init(){
   } catch (e) {}
   $('fQ').addEventListener('input', function(){ fQ = this.value.trim().toLocaleLowerCase('id'); renderList(); });
   $('isuProjSel').addEventListener('change', function(){ fProj = this.value; syncProjLabel(); renderAll(); });
+  $('fiBid').addEventListener('change', syncStepField);
+  $('fiProj').addEventListener('change', function(){ stepPick = 0; syncStepField(); });
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape') return;
     if (!$('mIssue').hidden) { closeM('mIssue'); return; }
@@ -536,6 +539,13 @@ function load(first){
     }
     renderAll();
     if (first && initialIssue) openIssue(Number(initialIssue));
+    // Dari Proyek Persiapan: ?new=1&bidang=Syarat ED&step=<id> membuka isian isu baru yang sudah terisi.
+    if (first && !initialIssue) {
+      try {
+        const q = new URLSearchParams(location.search);
+        if (q.get('new') === '1' && canEditAny()) openIssueForm(null, { bidang: q.get('bidang') || '', step: Number(q.get('step')) || 0 });
+      } catch (e) {}
+    }
   }).catch(function(e){
     $('isuLoad').hidden = true; $('isuErr').hidden = false; $('isuErr').textContent = e.message;
   });
@@ -862,7 +872,8 @@ function deleteAction(id){
 }
 
 /* Isu baru / ubah (satu sumber dengan mode presentasi: /api/pres/issues) */
-function openIssueForm(x){
+function openIssueForm(x, preset){
+  preset = preset || {};
   if (!D) return;
   editIssue = x || null;
   const allowed = D.allowedProjects || [];
@@ -871,7 +882,9 @@ function openIssueForm(x){
   $('fiProj').innerHTML = allowed.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
   $('fiProj').value = x ? x.project : (fProj && allowed.some(function(p){ return p.id === fProj; }) ? fProj : allowed[0].id);
   if (x && $('fiProj').value !== x.project) { $('fiProj').insertAdjacentHTML('afterbegin', '<option value="' + esc(x.project) + '">' + esc(x.projectName) + '</option>'); $('fiProj').value = x.project; }
-  $('fiBid').innerHTML = opts(D.options.bidang, x ? x.bidang : (fBidang || 'Umum'));
+  $('fiBid').innerHTML = opts(D.options.bidang, x ? x.bidang : (D.options.bidang.indexOf(preset.bidang) >= 0 ? preset.bidang : (fBidang || 'Umum')));
+  stepPick = x ? (x.prepStepId || 0) : (preset.step || 0);
+  syncStepField();
   $('fiCat').innerHTML = opts(D.options.categories, x ? x.category : 'Teknis');
   $('fiSev').innerHTML = opts(D.options.severities, x ? x.severity : 'Sedang');
   $('fiSt').innerHTML = opts(D.options.statuses, x ? x.status : 'Baru');
@@ -924,11 +937,24 @@ function savePlan(issueId, rows){
   planOrig.forEach(function(a){ if (!keep[a.id]) ops.push(function(){ return api('/api/isu/actions/' + a.id + '/delete', {}); }); });
   return ops.reduce(function(p, f){ return p.then(f); }, Promise.resolve());
 }
+let stepPick = 0, stepSeq = 0;
+/** Bidang Syarat ED: pilih syarat yang tertahan dari Proyek Persiapan (bila proyeknya dipantau). */
+function syncStepField(){
+  const w = $('fiStepW'), sel = $('fiStep'), my = ++stepSeq;
+  if ($('fiBid').value !== 'Syarat ED') { w.hidden = true; return; }
+  api('/api/persiapan/' + encodeURIComponent($('fiProj').value) + '/steps-lite').then(function(list){
+    if (my !== stepSeq) return;
+    if (!list.length) { w.hidden = true; sel.innerHTML = ''; return; }
+    sel.innerHTML = '<option value="">— belum dikaitkan —</option>' + list.map(function(s){ return '<option value="' + s.id + '"' + (s.id === stepPick ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('');
+    w.hidden = false;
+  }).catch(function(){ w.hidden = true; });
+}
 function saveIssue(){
   if (busy) return;
   const plan = readPlan();
   if (plan.err) { toast(plan.err, true); return; }
-  const b = { id: editIssue ? editIssue.id : undefined, project: $('fiProj').value, bidang: $('fiBid').value, category: $('fiCat').value, title: $('fiTitle').value.trim(),
+  const stepOn = !$('fiStepW').hidden && $('fiBid').value === 'Syarat ED';
+  const b = { id: editIssue ? editIssue.id : undefined, prepStepId: stepOn ? (Number($('fiStep').value) || null) : ($('fiBid').value === 'Syarat ED' ? undefined : ((editIssue && editIssue.prepStepId) || stepPick ? null : undefined)), project: $('fiProj').value, bidang: $('fiBid').value, category: $('fiCat').value, title: $('fiTitle').value.trim(),
     detail: $('fiDetail').value.trim(), ask: $('fiAsk').value.trim(), severity: $('fiSev').value, status: $('fiSt').value, pic: $('fiPic').value.trim(), target: $('fiTarget').value };
   if (!b.title) { toast('Judul isu wajib diisi.', true); $('fiTitle').focus(); return; }
   lock(true);
