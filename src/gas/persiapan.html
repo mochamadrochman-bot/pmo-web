@@ -203,6 +203,13 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .ew-card details{margin-top:10px}.ew-card summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--navy)}
 .ew-hist{overflow-x:auto}
 @media (max-width:760px){.ew-grid{grid-template-columns:1fr}.ew-chk,.ew-k3{grid-template-columns:repeat(2,minmax(0,1fr))}.ew-big{font-size:26px}}
+.kel-tabs{flex:none;display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.kel-tabs::-webkit-scrollbar{display:none}
+.kel-tabs button{flex:none;border:0;background:none;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.kel-tabs button[aria-selected="true"]{color:var(--pri-ink,var(--navy));border-bottom-color:var(--pri,#0f5fa8)}
+.kel-tabs button[hidden]{display:none}
+#kelBody .kel-pane[hidden]{display:none}
+.prp-sheet #kelBody{flex:1 1 auto;min-height:0;overflow-y:auto}.prp-sheet #kelBody .prp-db{overflow:visible}
 .prp-note{font-size:12.5px;padding:8px 10px;border-radius:9px;background:var(--prp-warn-bg);color:var(--prp-warn);margin-top:10px}
 .prp-hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .prp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center}
@@ -314,7 +321,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
   <section id="prepWelcome" class="prp-welcome" hidden>
     <h2>Belum ada proyek yang dipantau</h2>
     <p>Proyek Persiapan memantau proyek dari pemenang tender ditetapkan sampai Effective Date: syarat dan sub-syarat ED, perkiraan tanggal efektif, dan isu yang menahan.</p>
-    <button type="button" class="btn pri" id="btnWelcome" hidden onclick="openSetup(false)"><i class="ic" data-ic="plus"></i>Mulai pantau proyek</button>
+    <button type="button" class="btn pri" id="btnWelcome" hidden onclick="kelOpen('baru')"><i class="ic" data-ic="plus"></i>Mulai pantau proyek</button>
     <p class="prp-hint" id="welcomeHint"></p>
   </section>
 
@@ -324,10 +331,8 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
         <select class="prp-sel" id="prepProjSel" aria-label="Pilih proyek"></select>
         <div class="prp-sp"></div>
         <div id="prepLegacyActs" style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="prp-hbtn pri" id="btnQuick" hidden onclick="openQuick()">Perbarui posisi</button>
-          <button type="button" class="prp-hbtn" id="btnEd" hidden onclick="openEd()">Ubah target ED</button>
-          <button type="button" class="prp-hbtn" id="btnSetup" hidden onclick="openSetup(true)">Data proyek</button>
-          <button type="button" class="prp-hbtn" id="btnNewProj" hidden onclick="openSetup(false)"><i class="ic" data-ic="plus"></i>Pantau proyek lain</button>
+          <button type="button" class="prp-hbtn pri" id="btnKelola" hidden onclick="kelOpen('')" aria-haspopup="dialog"><i class="ic" data-ic="edit"></i>Kelola proyek</button>
+          <span hidden><button type="button" id="btnQuick" hidden></button><button type="button" id="btnEd" hidden></button><button type="button" id="btnSetup" hidden></button><button type="button" id="btnNewProj" hidden></button></span>
         </div>
       </div>
       <div class="prp-kicker">Modul 1 · Proyek Persiapan</div>
@@ -437,6 +442,20 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 </div>
 
 <!-- Perbarui posisi (ramah ponsel) -->
+<!-- Satu jendela kelola: Perbarui posisi · Target ED · Data proyek · Pantau proyek lain -->
+<div class="prp-mb prp-sheet" id="mKelola" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mKelolaTitle" style="width:min(760px,100%)">
+    <div class="prp-dh"><div><h2 id="mKelolaTitle">Kelola proyek</h2><small class="prp-hint" id="kelSub" style="margin:2px 0 0;display:block"></small></div><button type="button" class="btn" onclick="kelClose()">Tutup</button></div>
+    <div class="kel-tabs" role="tablist" aria-label="Kelola proyek">
+      <button type="button" role="tab" data-kel="posisi">Perbarui posisi</button>
+      <button type="button" role="tab" data-kel="target">Target ED</button>
+      <button type="button" role="tab" data-kel="data">Data proyek</button>
+      <button type="button" role="tab" data-kel="baru">Pantau proyek lain</button>
+    </div>
+    <div id="kelBody"></div>
+  </div>
+</div>
+
 <div class="prp-mb prp-sheet" id="mQuick" hidden>
   <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mQuickTitle" style="width:min(640px,100%)">
     <div class="prp-dh"><div><h2 id="mQuickTitle">Perbarui posisi</h2><small class="prp-hint" id="qSub" style="margin:2px 0 0;display:block"></small></div><button type="button" class="btn" onclick="closeQuick()">Selesai</button></div>
@@ -751,7 +770,7 @@ function init(){
   let rz = 0, wasList = window.innerWidth <= 760;
   window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ const nowList = window.innerWidth <= 760; if (nowList !== wasList) { wasList = nowList; renderTab(); } }, 200); });
   try { const q = new URLSearchParams(location.search).get('tab'); if (q) curTab = q; } catch (e) {}
-  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mQuick', 'mSetup', 'mEd', 'mAg', 'mCats', 'mEfk', 'mEwPkg', 'mEwPermit', 'mEwStatus', 'mEwWeek'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mKelola', 'mQuick', 'mSetup', 'mEd', 'mAg', 'mCats', 'mEfk', 'mEwPkg', 'mEwPermit', 'mEwStatus', 'mEwWeek'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
   loadList(initialProjectName);
 }
 
@@ -791,6 +810,7 @@ function render(){
   $('btnEd').hidden = !D.canEdit; $('btnEd').textContent = D.isAdmin ? 'Ubah target ED' : 'Usulkan target ED';
   $('btnSetup').hidden = !D.canEdit;
   $('btnNewProj').hidden = !(L && L.canSetup && L.candidates.length);
+  kelSync();
   $('btnAddTop').hidden = !D.canEdit;
   $('btnIsu').href = isuUrl('&new=1&bidang=' + encodeURIComponent('Syarat ED'));
   $('btnIsu').hidden = !D.canEdit;
@@ -821,6 +841,58 @@ function render(){
   renderEfk(); renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
   try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
 }
+
+/* ===== Satu jendela kelola (10 Des): isi dialog lama dipindah ke tab, fungsi buka/simpan lama tetap dipakai ===== */
+const KEL = {
+  posisi: { dlg: 'mQuick', label: 'Perbarui posisi', open: function(){ openQuick(); } },
+  target: { dlg: 'mEd', label: 'Target ED', open: function(){ openEd(); } },
+  data:   { dlg: 'mSetup', label: 'Data proyek', open: function(){ openSetup(true); } },
+  baru:   { dlg: 'mSetup', label: 'Pantau proyek lain', open: function(){ openSetup(false); } },
+};
+let kelCur = '';
+function kelInit(){
+  const body = $('kelBody'); if (!body || body.childElementCount) return;
+  ['mQuick', 'mEd', 'mSetup'].forEach(function(id){
+    const db = $(id).querySelector('.prp-db'); if (!db) return;
+    const pane = document.createElement('div'); pane.className = 'kel-pane'; pane.setAttribute('data-dlg', id); pane.hidden = true;
+    if (id === 'mQuick' && $('qSub')) { $('qSub').style.padding = '12px 18px 0'; pane.appendChild($('qSub')); }
+    pane.appendChild(db); body.appendChild(pane);
+  });
+  document.querySelectorAll('.kel-tabs [data-kel]').forEach(function(b){ b.addEventListener('click', function(){ kelOpen(b.getAttribute('data-kel')); }); });
+}
+function kelAllowed(){
+  const ok = {
+    posisi: !!(D && D.canEdit), target: !!(D && D.canEdit), data: !!(D && D.canEdit),
+    baru: !!(L && L.canSetup && L.candidates && L.candidates.length),
+  };
+  return ok;
+}
+function kelSync(){
+  const ok = kelAllowed();
+  const b = $('btnKelola'); if (b) b.hidden = !(ok.posisi || ok.target || ok.data || ok.baru);
+  const tb = document.querySelector('.kel-tabs [data-kel="target"]'); if (tb) tb.textContent = D && !D.isAdmin ? 'Usulkan target ED' : 'Target ED';
+}
+function kelOpen(t){
+  kelInit();
+  const ok = kelAllowed();
+  if (!t || !ok[t]) t = ['posisi', 'target', 'data', 'baru'].find(function(k){ return ok[k]; }) || '';
+  if (!t) return;
+  kelCur = t;
+  document.querySelectorAll('.kel-tabs [data-kel]').forEach(function(b){ const k = b.getAttribute('data-kel'); b.hidden = !ok[k]; b.setAttribute('aria-selected', k === t ? 'true' : 'false'); });
+  document.querySelectorAll('#kelBody .kel-pane').forEach(function(p){ p.hidden = p.getAttribute('data-dlg') !== KEL[t].dlg; });
+  KEL[t].open();
+  $(KEL[t].dlg).hidden = true;
+  $('mKelolaTitle').textContent = 'Kelola proyek' + (D && D.prep && t !== 'baru' ? ' · ' + D.prep.name : '');
+  $('kelSub').textContent = t === 'baru' ? 'Mulai memantau proyek lain dari pemenang tender sampai Effective Date.' : '';
+  $('mKelola').hidden = false;
+}
+function kelClose(){ $('mKelola').hidden = true; kelCur = ''; }
+(function(){
+  const oClose = closeM;
+  closeM = function(id){ oClose(id); if (id === 'mKelola' || (kelCur && KEL[kelCur] && KEL[kelCur].dlg === id)) kelClose(); };
+  const oCq = closeQuick;
+  closeQuick = function(){ oCq(); if (kelCur === 'posisi') kelClose(); };
+})();
 
 /* ===== Early work mode Mandiri (Tahap 5): paket, izin mulai, isian EW (API /api/early) ===== */
 let EW = null, EWpid = '', ewCur = null, ewWkEw = 0;
@@ -1344,7 +1416,7 @@ function quickPost(id, body, msg){
     const a = r.before.perkiraan, z = r.after.perkiraan;
     toast(msg + (a !== z ? ' Perkiraan ED ' + (a ? fmtDs(a) : '—') + ' → ' + (z ? fmtDs(z) : '—') + '.' : ''), !!(a && z && z > a));
     qOpenId = 0;
-    return refresh().then(function(){ if (!$('mQuick').hidden) renderQuick(); });
+    return refresh().then(function(){ if (!$('mQuick').hidden || kelCur === 'posisi') renderQuick(); });
   }).catch(function(e){ lock(false); toast(e.message, true); });
 }
 function quickDone(id){ quickPost(id, { status: 'Selesai', actEnd: D.today }, 'Ditandai selesai hari ini.'); }

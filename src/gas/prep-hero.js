@@ -172,6 +172,8 @@ html.ex-hero-hdr #prepHero h1{
 html.ex-hero-hdr #prepHero h1 span{color:#7dd3fc}
 html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #prepHero h1 span{color:#bce39a}
 html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #prepHero h1 span{color:#f3cb99}
+html.ex-hero-hdr :is(#prepHero,#exStuckHost) header.top .hamb{display:none!important}
+html.ex-hero-hdr #prepHero .prep-hero-sub[hidden]{display:none!important}
 html.ex-hero-hdr #prepHero .prep-hero-sub{margin:0;color:#dcecf7!important;font-size:13px;max-width:70ch;line-height:1.45}
 
 html.ex-hero-hdr #prepHero .prep-hero-right{
@@ -365,16 +367,12 @@ const PREP_HERO_JS = String.raw`<script id="pmoPrepHeroJs">
     var nextH='Proyek Persiapan: <span>'+esc(pn||'—')+'</span>';
     if(h1&&h1.innerHTML!==nextH)h1.innerHTML=nextH;
     if(ey){
-      var lvBox=document.getElementById('kSlackBox'),lv=lvBox?String(lvBox.className||''):'';
-      var cls=/k-berisiko/.test(lv)?'bad':/k-waspada/.test(lv)?'warn':/k-(aman|siap)/.test(lv)?'ok':'';
-      var eh='<span>Modul 1 · Proyek Persiapan</span>'
-        +'<span class="prep-hero-pill">Target ED '+esc(t('kTarget'))+'</span>'
-        +'<span class="prep-hero-pill '+cls+'">Cadangan '+esc(t('kSlack'))+'</span>'
-        +'<span class="prep-hero-pill">Syarat '+esc(t('kSyarat'))+'</span>';
+      // Target ED, cadangan, dan syarat sudah ada di kartu di bawah banner: tidak diulang di sini (10 Des).
+      var eh='<span>Modul 1 · Proyek Persiapan</span>';
       if(ey.innerHTML!==eh)ey.innerHTML=eh;
     }
-    var st=t('prepHeroSub');
-    if(sub&&st&&sub.textContent!==st)sub.textContent=st;
+    // Keterangan kontrak/posisi tidak ditampilkan lagi (sudah ada di milestone dan kartu).
+    if(sub&&!sub.hidden)sub.hidden=true;
     var legActs=document.getElementById('prepLegacyActs');
     if(acts&&legActs){Array.prototype.slice.call(legActs.children).forEach(function(ch){acts.appendChild(ch)})}
     syncProjMenu();
