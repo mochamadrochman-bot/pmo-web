@@ -1667,4 +1667,6 @@ module.exports = {
   saveRegister, deleteRegister,
   ajukan, sahkan, buatRevisi,
   getWbs, getWbsXlsx,
+  // Profil proyek dari DATA BULANAN (tanggal mulai & tahap), dipakai Isu Manajemen untuk nomor Week.
+  readMonthlyProfile,
 };
