@@ -282,8 +282,9 @@ html.m-mode #progBox{padding:12px}
 <script>
 (function(){
   if(window.pmoPresProj)return;
-  var KINDS=[['week','Ringkasan minggu terakhir'],['fin','Realisasi keuangan (cut-off bulanan)'],['la','3 Month Look Ahead'],['prog','Target akhir tahun (biaya & fisik)']];
-  var SHORT={week:'Ringkasan minggu',fin:'Keuangan cut-off',la:'Look Ahead 3 bulan',prog:'Target akhir tahun'};
+  var KINDS=[['week','Ringkasan minggu terakhir'],['fin','Realisasi keuangan (cut-off bulanan)'],['la','3 Month Look Ahead'],['prog','Target akhir tahun (biaya & fisik)'],['pms','Proyek Persiapan: milestone'],['ped','Proyek Persiapan: kesiapan Effective Date'],['ptl','Proyek Persiapan: timeline'],['pag','Proyek Persiapan: agenda 3 minggu']];
+  var PREP={pms:1,ped:1,ptl:1,pag:1};
+  var SHORT={week:'Ringkasan minggu',fin:'Keuangan cut-off',la:'Look Ahead 3 bulan',prog:'Target akhir tahun',pms:'Persiapan · Milestone',ped:'Kesiapan ED',ptl:'Timeline persiapan',pag:'Agenda persiapan'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function fin(v){return v!==null&&v!==undefined&&isFinite(v)}
   function nf(v,d){return fin(v)?Number(v).toLocaleString('id-ID',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}):'—'}
@@ -293,6 +294,11 @@ html.m-mode #progBox{padding:12px}
   var memo={};
   function load(pid,kind){
     var k=pid+'|'+kind;if(memo[k])return memo[k];
+    if(PREP[kind]){
+      memo[k]=fetch('/api/persiapan/'+encodeURIComponent(pid),{credentials:'same-origin'}).then(function(r){return r.json().catch(function(){return {ok:false,error:'Respons server tidak valid ('+r.status+').'}})})
+        .then(function(j){if(!j||!j.ok){delete memo[k];throw new Error((j&&j.error)||'Data Proyek Persiapan gagal dimuat.')}return {data:j.data,project:{name:(j.data&&j.data.prep&&j.data.prep.name)||pid}}},function(e){delete memo[k];throw e});
+      return memo[k];
+    }
     memo[k]=new Promise(function(res,rej){try{google.script.run.withSuccessHandler(res).withFailureHandler(function(e){delete memo[k];rej(e)}).getPresProjSlide(tok(),pid,kind)}catch(e){delete memo[k];rej(e)}});
     return memo[k];
   }
@@ -387,12 +393,12 @@ html.m-mode #progBox{padding:12px}
     return h+'<p class="pjx-note">Diurutkan dari kontribusi terbesar terhadap progres proyek'+(w.total>L.length?' (6 dari '+w.total+' pekerjaan)':'')+'. Sumber: '+(w.source==='XML'?'Jadwal XML (Master Schedule)':'EPCC Control')+'.</p></div>';
   }
   function rProg(d,P){return head('Target akhir tahun'+(d&&d.year?' '+d.year:''),P.name,d&&d.week?'Data s.d. W'+d.week:'')+progHtml(d)}
-  function render(kind,data,P){P=P||{};try{return kind==='week'?rWeek(data,P):kind==='fin'?rFin(data,P):kind==='la'?rLa(data,P):rProg(data,P)}catch(e){return '<div class="pjx-empty">Slide tidak bisa ditampilkan: '+esc(e.message||e)+'</div>'}}
+  function render(kind,data,P){P=P||{};try{if(PREP[kind])return window.pmoPrepView?window.pmoPrepView.slide(kind,data):'<div class="pjx-empty">Tampilan Proyek Persiapan belum termuat.</div>';return kind==='week'?rWeek(data,P):kind==='fin'?rFin(data,P):kind==='la'?rLa(data,P):rProg(data,P)}catch(e){return '<div class="pjx-empty">Slide tidak bisa ditampilkan: '+esc(e.message||e)+'</div>'}}
   function title(x){return (SHORT[x.kind]||'Slide proyek')+' · '+(x.title||x.project)}
   /* objek slide untuk pmoPresent */
   function slide(x,opt){
     opt=opt||{};
-    return {title:opt.title||title(x),extra:!opt.title,scroll:x.kind==='la',dw:x.kind==='la'||x.kind==='fin'?1320:1280,
+    return {title:opt.title||title(x),extra:!opt.title,scroll:x.kind==='la'||x.kind==='ptl'||x.kind==='pag',dw:x.kind==='la'||x.kind==='fin'||x.kind==='ptl'||x.kind==='pag'?1320:1280,
       html:'<div class="pjx" data-pj="'+esc(x.project)+'"><div class="pjx-load">Memuat '+esc((SHORT[x.kind]||'slide').toLowerCase())+' '+esc(x.title||x.project)+'…</div></div>',
       after:function(card){var box=card.querySelector('.pjx');if(!box)return;
         load(x.project,x.kind).then(function(r){box.innerHTML=render(x.kind,r&&r.data,(r&&r.project)||{name:x.title||x.project});try{window.dispatchEvent(new Event('resize'))}catch(e){}})
@@ -599,7 +605,7 @@ html.m-mode #progBox{padding:12px}
     });
     refresh();
   }
-  window.pmoPresProj={KINDS:KINDS,SHORT:SHORT,slide:slide,title:title,render:render,load:load,progCard:progCard,briefRefs:briefRefs,finNarr:finNarr,finPick:finPick,laPick:laPick,msPick:msPick,pickKey:pickKey,pickGet:pickGet,pickSet:pickSet,issueSlides:issueSlides,prefetch:prefetch,manageIssues:manageIssues};
+  window.pmoPresProj={KINDS:KINDS,SHORT:SHORT,PREP:PREP,slide:slide,title:title,render:render,load:load,progCard:progCard,briefRefs:briefRefs,finNarr:finNarr,finPick:finPick,laPick:laPick,msPick:msPick,pickKey:pickKey,pickGet:pickGet,pickSet:pickSet,issueSlides:issueSlides,prefetch:prefetch,manageIssues:manageIssues};
   if(window.__pmoLastProg&&document.getElementById('progBox')){
     try{progCard(window.__pmoLastProg.d,window.__pmoLastProg.pid)}catch(e){}
   }

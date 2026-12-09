@@ -360,7 +360,7 @@ const PRES_PREP_JS = String.raw`<style>
     else if(P.pagePid){L.sort(function(a,b){return (String(b.id)===String(P.pagePid))-(String(a.id)===String(P.pagePid))})}
     var K=window.pmoPresProj.KINDS;
     w.innerHTML=L.length?'<select data-pp aria-label="Proyek">'+L.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>'}).join('')+'</select>'+
-      K.map(function(k){return '<label style="display:inline-flex;gap:5px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" data-pk="'+k[0]+'" checked style="width:15px;height:15px;margin:0;accent-color:#0f5fa8">'+esc(window.pmoPresProj.SHORT[k[0]])+'</label>'}).join('')+
+      K.map(function(k){return '<label style="display:inline-flex;gap:5px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" data-pk="'+k[0]+'"'+(window.pmoPresProj.PREP&&window.pmoPresProj.PREP[k[0]]?'':' checked')+' style="width:15px;height:15px;margin:0;accent-color:#0f5fa8">'+esc(window.pmoPresProj.SHORT[k[0]])+'</label>'}).join('')+
       '<button type="button" class="pq-btn pri sm" data-pa="1">Tambahkan</button><span class="pq-note" style="flex-basis:100%">Data selalu memakai minggu terakhir yang terinput dan laporan keuangan bulan cut-off terakhir.'+(P.isAdmin?'':' Pilihan proyek sesuai akses Anda (proyek & sub-proyek).')+'</span>'
       :'<span class="pq-note">Tidak ada proyek yang dapat Anda tambahkan.</span>';
     w.hidden=false;

@@ -12,6 +12,9 @@
  *   POST /api/persiapan/:pid/steps             Tambah / ubah syarat atau sub-syarat
  *   POST /api/persiapan/:pid/steps/:sid/delete Hapus (hanya bila belum ada realisasi)
  *   GET  /api/persiapan/:pid/steps-lite        Daftar syarat utama (untuk kaitan isu)
+ *   POST /api/persiapan/:pid/agenda            Tambah / ubah kegiatan agenda manual (Tahap 3)
+ *   POST /api/persiapan/:pid/agenda/:aid/delete Hapus kegiatan agenda manual
+ *   POST /api/persiapan/:pid/cats              Ubah nama empat kategori agenda
  *
  * Perhitungan (concept §3): perkiraan ED = tanggal selesai terakhir dari semua syarat, mengikuti urutan sub-syarat;
  * yang lewat batas & belum selesai dihitung minimal hari ini; tanggal belum pasti → perkiraan "sementara".
@@ -29,6 +32,7 @@ const K = require('./pres').issueKit;
 const router = express.Router();
 const DAY = 86400000;
 const ST = ['Belum', 'Proses', 'Selesai', 'Terhambat'];
+const CAT_KEYS = ['lap', 'syarat', 'tim', 'ed'];
 // Template awal syarat ED. Uang muka hanya syarat ED di proyek tertentu (Soda Ash), jadi tidak tercentang bawaan.
 const TEMPLATE = [
   { key: 'pb', name: 'Performance Bond (jaminan pelaksanaan)', on: true },
@@ -296,7 +300,21 @@ router.get('/api/persiapan/:pid', requireUser, async (req, res, next) => {
     const hist = (await db.query(
       `select h.* from prep_step_history h join prep_steps s on s.id = h.step_id where s.project_id = $1 order by h.at desc, h.id desc limit 40`, [pid])).rows
       .map((h) => ({ stepId: Number(h.step_id), field: h.field, old: h.old_value, new: h.new_value, alasan: h.alasan, by: h.by_user || '', at: h.at }));
+    const agItems = (await db.query('select * from prep_agenda where project_id = $1 order by tgl_mulai nulls last, id', [pid])).rows.map((a) => ({
+      id: Number(a.id), title: a.title, kategori: a.kategori, start: ymd(a.tgl_mulai), end: ymd(a.tgl_selesai), unsure: !!a.unsure, pic: a.pic, note: a.note,
+      by: a.updated_by || a.created_by || '',
+    }));
+    // Tindak lanjut isu Syarat ED yang belum selesai dan punya batas: pilihan tampil di Agenda.
+    const agActs = (await db.query(
+      `select a.id, a.title, a.pic, a.target, i.id as issue_id, i.title as issue_title
+         from pres_issue_actions a join pres_issues i on i.id = a.issue_id
+        where i.project_id = $1 and (i.bidang = 'Syarat ED' or i.prep_step_id is not null) and i.status <> 'Selesai'
+          and a.status <> 'Selesai' and a.target is not null order by a.target`, [pid])).rows.map((a) => ({
+      id: Number(a.id), title: a.title, pic: a.pic, target: ymd(a.target), issueId: Number(a.issue_id), issue: a.issue_title,
+    }));
+    const cats = Array.isArray(p.agenda_cats) ? p.agenda_cats.filter((c) => c && CAT_KEYS.includes(c.key)).map((c) => ({ key: c.key, name: clip(c.name, 60) })) : [];
     res.json({ ok: true, data: {
+      agenda: { items: agItems, actions: agActs, cats },
       today: t, prep: Object.assign(prepOut(p), { name: projectName(pid), contractor: contractor(pid) }),
       summary: c.summary, phases: phases(p, c.summary), steps: c.steps, upcoming: upcoming(c.steps, t),
       edHistory: ed, issues: iss, stepHistory: hist,
@@ -522,6 +540,65 @@ router.post('/api/persiapan/:pid/steps/:sid(\\d+)/delete', requireUser, async (r
     await db.query('update pres_issues set prep_step_id = null where prep_step_id = any($1)', [ids]);
     await db.query('delete from prep_steps where id = $1', [sid]);
     res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---------------------------------------------------------------- agenda (Tahap 3)
+async function prepForWrite(req, res) {
+  const pid = K.resolveProjectId(req.params.pid);
+  const p = pid && await loadPrep(pid);
+  if (!p || !p.active) { res.status(404).json({ ok: false, error: 'Proyek ini belum dipantau.' }); return null; }
+  if (!K.scopeOk(req.user, pid)) { deny(res); return null; }
+  return p;
+}
+
+router.post('/api/persiapan/:pid/agenda', requireUser, async (req, res, next) => {
+  try {
+    const p = await prepForWrite(req, res);
+    if (!p) return;
+    const b = req.body || {};
+    const title = clip(b.title, 300);
+    if (!title) return bad(res, 'Isi nama kegiatan.');
+    const kat = CAT_KEYS.includes(b.kategori) ? b.kategori : 'tim';
+    const start = optDate(b.start), end = optDate(b.end);
+    if (start === undefined || end === undefined) return bad(res, 'Format tanggal tidak valid (YYYY-MM-DD).');
+    const unsure = !!b.unsure;
+    if (!unsure && !start) return bad(res, 'Isi tanggal kegiatan, atau tandai "Belum ada tanggal pasti".');
+    if (start && end && end < start) return bad(res, 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
+    if (start && end && days(start, end) > 120) return bad(res, 'Rentang kegiatan paling lama 120 hari.');
+    const vals = [title, kat, start, end && end !== start ? end : null, unsure, clip(b.pic, 120), clip(b.note, 600), req.user.username];
+    let id;
+    if (b.id) {
+      const cur = (await db.query('select id from prep_agenda where id = $1 and project_id = $2', [Number(b.id) || 0, p.project_id])).rows[0];
+      if (!cur) return res.status(404).json({ ok: false, error: 'Kegiatan tidak ditemukan.' });
+      id = (await db.query(`update prep_agenda set title=$1, kategori=$2, tgl_mulai=$3, tgl_selesai=$4, unsure=$5, pic=$6, note=$7, updated_by=$8, updated_at=now()
+        where id=$9 returning id`, vals.concat([cur.id]))).rows[0].id;
+    } else {
+      id = (await db.query(`insert into prep_agenda (project_id, title, kategori, tgl_mulai, tgl_selesai, unsure, pic, note, created_by, updated_by)
+        values ($9,$1,$2,$3,$4,$5,$6,$7,$8,$8) returning id`, vals.concat([p.project_id]))).rows[0].id;
+    }
+    res.json({ ok: true, data: { id: Number(id) } });
+  } catch (err) { next(err); }
+});
+
+router.post('/api/persiapan/:pid/agenda/:aid(\\d+)/delete', requireUser, async (req, res, next) => {
+  try {
+    const p = await prepForWrite(req, res);
+    if (!p) return;
+    const r = await db.query('delete from prep_agenda where id = $1 and project_id = $2', [Number(req.params.aid), p.project_id]);
+    if (!r.rowCount) return res.status(404).json({ ok: false, error: 'Kegiatan tidak ditemukan.' });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.post('/api/persiapan/:pid/cats', requireUser, async (req, res, next) => {
+  try {
+    const p = await prepForWrite(req, res);
+    if (!p) return;
+    const list = Array.isArray((req.body || {}).cats) ? req.body.cats : [];
+    const cats = CAT_KEYS.map((k) => { const f = list.find((c) => c && c.key === k); return { key: k, name: clip(f && f.name, 60) }; }).filter((c) => c.name);
+    await db.query('update prep_projects set agenda_cats = $2, updated_by = $3, updated_at = now() where project_id = $1', [p.project_id, JSON.stringify(cats), req.user.username]);
+    res.json({ ok: true, data: { cats } });
   } catch (err) { next(err); }
 });
 

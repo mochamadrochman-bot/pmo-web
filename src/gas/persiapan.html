@@ -105,6 +105,30 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-ph.current b{color:var(--pri-ink)}
 .prp-ph small{display:block;font-size:12px;color:var(--muted)}
 
+.prp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.prp-tab{min-height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:13.5px}
+.prp-tab:hover{border-color:var(--pri);color:var(--pri-ink)}
+.prp-tab[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:#fff}
+.prp-agbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:4px}
+.prp-agnav{display:flex;align-items:center;gap:6px}
+.prp-agnav b{min-width:130px;text-align:center;color:var(--navy);font-size:14px}
+.prp-q{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--card)}
+.prp-q.late{border-color:var(--prp-bad)}
+.prp-q b{display:block;font-size:14px;color:var(--navy)}
+.prp-q small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.prp-q .qd{font-size:12.5px;margin-top:4px}
+.prp-q .qd.late{color:var(--prp-bad);font-weight:700}
+.prp-q .qa{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.prp-q .qa .btn{flex:1 1 auto}
+.prp-q .qe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.prp-q .qe .full{grid-column:1/-1}
+.prp-qh{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 8px}
+@media (max-width:760px){
+  .prp-sheet{padding:0;align-items:flex-end}
+  .prp-sheet .prp-dlg{width:100%!important;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
+  .prp-sheet .prp-db{overflow-y:auto;padding-bottom:28px}
+  .prp-q .qa .btn{min-height:44px}
+}
 .prp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
 .prp-ch{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
 .prp-ch h2{margin:0;font-size:16px;color:var(--navy)}
@@ -262,9 +286,10 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
         <select class="prp-sel" id="prepProjSel" aria-label="Pilih proyek"></select>
         <div class="prp-sp"></div>
         <div id="prepLegacyActs" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="prp-hbtn pri" id="btnQuick" hidden onclick="openQuick()">Perbarui posisi</button>
           <button type="button" class="prp-hbtn" id="btnEd" hidden onclick="openEd()">Ubah target ED</button>
           <button type="button" class="prp-hbtn" id="btnSetup" hidden onclick="openSetup(true)">Data proyek</button>
-          <button type="button" class="prp-hbtn pri" id="btnNewProj" hidden onclick="openSetup(false)"><i class="ic" data-ic="plus"></i>Pantau proyek lain</button>
+          <button type="button" class="prp-hbtn" id="btnNewProj" hidden onclick="openSetup(false)"><i class="ic" data-ic="plus"></i>Pantau proyek lain</button>
         </div>
       </div>
       <div class="prp-kicker">Modul 1 · Proyek Persiapan</div>
@@ -282,6 +307,32 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 
     <section class="prp-phases" id="prepPhases" aria-label="Tahap proyek"></section>
 
+    <nav class="prp-tabs" role="tablist" aria-label="Bagian proyek persiapan">
+      <button type="button" role="tab" class="prp-tab" data-tab="kes" aria-selected="true">Kesiapan</button>
+      <button type="button" role="tab" class="prp-tab" data-tab="tl" aria-selected="false">Timeline</button>
+      <button type="button" role="tab" class="prp-tab" data-tab="ag" aria-selected="false">Agenda</button>
+    </nav>
+
+    <section class="prp-card" id="tabAg" hidden>
+      <div class="prp-ch"><div><h2>Agenda</h2><p>Tanggal sub-syarat dan tahap tampil otomatis dan ikut bergeser bila tanggalnya berubah. Kegiatan lain ditambah manual.</p></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button type="button" class="btn" id="agCats" hidden onclick="openCats()">Nama kategori</button>
+          <button type="button" class="btn pri" id="agAdd" hidden onclick="openAg(0)"><i class="ic" data-ic="plus"></i>Tambah kegiatan</button>
+        </div>
+      </div>
+      <div class="prp-agbar">
+        <div class="prp-agnav"><button type="button" class="btn sm" onclick="agMove(-1)" aria-label="Bulan sebelumnya">‹</button><b id="agMonth">—</b><button type="button" class="btn sm" onclick="agMove(1)" aria-label="Bulan berikutnya">›</button><button type="button" class="btn sm" onclick="agMove(0)">Bulan ini</button></div>
+        <label class="prp-ck"><input type="checkbox" id="agActs">Tampilkan tindak lanjut isu</label>
+      </div>
+      <div id="prepAgenda"></div>
+    </section>
+
+    <section class="prp-card" id="tabTl" hidden>
+      <div class="prp-ch"><div><h2>Timeline</h2><p>Rencana (hijau), realisasi (biru), dan perkiraan selesai (garis putus) tiap syarat dan sub-syarat. Garis merah = hari ini.</p></div></div>
+      <div id="prepTimeline"></div>
+    </section>
+
+    <div id="tabKes">
     <section class="prp-card" id="secSyarat">
       <div class="prp-ch">
         <div><h2>Syarat Effective Date</h2><p>Sub-syarat ditambah langsung di bawah syarat utamanya. Status syarat dihitung dari sub-syaratnya. Garis merah = jalur kritis.</p></div>
@@ -309,6 +360,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
         <div><h3 style="margin:0 0 6px;font-size:13.5px;color:var(--navy)">Sub-syarat</h3><ul class="prp-hist" id="prepStepHist"></ul></div>
       </div>
     </section>
+    </div>
   </div>
 </main>
 </div>
@@ -334,6 +386,42 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
         <button type="button" class="btn pri" id="sSave" onclick="saveSetup()">Simpan</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Perbarui posisi (ramah ponsel) -->
+<div class="prp-mb prp-sheet" id="mQuick" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mQuickTitle" style="width:min(640px,100%)">
+    <div class="prp-dh"><div><h2 id="mQuickTitle">Perbarui posisi</h2><small class="prp-hint" id="qSub" style="margin:2px 0 0;display:block"></small></div><button type="button" class="btn" onclick="closeQuick()">Selesai</button></div>
+    <div class="prp-db" id="qBody"></div>
+  </div>
+</div>
+
+<!-- Dialog kegiatan agenda -->
+<div class="prp-mb" id="mAg" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mAgTitle" style="width:min(560px,100%)">
+    <div class="prp-dh"><h2 id="mAgTitle">Tambah kegiatan</h2><button type="button" class="btn" onclick="closeM('mAg')">Tutup</button></div>
+    <div class="prp-db">
+      <div class="prp-fg">
+        <label class="prp-f full"><span>Kegiatan</span><input class="prp-inp" id="aTitle" maxlength="300" placeholder="Contoh: Study banding pabrik sejenis"></label>
+        <label class="prp-f w2"><span>Kategori</span><select class="prp-inp" id="aKat"></select></label>
+        <label class="prp-f w2"><span>PIC</span><input class="prp-inp" id="aPic" maxlength="120"></label>
+        <label class="prp-f w2"><span>Tanggal mulai</span><input class="prp-inp" type="date" id="aStart"></label>
+        <label class="prp-f w2"><span>Tanggal selesai (opsional)</span><input class="prp-inp" type="date" id="aEnd"></label>
+        <label class="prp-ck prp-f full" style="display:flex"><input type="checkbox" id="aUnsure">Belum ada tanggal pasti (tampil di bawah kalender)</label>
+        <label class="prp-f full"><span>Catatan</span><input class="prp-inp" id="aNote" maxlength="600"></label>
+      </div>
+      <div class="prp-acts"><button type="button" class="btn bad" id="aDel" hidden onclick="deleteAg()">Hapus</button><span class="sp"></span><button type="button" class="btn" onclick="closeM('mAg')">Batal</button><button type="button" class="btn pri" id="aSave" onclick="saveAg()">Simpan</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog nama kategori -->
+<div class="prp-mb" id="mCats" hidden>
+  <div class="prp-dlg" role="dialog" aria-modal="true" aria-labelledby="mCatsTitle" style="width:min(480px,100%)">
+    <div class="prp-dh"><h2 id="mCatsTitle">Nama kategori agenda</h2><button type="button" class="btn" onclick="closeM('mCats')">Tutup</button></div>
+    <div class="prp-db"><div class="prp-fg" id="catFields"></div><p class="prp-hint">Kosongkan untuk memakai nama bawaan. Sub-syarat masuk kategori kedua, target ED kategori keempat.</p>
+      <div class="prp-acts"><button type="button" class="btn" onclick="closeM('mCats')">Batal</button><button type="button" class="btn pri" id="cSave" onclick="saveCats()">Simpan</button></div></div>
   </div>
 </div>
 
@@ -377,7 +465,84 @@ const P = {
 };
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const LEVEL = { aman: ['Aman', 'ok'], waspada: ['Waspada', 'warn'], berisiko: ['Berisiko', 'bad'], siap: ['Siap efektif', 'ok'], unknown: ['Belum bisa dihitung', 'mute'] };
-let L = null, D = null, curPid = '', openForm = null, busy = false;
+let L = null, D = null, curPid = '', openForm = null, busy = false, curTab = 'kes';
+const TABS = { kes: 'tabKes', tl: 'tabTl', ag: 'tabAg' };
+let agMonth = '', editAg = 0;
+const BLN_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function agMove(n){
+  if (!D) return;
+  if (!n) agMonth = D.today.slice(0, 7);
+  else { const d = new Date(Date.UTC(+agMonth.slice(0, 4), +agMonth.slice(5, 7) - 1 + n, 1)); agMonth = d.toISOString().slice(0, 7); }
+  renderTab();
+}
+function renderAgenda(){
+  const V = window.pmoPrepView;
+  if (!agMonth) agMonth = D.today.slice(0, 7);
+  $('agMonth').textContent = BLN_FULL[+agMonth.slice(5, 7) - 1] + ' ' + agMonth.slice(0, 4);
+  $('agAdd').hidden = !D.canEdit; $('agCats').hidden = !D.canEdit;
+  if (!V) { $('prepAgenda').innerHTML = '<p class="prp-empty">Tampilan agenda belum termuat. Muat ulang halaman.</p>'; return; }
+  $('prepAgenda').innerHTML = V.calendar(D, { month: agMonth + '-01', actions: $('agActs').checked, list: window.innerWidth <= 760 });
+}
+function onAgClick(e){
+  const b = e.target.closest('.ppv-ev'); if (!b) return;
+  const ag = b.getAttribute('data-ag'), st = b.getAttribute('data-st'), is = b.getAttribute('data-is');
+  if (ag && D.canEdit) openAg(Number(ag));
+  else if (st) { setTab('kes'); const row = $('r-' + st); if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.style.outline = '2px solid var(--pri)'; setTimeout(function(){ row.style.outline = ''; }, 1600); } }
+  else if (is) window.top.location.href = isuUrl('&issue=' + is);
+}
+function catOpts(cur){ return window.pmoPrepView.cats(D).map(function(c){ return '<option value="' + c.key + '"' + (c.key === cur ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join(''); }
+function openAg(id){
+  if (!D || !D.canEdit) return;
+  editAg = id || 0;
+  const a = id ? D.agenda.items.find(function(x){ return x.id === id; }) : null;
+  $('mAgTitle').textContent = a ? 'Ubah kegiatan' : 'Tambah kegiatan';
+  $('aTitle').value = a ? a.title : ''; $('aKat').innerHTML = catOpts(a ? a.kategori : 'tim'); $('aPic').value = a ? a.pic : '';
+  $('aStart').value = a ? a.start : ''; $('aEnd').value = a ? a.end : ''; $('aUnsure').checked = !!(a && a.unsure); $('aNote').value = a ? a.note : '';
+  $('aDel').hidden = !a; $('mAg').hidden = false; $('aTitle').focus();
+}
+function saveAg(){
+  if (busy) return;
+  const b = { id: editAg || undefined, title: $('aTitle').value.trim(), kategori: $('aKat').value, start: $('aStart').value, end: $('aEnd').value, unsure: $('aUnsure').checked, pic: $('aPic').value.trim(), note: $('aNote').value.trim() };
+  if (!b.title) { toast('Isi nama kegiatan.', true); $('aTitle').focus(); return; }
+  if (!b.unsure && !b.start) { toast('Isi tanggal mulai, atau centang "Belum ada tanggal pasti".', true); return; }
+  if (b.start && b.end && b.end < b.start) { toast('Tanggal selesai tidak boleh sebelum tanggal mulai.', true); return; }
+  lock(true);
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/agenda', b).then(function(){
+    lock(false); closeM('mAg'); toast('Kegiatan tersimpan.');
+    if (b.start && !b.unsure) agMonth = b.start.slice(0, 7);
+    return refresh();
+  }).catch(function(e){ lock(false); toast(e.message, true); });
+}
+function deleteAg(){
+  const a = D.agenda.items.find(function(x){ return x.id === editAg; });
+  if (!a || !window.confirm('Hapus kegiatan "' + a.title + '"?')) return;
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/agenda/' + a.id + '/delete', {}).then(function(){ closeM('mAg'); toast('Kegiatan dihapus.'); return refresh(); })
+    .catch(function(e){ toast(e.message, true); });
+}
+function openCats(){
+  const C = window.pmoPrepView.cats(D), DEF = window.pmoPrepView.DEF_CATS;
+  $('catFields').innerHTML = C.map(function(c, i){ return '<label class="prp-f full"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + c.color + ';margin-right:6px"></i>Kategori ' + (i + 1) + '</span><input class="prp-inp" data-cat="' + c.key + '" maxlength="60" value="' + esc(c.name === DEF[i].name ? '' : c.name) + '" placeholder="' + esc(DEF[i].name) + '"></label>'; }).join('');
+  $('mCats').hidden = false;
+}
+function saveCats(){
+  const cats = Array.prototype.slice.call(document.querySelectorAll('[data-cat]')).map(function(x){ return { key: x.getAttribute('data-cat'), name: x.value.trim() }; });
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/cats', { cats: cats }).then(function(){ closeM('mCats'); toast('Nama kategori tersimpan.'); return refresh(); })
+    .catch(function(e){ toast(e.message, true); });
+}
+function setTab(t){
+  if (!TABS[t]) t = 'kes';
+  curTab = t;
+  Object.keys(TABS).forEach(function(k){ const el = $(TABS[k]); if (el) el.hidden = k !== t; });
+  document.querySelectorAll('.prp-tab').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-tab') === t ? 'true' : 'false'); });
+  try { const u = new URL(location.href); if (t === 'kes') u.searchParams.delete('tab'); else u.searchParams.set('tab', t); history.replaceState(history.state, '', u.toString()); } catch (e) {}
+  renderTab();
+}
+function renderTab(){
+  if (!D) return;
+  const V = window.pmoPrepView;
+  if (curTab === 'tl') $('prepTimeline').innerHTML = V ? V.timeline(D) : '<p class="prp-empty">Tampilan timeline belum termuat. Muat ulang halaman.</p>';
+  if (curTab === 'ag') renderAgenda();
+}
 
 function $(id){ return document.getElementById(id); }
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -409,7 +574,7 @@ function api(url, body){
 function closeM(id){ $(id).hidden = true; }
 function stPill(s, crit){ const c = s === 'Selesai' ? 'ok' : s === 'Terhambat' ? 'bad' : s === 'Proses' ? 'warn' : 'mute'; return '<span class="bdg ' + c + '">' + esc(s) + '</span>' + (crit ? ' <span class="bdg crit" title="Menentukan perkiraan Effective Date">Kritis</span>' : ''); }
 function isuUrl(extra){ return (appUrl || '/app') + '?page=isu&project=' + encodeURIComponent(D ? D.prep.name : '') + (extra || ''); }
-function lock(on){ busy = on; ['stSave', 'sSave', 'eSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
+function lock(on){ busy = on; ['stSave', 'sSave', 'eSave', 'aSave'].forEach(function(id){ const b = $(id); if (b) b.disabled = on; }); }
 
 function init(){
   paintIc();
@@ -435,7 +600,13 @@ function init(){
     }
   } catch (e) {}
   $('prepProjSel').addEventListener('change', function(){ loadProject(this.value); });
-  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mSetup', 'mEd'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
+  document.querySelectorAll('.prp-tab').forEach(function(b){ b.addEventListener('click', function(){ setTab(b.getAttribute('data-tab')); }); });
+  $('prepAgenda').addEventListener('click', onAgClick);
+  $('agActs').addEventListener('change', renderTab);
+  let rz = 0, wasList = window.innerWidth <= 760;
+  window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ const nowList = window.innerWidth <= 760; if (nowList !== wasList) { wasList = nowList; renderTab(); } }, 200); });
+  try { const q = new URLSearchParams(location.search).get('tab'); if (q) curTab = q; } catch (e) {}
+  document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; ['mQuick', 'mSetup', 'mEd', 'mAg', 'mCats'].forEach(function(id){ if (!$(id).hidden) closeM(id); }); });
   loadList(initialProjectName);
 }
 
@@ -471,6 +642,7 @@ function render(){
   if ($('pjName')) $('pjName').textContent = p.name;
   $('prepHeroTitle').textContent = p.name;
   $('prepHeroSub').textContent = [p.info || p.contractor, p.tglKontrak ? 'Kontrak ditandatangani ' + fmtD(p.tglKontrak) : '', 'Posisi ' + fmtD(D.today)].filter(Boolean).join(' · ');
+  $('btnQuick').hidden = !D.canEdit;
   $('btnEd').hidden = !D.canEdit; $('btnEd').textContent = D.isAdmin ? 'Ubah target ED' : 'Usulkan target ED';
   $('btnSetup').hidden = !D.canEdit;
   $('btnNewProj').hidden = !(L && L.canSetup && L.candidates.length);
@@ -500,7 +672,7 @@ function render(){
       + esc(ph.state === 'done' && !ph.date ? 'Selesai' : [ph.note, ph.date ? fmtD(ph.date) : ''].filter(Boolean).join(' ') || '—') + '</small></div>';
   }).join('');
 
-  renderGrid(); renderUpcoming(); renderIssues(); renderHist();
+  renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
   try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
 }
 
@@ -709,6 +881,68 @@ function saveEd(){
 function decideEd(id, action){
   api('/api/persiapan/' + encodeURIComponent(curPid) + '/ed', { action: action, id: id }).then(function(){ toast(action === 'setujui' ? 'Usulan disetujui.' : 'Usulan ditolak.'); return refresh(); })
     .catch(function(e){ toast(e.message, true); });
+}
+
+/* ===== Perbarui posisi: tandai selesai, geser tanggal, belum pasti (satu tangan di ponsel) ===== */
+let qOpenId = 0;
+function quickItems(){
+  const L = [];
+  D.steps.forEach(function(s){
+    const list = s.subs.length ? s.subs : [s];
+    list.forEach(function(x){ if (x.status !== 'Selesai') L.push(Object.assign({ syarat: s.subs.length ? s.name : '' }, x)); });
+  });
+  const key = function(x){ const d = x.updEnd || x.planEnd; return (x.late ? '0' : x.updUnsure || !d ? '2' : '1') + (d || '9999'); };
+  return L.sort(function(a, b){ return key(a).localeCompare(key(b)); });
+}
+function openQuick(){ if (!D || !D.canEdit) return; qOpenId = 0; renderQuick(); $('mQuick').hidden = false; }
+function closeQuick(){ $('mQuick').hidden = true; }
+function renderQuick(){
+  const L = quickItems(), t = D.today;
+  $('qSub').textContent = D.prep.name + ' · ' + fmtD(t) + ' · ' + L.length + ' sub-syarat belum selesai';
+  let h = '<div class="prp-acts" style="justify-content:flex-start;margin:0 0 12px"><button type="button" class="btn" onclick="closeQuick();setTab(\'ag\');openAg(0)"><i class="ic">' + svg('plus') + '</i>Tambah kegiatan agenda</button></div>';
+  if (!L.length) h += '<p class="prp-empty">Semua sub-syarat sudah selesai.</p>';
+  let grp = '';
+  L.forEach(function(x){
+    const d = x.updEnd || x.planEnd, g = x.late ? 'Lewat batas' : (x.updUnsure || !d) ? 'Belum pasti' : (d <= fmtYmd(Date.parse(t + 'T00:00:00Z') + 7 * 864e5) ? '7 hari ke depan' : 'Berikutnya');
+    if (g !== grp) { h += '<div class="prp-qh">' + g + '</div>'; grp = g; }
+    const open = qOpenId === x.id;
+    h += '<div class="prp-q' + (x.late ? ' late' : '') + '" id="q-' + x.id + '"><b>' + esc(x.name) + '</b>' + (x.syarat ? '<small>' + esc(x.syarat) + (x.pic ? ' · PIC ' + esc(x.pic) : '') + '</small>' : x.pic ? '<small>PIC ' + esc(x.pic) + '</small>' : '')
+      + '<div class="qd' + (x.late ? ' late' : '') + '">' + (x.updUnsure ? 'Belum pasti' : d ? (x.late ? 'Lewat batas ' : 'Batas ') + fmtD(d) : 'Belum ada tanggal') + ' · ' + esc(x.status) + (x.critical ? ' · <span class="bdg crit">Kritis</span>' : '') + '</div>'
+      + '<div class="qa"><button type="button" class="btn pri" onclick="quickDone(' + x.id + ')">Selesai hari ini</button><button type="button" class="btn" onclick="quickEdit(' + x.id + ')">' + (open ? 'Tutup' : 'Ubah tanggal') + '</button>'
+      + (x.status === 'Belum' ? '<button type="button" class="btn" onclick="quickSet(' + x.id + ',{status:\'Proses\',actStart:\'' + t + '\'})">Mulai hari ini</button>' : '')
+      + '<button type="button" class="btn" onclick="quickSet(' + x.id + ',{updUnsure:' + (!x.updUnsure) + '})">' + (x.updUnsure ? 'Tanggal sudah pasti' : 'Belum pasti') + '</button></div>'
+      + (open ? '<div class="qe"><label class="prp-f"><span>Perkiraan selesai baru</span><input class="prp-inp" type="date" id="qDate" value="' + esc(x.updEnd || x.planEnd) + '"></label>'
+        + '<label class="prp-f"><span>Status</span><select class="prp-inp" id="qSt">' + D.statuses.filter(function(v){ return v !== 'Selesai'; }).map(function(v){ return '<option' + (v === x.status ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>'
+        + '<label class="prp-f full"><span>Alasan (wajib bila mundur)</span><input class="prp-inp" id="qAl" maxlength="600"></label>'
+        + '<div class="full prp-acts" style="margin-top:0"><button type="button" class="btn pri" id="qSave" onclick="quickSave(' + x.id + ')">Simpan</button></div></div>' : '')
+      + '</div>';
+  });
+  $('qBody').innerHTML = h;
+  if (qOpenId) { const el = $('q-' + qOpenId); if (el) el.scrollIntoView({ block: 'nearest' }); }
+}
+function fmtYmd(n){ return new Date(n).toISOString().slice(0, 10); }
+function quickEdit(id){ qOpenId = qOpenId === id ? 0 : id; renderQuick(); const q = $('qDate'); if (q) q.focus(); }
+function quickPost(id, body, msg){
+  if (busy) return Promise.resolve();
+  lock(true);
+  return api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps', Object.assign({ id: id }, body)).then(function(r){
+    lock(false);
+    const a = r.before.perkiraan, z = r.after.perkiraan;
+    toast(msg + (a !== z ? ' Perkiraan ED ' + (a ? fmtDs(a) : '—') + ' → ' + (z ? fmtDs(z) : '—') + '.' : ''), !!(a && z && z > a));
+    qOpenId = 0;
+    return refresh().then(function(){ if (!$('mQuick').hidden) renderQuick(); });
+  }).catch(function(e){ lock(false); toast(e.message, true); });
+}
+function quickDone(id){ quickPost(id, { status: 'Selesai', actEnd: D.today }, 'Ditandai selesai hari ini.'); }
+function quickSet(id, b){ quickPost(id, b, 'Tersimpan.'); }
+function quickSave(id){
+  const x = quickItems().find(function(v){ return v.id === id; });
+  const nd = $('qDate').value, al = $('qAl').value.trim(), st = $('qSt').value;
+  const prev = x ? (x.updEnd || x.planEnd) : '';
+  if (prev && nd && nd > prev && al.length < 3) { toast('Tanggal mundur: tulis alasannya.', true); $('qAl').focus(); return; }
+  const b = { status: st, alasan: al };
+  if (nd) { b.updEnd = nd; b.updUnsure = false; }
+  quickPost(id, b, 'Tersimpan.');
 }
 
 window.pmoPrep = { reload: function(){ return refresh(); } };

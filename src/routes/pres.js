@@ -162,7 +162,7 @@ function onlyManager(req, res, next) {
   if (!canManageAny(req.user)) return res.status(403).json({ ok: false, error: 'Hanya Admin dan PIC / Input yang dapat mengatur susunan presentasi.' });
   next();
 }
-const PROJ_KINDS = ['week', 'fin', 'la', 'prog'];
+const PROJ_KINDS = ['week', 'fin', 'la', 'prog', 'pms', 'ped', 'ptl', 'pag']; // p*: Proyek Persiapan (src/gas/prep-view.js)
 const bad = (res, msg) => res.status(400).json({ ok: false, error: msg });
 const KEY_RE = /^(executive|weekly:[A-Z0-9 ._&()\-/]{1,120}|_settings)$/;
 
