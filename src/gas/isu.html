@@ -165,7 +165,7 @@ html[data-accent="mocha"]:not([data-theme="dark"]) .isu-hbtn{color:#3b2a1f!impor
 .isu-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .isu-box h3{margin:0 0 10px;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:8px}
 .isu-box h3 .sp{flex:1}
-.isu-info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.isu-info{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .isu-info div small{display:block;font-size:11px;color:var(--muted);font-weight:600}
 .isu-info div b{display:block;font-size:13px;color:var(--ink);font-weight:700}
 .isu-txt{margin:10px 0 0;white-space:pre-wrap;font-size:13px;color:var(--ink)}
@@ -191,6 +191,27 @@ textarea.isu-inp{min-height:76px;resize:vertical}
 .isu-act small.late{color:var(--isu-bad);font-weight:600}
 .isu-act-ed{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 150px 120px;gap:8px;margin-top:10px}
 .isu-act-ed .full{grid-column:1/-1}
+.isu-pct{position:relative}.isu-pct input{padding-right:28px}.isu-pct::after{content:"%";position:absolute;right:10px;bottom:10px;font-size:13px;color:var(--muted);pointer-events:none}
+.isu-plan{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--tint)}
+.isu-plan>span{display:flex;justify-content:space-between;align-items:center}
+.isu-prow{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) 150px 96px 36px;gap:8px;align-items:end;padding:8px 0;border-top:1px solid var(--line)}
+.isu-prow:first-child{border-top:0}
+.isu-prow input[type=date]{min-width:0}
+.isu-prow .isu-f>span{font-size:11px}
+.isu-prow .isu-rm{width:36px;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--muted);display:grid;place-items:center;padding:0}
+.isu-prow .isu-rm:hover{color:var(--isu-bad);border-color:var(--isu-bad)}
+.isu-prow .isu-rm svg{width:16px;height:16px}
+.isu-plan-empty{font-size:12.5px;color:var(--muted);padding:6px 0}
+.isu-uacts{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--tint)}
+.isu-uacts>span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.isu-uact{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+.isu-uact:first-of-type{border-top:0}
+.isu-uact small{display:block;font-size:11.5px;color:var(--muted)}
+.isu-uact input{min-height:34px;padding:5px 26px 5px 8px}
+.isu-uact .isu-pct::after{bottom:8px}
+.isu-abar{display:flex;align-items:center;gap:7px;margin-top:4px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.isu-abar i{display:block;width:120px;max-width:40%;height:6px;border-radius:99px;background:var(--soft);overflow:hidden;position:relative}
+.isu-abar i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:var(--isu-ok)}
 .isu-wk{margin-top:4px}
 .isu-wk>h4{margin:12px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:flex;gap:8px;align-items:center}
 .isu-wk>h4::after{content:"";flex:1;border-top:1px dashed var(--line)}
@@ -256,6 +277,9 @@ textarea.isu-inp{min-height:76px;resize:vertical}
   .isu-form{grid-template-columns:1fr}
   .isu-act-ed{grid-template-columns:1fr 1fr}
   .isu-act-ed .t{grid-column:1/-1}
+  .isu-prow{grid-template-columns:minmax(0,1fr) 104px 40px}
+  .isu-prow .isu-ptl,.isu-prow .isu-ppic{grid-column:1/-1}
+  .isu-prow .isu-rm{width:40px;height:40px}
   .isu-ph{padding:12px 14px}.isu-pb{padding:12px 12px 28px}
   .btn{height:40px}.btn.sm{height:36px}
 }
@@ -377,6 +401,10 @@ textarea.isu-inp{min-height:76px;resize:vertical}
         <label class="isu-f"><span>PIC</span><input class="isu-inp" id="fiPic" maxlength="120" placeholder="Nama atau fungsi"></label>
         <label class="isu-f"><span>Batas penyelesaian</span><input class="isu-inp" type="date" id="fiTarget"></label>
         <label class="isu-f"><span>Status</span><select class="isu-inp" id="fiSt"></select></label>
+        <div class="isu-f full isu-plan"><span>Rencana tindak lanjut &amp; progres <button type="button" class="btn sm" onclick="addPlanRow()"><i class="ic" data-ic="plus"></i>Tambah rencana</button></span>
+          <div id="fiActs"></div>
+          <p class="isu-hint" style="margin-top:6px">Progres isu = rata-rata progres rencana tindak lanjut. Progres 100% menandai rencana itu selesai.</p>
+        </div>
       </div>
       <p class="isu-hint" id="fiHint" style="margin-top:10px"></p>
       <div class="isu-acts">
@@ -610,7 +638,7 @@ function rowHtml(x){
   const lu = x.lastUpdate;
   const last = lu ? '<small>' + fmtDs(lu.tgl) + ' · ' + esc(lu.by) + '</small><p>' + (lu.jenis === 'nihil' ? '<i style="color:var(--muted)">Tidak ada perkembangan</i>' : esc(lu.progress)) + '</p>' : '<small>Belum ada update</small>';
   const a = x.actions || { total: 0, done: 0 };
-  const pct = a.total ? Math.round(a.done / a.total * 100) : 0;
+  const pct = a.progress == null ? 0 : a.progress;
   const tgt = x.target ? '<span' + (x.overdue ? ' style="color:var(--isu-bad);font-weight:700"' : '') + '>' + fmtD(x.target) + '</span>' : '<span style="color:var(--muted)">—</span>';
   const btn = x.open && x.canEdit ? '<button type="button" class="btn sm' + (x.needUpdate ? ' pri' : '') + '" onclick="event.stopPropagation();openIssue(' + x.id + ',true)">Update</button>' : '<button type="button" class="btn sm" onclick="event.stopPropagation();openIssue(' + x.id + ')">Rincian</button>';
   return '<tr onclick="openIssue(' + x.id + ')" tabindex="0" onkeydown="if(event.key===\'Enter\')openIssue(' + x.id + ')">'
@@ -621,7 +649,7 @@ function rowHtml(x){
     + '<td class="c-tgt">' + tgt + '</td>'
     + '<td class="num c-age">' + x.ageDays + ' hari</td>'
     + '<td class="c-last"><div class="isu-last">' + last + '</div></td>'
-    + '<td class="c-prog' + (a.total ? '' : ' none') + '"><div class="isu-prog">' + (a.total ? '<span class="bar"><i style="width:' + pct + '%"></i></span>' + a.done + '/' + a.total : '<span style="color:var(--muted)">—</span>') + '</div></td>'
+    + '<td class="c-prog' + (a.total ? '' : ' none') + '"><div class="isu-prog">' + (a.total ? '<span class="bar"><i style="width:' + pct + '%"></i></span>' + pct + '% <small style="color:var(--muted)">(' + a.done + '/' + a.total + ')</small>' : '<span style="color:var(--muted)">—</span>') + '</div></td>'
     + '<td class="c-st">' + stBadge(x.status) + '</td>'
     + '<td class="c-act">' + btn + '</td></tr>';
 }
@@ -653,6 +681,7 @@ function renderPane(){
     + '<div><small>PIC</small><b>' + esc(x.pic || '—') + '</b></div>'
     + '<div><small>Batas penyelesaian</small><b' + (x.overdue ? ' style="color:var(--isu-bad)"' : '') + '>' + fmtD(x.target) + (x.overdue ? ' (lewat)' : '') + '</b></div>'
     + '<div><small>Umur isu</small><b>' + x.ageDays + ' hari</b></div>'
+    + '<div><small>Progres tindak lanjut</small><b>' + (x.actions && x.actions.progress != null ? x.actions.progress + '%' : '—') + '</b></div>'
     + '<div><small>Jadwal update</small><b>' + (x.open ? (x.updateEvery === 1 ? 'Setiap hari kerja' : x.updateEvery === 3 ? 'Tiap 3 hari kerja' : 'Mingguan') : 'Selesai') + '</b></div>'
     + '</div>'
     + (x.detail ? '<p class="isu-txt">' + esc(x.detail) + '</p>' : '')
@@ -666,10 +695,11 @@ function renderPane(){
       + (x.needUpdate ? '<span class="bdg warn">' + (x.lateDays > 0 ? 'Terlambat ' + x.lateDays + ' hari' : 'Jadwal update hari ini') + '</span>' : doneToday ? '<span class="bdg ok">Sudah diupdate hari ini</span>' : '<span class="bdg mute">Berikutnya ' + fmtDs(x.nextDue) + '</span>') + '</h3>'
       + '<div class="isu-form">'
       + '<label class="isu-f full"><span>Perkembangan</span><textarea class="isu-inp" id="uProg" rows="3" maxlength="1500" placeholder="Apa yang sudah terjadi sejak update terakhir"></textarea></label>'
-      + '<label class="isu-f"><span>Status</span><select class="isu-inp" id="uSt">' + opts(D.options.statuses.filter(function(s){ return x.status === 'Baru' || s !== 'Baru'; }), x.status) + '</select></label>'
+      + '<label class="isu-f"><span>Status</span><select class="isu-inp" id="uSt">' + opts(D.options.statuses.filter(function(s){ return x.status === 'Baru' || s !== 'Baru'; }), x.status === 'Baru' ? 'Proses' : x.status) + '</select></label>'
       + '<label class="isu-f"><span>Batas penyelesaian</span><input class="isu-inp" type="date" id="uTgt" value="' + esc(x.target) + '"></label>'
       + '<label class="isu-f full" id="uAlasanW" hidden><span>Alasan batas berubah</span><input class="isu-inp" id="uAlasan" maxlength="600" placeholder="Wajib bila batas digeser"></label>'
       + '<label class="isu-f full"><span>Langkah berikutnya</span><input class="isu-inp" id="uNext" maxlength="600" placeholder="Rencana sampai update berikutnya"></label>'
+      + uActsHtml()
       + '</div>'
       + '<div class="isu-acts"><button type="button" class="btn" id="uNihil" onclick="sendUpdate(\'nihil\')" title="Dicatat di log supaya isu tidak dianggap terlupa">Tidak ada perkembangan</button>'
       + '<button type="button" class="btn pri" id="uSave" onclick="sendUpdate(\'update\')">Simpan update</button></div>'
@@ -709,9 +739,18 @@ function renderPane(){
   const tg = $('uTgt');
   if (tg) tg.addEventListener('input', function(){ $('uAlasanW').hidden = !x.target || this.value === x.target; });
 }
+function uActsHtml(){
+  const L = CUR.actions.filter(function(a){ return a.status !== 'Selesai'; });
+  if (!L.length) return '';
+  return '<div class="isu-uacts"><span>Progres rencana tindak lanjut hari ini</span>' + L.map(function(a){
+    return '<div class="isu-uact"><div>' + esc(a.title) + '<small>' + [a.pic ? 'PIC ' + esc(a.pic) : '', a.target ? 'Batas ' + fmtD(a.target) : ''].filter(Boolean).join(' · ') + '</small></div>'
+      + '<label class="isu-pct"><input class="isu-inp" type="number" min="0" max="100" step="5" inputmode="numeric" data-uact="' + a.id + '" value="' + a.progress + '" aria-label="Progres ' + esc(a.title) + '"></label></div>';
+  }).join('') + '</div>';
+}
 function logHtml(u){
   const chg = [];
   if (u.statusBefore && u.statusAfter && u.statusBefore !== u.statusAfter) chg.push('Status ' + esc(u.statusBefore) + ' → <b>' + esc(u.statusAfter) + '</b>');
+  (u.actChanges || []).forEach(function(c){ chg.push(esc(c.title) + ' ' + c.from + '% → <b>' + c.to + '%</b>'); });
   if ((u.targetBefore || '') !== (u.targetAfter || '')) chg.push('Batas ' + fmtDs(u.targetBefore) + ' → <b>' + fmtDs(u.targetAfter) + '</b>' + (u.alasan ? ' (' + esc(u.alasan) + ')' : ''));
   const lbl = u.jenis === 'nihil' ? '<span class="bdg mute">Tidak ada perkembangan</span>' : u.jenis === 'koreksi' ? '<span class="bdg warn">Koreksi</span>' : '';
   return '<div class="isu-log ' + esc(u.jenis) + '"><span class="dt"></span>'
@@ -724,9 +763,10 @@ function logHtml(u){
 function actHtml(a){
   const x = CUR.issue;
   const ck = '<button type="button" class="ck' + (a.status === 'Selesai' ? ' on' : a.status === 'Proses' ? ' mid' : '') + '"' + (x.canEdit ? ' onclick="toggleAction(' + a.id + ')"' : ' disabled') + ' aria-label="' + (a.status === 'Selesai' ? 'Tandai belum selesai' : 'Tandai selesai') + '">' + (a.status === 'Selesai' ? svg('check') : '') + '</button>';
-  const meta = [a.pic ? 'PIC ' + esc(a.pic) : '', a.target ? 'Batas ' + fmtD(a.target) : '', a.status !== 'Selesai' ? a.status : (a.doneAt ? 'Selesai ' + fmtDs(jktDay(a.doneAt)) : 'Selesai')].filter(Boolean).join(' · ');
+  const meta = [a.pic ? 'PIC ' + esc(a.pic) : '', a.target ? 'Batas ' + fmtD(a.target) : '', a.status !== 'Selesai' ? esc(a.status) : (a.doneAt ? 'Selesai ' + fmtDs(jktDay(a.doneAt)) : 'Selesai')].filter(Boolean).join(' · ');
   return '<div class="isu-act' + (a.status === 'Selesai' ? ' done' : '') + '">' + ck
-    + '<div><b>' + esc(a.title) + '</b><small' + (a.late ? ' class="late"' : '') + '>' + meta + (a.late ? ' · lewat batas' : '') + '</small>' + (a.bukti ? '<small>Bukti: ' + esc(a.bukti) + '</small>' : '') + '</div>'
+    + '<div><b>' + esc(a.title) + '</b><small' + (a.late ? ' class="late"' : '') + '>' + meta + (a.late ? ' · lewat batas' : '') + '</small>' + (a.bukti ? '<small>Bukti: ' + esc(a.bukti) + '</small>' : '')
+    + '<div class="isu-abar"><i style="--w:' + a.progress + '%"></i>' + a.progress + '%</div></div>'
     + (x.canEdit ? '<button type="button" class="btn sm" onclick="editAction(' + a.id + ')">Ubah</button>' : '<span></span>') + '</div>';
 }
 
@@ -745,6 +785,16 @@ function sendUpdate(jenis){
     if (body.progress.length < 3) { toast('Tulis perkembangan isu hari ini, atau pilih "Tidak ada perkembangan".', true); $('uProg').focus(); return; }
     body.status = $('uSt').value; body.target = $('uTgt').value; body.nextStep = $('uNext').value.trim(); body.alasan = $('uAlasan').value.trim();
     if (x.target && body.target !== x.target && !body.alasan) { $('uAlasanW').hidden = false; toast('Batas berubah: isi alasannya.', true); $('uAlasan').focus(); return; }
+    const ch = [];
+    let badPct = false;
+    document.querySelectorAll('[data-uact]').forEach(function(inp){
+      const id = Number(inp.getAttribute('data-uact')), a = CUR.actions.find(function(v){ return v.id === id; });
+      const v = pctVal(inp.value);
+      if (v == null) { badPct = true; return; }
+      if (a && v !== a.progress) ch.push({ id: id, progress: v });
+    });
+    if (badPct) { toast('Progres tindak lanjut harus angka 0–100.', true); return; }
+    if (ch.length) body.actions = ch;
   }
   lock(true);
   api('/api/isu/' + x.id + '/update', body).then(function(){
@@ -774,12 +824,12 @@ function sendKoreksi(){
 /* Tindak lanjut */
 function editAction(id){
   editAct = id;
-  const a = CUR.actions.find(function(v){ return v.id === id; }) || { title: '', pic: '', target: '', status: 'Belum', bukti: '' };
+  const a = CUR.actions.find(function(v){ return v.id === id; }) || { title: '', pic: '', target: '', status: 'Belum', bukti: '', progress: 0 };
   $('actEd').innerHTML = '<div class="isu-act-ed">'
     + '<label class="isu-f t"><span>Tindak lanjut</span><input class="isu-inp" id="aTitle" maxlength="300" value="' + esc(a.title) + '" placeholder="Langkah yang dilakukan"></label>'
     + '<label class="isu-f"><span>PIC</span><input class="isu-inp" id="aPic" maxlength="120" value="' + esc(a.pic) + '"></label>'
     + '<label class="isu-f"><span>Batas</span><input class="isu-inp" type="date" id="aTgt" value="' + esc(a.target) + '"></label>'
-    + '<label class="isu-f"><span>Status</span><select class="isu-inp" id="aSt">' + opts(D.options.actionStatuses, a.status) + '</select></label>'
+    + '<label class="isu-f isu-pct"><span>Progres</span><input class="isu-inp" type="number" min="0" max="100" step="5" inputmode="numeric" id="aPg" value="' + a.progress + '"></label>'
     + '<label class="isu-f full"><span>Bukti (opsional)</span><input class="isu-inp" id="aBukti" maxlength="600" value="' + esc(a.bukti) + '" placeholder="Nomor surat, tautan dokumen, atau catatan"></label>'
     + '</div><div class="isu-acts">' + (id ? '<button type="button" class="btn bad" onclick="deleteAction(' + id + ')">Hapus</button><span class="sp"></span>' : '')
     + '<button type="button" class="btn" onclick="$(\'actEd\').innerHTML=\'\'">Batal</button><button type="button" class="btn pri" id="aSave" onclick="saveAction()">Simpan tindak lanjut</button></div>';
@@ -787,8 +837,9 @@ function editAction(id){
 }
 function saveAction(){
   if (busy || !CUR) return;
-  const body = { id: editAct || undefined, title: $('aTitle').value.trim(), pic: $('aPic').value.trim(), target: $('aTgt').value, status: $('aSt').value, bukti: $('aBukti').value.trim() };
+  const body = { id: editAct || undefined, title: $('aTitle').value.trim(), pic: $('aPic').value.trim(), target: $('aTgt').value, progress: pctVal($('aPg').value), bukti: $('aBukti').value.trim() };
   if (!body.title) { toast('Isi tindak lanjut wajib diisi.', true); $('aTitle').focus(); return; }
+  if (body.progress == null) { toast('Progres harus angka 0–100.', true); $('aPg').focus(); return; }
   lock(true);
   api('/api/isu/' + CUR.issue.id + '/actions', body).then(function(){ lock(false); return afterWrite('Tindak lanjut tersimpan.', true); })
     .catch(function(e){ lock(false); toast(e.message, true); });
@@ -827,23 +878,75 @@ function openIssueForm(x){
   $('fiTitle').value = x ? x.title : ''; $('fiDetail').value = x ? x.detail : ''; $('fiAsk').value = x ? x.ask : '';
   $('fiPic').value = x ? x.pic : ''; $('fiTarget').value = x ? x.target : '';
   $('fiDel').hidden = !x;
+  planOrig = x && CUR && CUR.issue && CUR.issue.id === x.id ? CUR.actions.map(function(a){ return Object.assign({}, a); }) : [];
+  $('fiActs').innerHTML = '';
+  planOrig.forEach(function(a){ addPlanRow(a, true); });
+  if (!planOrig.length) addPlanRow(null, true);
   $('fiHint').textContent = x ? 'Perubahan status atau batas di sini tidak masuk log harian. Untuk mencatat perkembangan, pakai "Update hari ini".' : 'Bidang EPCC akan ditarik ke Concern item Weekly Progress di bidang yang sama.';
   $('mIssue').hidden = false;
   $('fiTitle').focus();
 }
+let planOrig = [];
+function pctVal(v){ if (v === '' || v == null) return 0; const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n) : null; }
+function addPlanRow(a, quiet){
+  a = a || { id: 0, title: '', pic: '', target: '', progress: 0 };
+  const r = document.createElement('div');
+  r.className = 'isu-prow'; r.setAttribute('data-aid', String(a.id || 0));
+  r.innerHTML = '<label class="isu-f isu-ptl"><span>Rencana tindak lanjut</span><input class="isu-inp" data-k="title" maxlength="300" value="' + esc(a.title) + '" placeholder="Langkah penyelesaian"></label>'
+    + '<label class="isu-f isu-ppic"><span>PIC</span><input class="isu-inp" data-k="pic" maxlength="120" value="' + esc(a.pic) + '"></label>'
+    + '<label class="isu-f isu-pcl"><span>Batas</span><input class="isu-inp" type="date" data-k="target" value="' + esc(a.target) + '"></label>'
+    + '<label class="isu-f isu-pct"><span>Progres</span><input class="isu-inp" type="number" min="0" max="100" step="5" inputmode="numeric" data-k="progress" value="' + (a.progress || 0) + '"></label>'
+    + '<button type="button" class="isu-rm" aria-label="Hapus rencana ini" title="Hapus rencana ini">' + svg('x') + '</button>';
+  r.querySelector('.isu-rm').onclick = function(){ r.remove(); };
+  $('fiActs').appendChild(r);
+  if (!quiet) r.querySelector('[data-k=title]').focus();
+}
+function readPlan(){
+  const out = [], errs = [];
+  document.querySelectorAll('#fiActs .isu-prow').forEach(function(r, i){
+    const g = function(k){ return r.querySelector('[data-k=' + k + ']').value.trim(); };
+    const row = { id: Number(r.getAttribute('data-aid')) || 0, title: g('title'), pic: g('pic'), target: g('target'), progress: pctVal(g('progress')) };
+    if (!row.title && !row.pic && !row.target && !row.progress && !row.id) return;
+    if (!row.title) errs.push('Isi rencana tindak lanjut baris ' + (i + 1) + '.');
+    if (row.progress == null) errs.push('Progres baris ' + (i + 1) + ' harus 0–100.');
+    out.push(row);
+  });
+  return { rows: out, err: errs[0] || '' };
+}
+function savePlan(issueId, rows){
+  const keep = {}; rows.forEach(function(r){ if (r.id) keep[r.id] = true; });
+  const ops = [];
+  rows.forEach(function(r){
+    const o = r.id ? planOrig.find(function(a){ return a.id === r.id; }) : null;
+    if (o && o.title === r.title && o.pic === r.pic && o.target === r.target && o.progress === r.progress) return;
+    ops.push(function(){ return api('/api/isu/' + issueId + '/actions', { id: r.id || undefined, title: r.title, pic: r.pic, target: r.target, progress: r.progress, bukti: o ? o.bukti : '' }); });
+  });
+  planOrig.forEach(function(a){ if (!keep[a.id]) ops.push(function(){ return api('/api/isu/actions/' + a.id + '/delete', {}); }); });
+  return ops.reduce(function(p, f){ return p.then(f); }, Promise.resolve());
+}
 function saveIssue(){
   if (busy) return;
+  const plan = readPlan();
+  if (plan.err) { toast(plan.err, true); return; }
   const b = { id: editIssue ? editIssue.id : undefined, project: $('fiProj').value, bidang: $('fiBid').value, category: $('fiCat').value, title: $('fiTitle').value.trim(),
     detail: $('fiDetail').value.trim(), ask: $('fiAsk').value.trim(), severity: $('fiSev').value, status: $('fiSt').value, pic: $('fiPic').value.trim(), target: $('fiTarget').value };
   if (!b.title) { toast('Judul isu wajib diisi.', true); $('fiTitle').focus(); return; }
   lock(true);
+  let saved = null;
   api('/api/pres/issues', b).then(function(row){
+    saved = row;
+    return savePlan(row.id, plan.rows);
+  }).then(function(){
     lock(false); closeM('mIssue');
     if (editIssue) return afterWrite('Isu tersimpan.', true);
     toast('Isu baru tersimpan.');
     if (fStatus === 'done') fStatus = 'open';
-    return load(false).then(function(){ return openIssue(row.id); });
-  }).catch(function(e){ lock(false); toast(e.message, true); });
+    return load(false).then(function(){ return openIssue(saved.id); });
+  }).catch(function(e){
+    lock(false); toast(e.message, true);
+    // Isu sudah tersimpan tetapi ada rencana yang gagal: jangan biarkan dialog membuat isu ganda.
+    if (saved && !editIssue) { closeM('mIssue'); load(false).then(function(){ openIssue(saved.id); }); }
+  });
 }
 function deleteIssue(){
   if (!editIssue || !window.confirm('Hapus isu "' + editIssue.title + '" beserta log harian dan tindak lanjutnya? Tindakan ini tidak dapat dibatalkan.')) return;

@@ -266,6 +266,7 @@ async function start() {
     console.log(JSON.stringify({ ev: 'gas_ready', sheets: info.sheets, functions: rt.functions, html: rt.html }));
     require('./lib/fx').start(() => require('./routes/fx').bumpData());
     await require('./lib/weekly-upload').init().catch((e) => console.error(JSON.stringify({ ev: 'weekly_upload_init_fail', message: String(e.message || e) })));
+    require('./lib/isu-cache').start();
     await require('./lib/sena').init().catch((e) => console.error(JSON.stringify({ ev: 'sena_init_fail', message: String(e.message || e) })));
     const auto = gasSync.start();
     console.log(JSON.stringify({ ev: 'gas_sync_schedule', auto, minutes: gasSync.info().minutes }));

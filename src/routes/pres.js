@@ -569,6 +569,7 @@ router.post('/api/pres/issues', requireUser, async (req, res, next) => {
         `insert into pres_issues (project_id, category, title, detail, ask, severity, status, pic, target, created_by, updated_by, bidang, closed_at)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10, coalesce($11, 'Umum'), case when $7 = 'Selesai' then now() else null end) returning *`, vals)).rows[0];
     }
+    try { require('../lib/isu-cache').refreshSoon(); } catch (_) { /* pengingat lonceng menyusul */ }
     res.json({ ok: true, data: issueOut(row, req.user) });
   } catch (err) { next(err); }
 });
@@ -578,6 +579,7 @@ router.post('/api/pres/issues/:id/delete', requireUser, async (req, res, next) =
     if (!cur) return res.status(404).json({ ok: false, error: 'Isu tidak ditemukan.' });
     if (!scopeOk(req.user, cur.project_id)) return res.status(403).json({ ok: false, error: 'Anda tidak berhak menghapus isu ini.' });
     await db.query('delete from pres_issues where id = $1', [Number(req.params.id)]);
+    try { require('../lib/isu-cache').refreshSoon(); } catch (_) { /* abaikan */ }
     res.json({ ok: true });
   } catch (err) { next(err); }
 });

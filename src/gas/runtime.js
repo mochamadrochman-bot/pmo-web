@@ -1352,7 +1352,7 @@ function load() {
   htmlFiles.set('Visual3D', v3d.VISUAL3D_HTML);
   htmlFiles.set('Pep', pepMod.PEP_HTML);
   htmlFiles.set('Isu', isuMod.ISU_HTML);
-  for (const p of HTML_PATCHES.concat(v3d.HTML_PATCHES, pepMod.HTML_PATCHES, isuMod.HTML_PATCHES, require('./monthly-fin').HTML_PATCHES, require('./portal-v2').PORTAL_V2_PATCHES, require('./spotlight-v2').SPOTLIGHT_V2_PATCHES, require('./ktr-docs').HTML_PATCHES, require('./ktr-access').HTML_PATCHES, require('./library-v2').HTML_PATCHES, require('./pres-proj').HTML_PATCHES, require('./contract-fx').HTML_PATCHES, require('./cost-fx').HTML_PATCHES, require('./doc-mom').HTML_PATCHES, require('./doc-ins').HTML_PATCHES, require('./project-drive').HTML_PATCHES, require('./weekly-upload').HTML_PATCHES, require('./viewer-access').HTML_PATCHES, require('./report-noforecast').HTML_PATCHES, require('./weekly-fin').HTML_PATCHES, require('./exec-notstarted').HTML_PATCHES, require('./input-revisi').HTML_PATCHES, require('./ms-cpm-fix').HTML_PATCHES, require('./ms-cp-summary').HTML_PATCHES, require('./monthly-upload').HTML_PATCHES, require('./monthly-doc-fix').HTML_PATCHES, require('./monthly-delete').HTML_PATCHES)) {
+  for (const p of HTML_PATCHES.concat(v3d.HTML_PATCHES, pepMod.HTML_PATCHES, isuMod.HTML_PATCHES, require('./isu-weekly').HTML_PATCHES, require('./monthly-fin').HTML_PATCHES, require('./portal-v2').PORTAL_V2_PATCHES, require('./spotlight-v2').SPOTLIGHT_V2_PATCHES, require('./ktr-docs').HTML_PATCHES, require('./ktr-access').HTML_PATCHES, require('./library-v2').HTML_PATCHES, require('./pres-proj').HTML_PATCHES, require('./contract-fx').HTML_PATCHES, require('./cost-fx').HTML_PATCHES, require('./doc-mom').HTML_PATCHES, require('./doc-ins').HTML_PATCHES, require('./project-drive').HTML_PATCHES, require('./weekly-upload').HTML_PATCHES, require('./viewer-access').HTML_PATCHES, require('./report-noforecast').HTML_PATCHES, require('./weekly-fin').HTML_PATCHES, require('./exec-notstarted').HTML_PATCHES, require('./input-revisi').HTML_PATCHES, require('./ms-cpm-fix').HTML_PATCHES, require('./ms-cp-summary').HTML_PATCHES, require('./monthly-upload').HTML_PATCHES, require('./monthly-doc-fix').HTML_PATCHES, require('./monthly-delete').HTML_PATCHES)) {
     const src = htmlFiles.get(p.file);
     if (src && src.includes(p.find)) htmlFiles.set(p.file, src.replace(p.find, p.replace));
     else console.warn(JSON.stringify({ ev: 'gas_patch_miss', file: p.file }));
@@ -1407,7 +1407,8 @@ function load() {
     '\n;\n// ---- weekly-upload (server)\n' + require('./weekly-upload').WU_GS +
     '\n;\n// ---- weekly-fin (server)\n' + require('./weekly-fin').WFX_GS +
     '\n;\n// ---- exec-notstarted (server)\n' + require('./exec-notstarted').NS_GS +
-    '\n;\n// ---- monthly-delete (server)\n' + require('./monthly-delete').MDEL_GS;
+    '\n;\n// ---- monthly-delete (server)\n' + require('./monthly-delete').MDEL_GS +
+    '\n;\n// ---- isu-weekly (server)\n' + require('./isu-weekly').ISU_GS;
   const fnNames = new Set();
   const varNames = new Set();
   for (const m of code.matchAll(/^function\s+([A-Za-z_$][\w$]*)\s*\(/gm)) fnNames.add(m[1]);
@@ -1448,6 +1449,7 @@ function createScope(opts) {
     fx: () => require('../lib/fx').snapshot(),
     sena: () => require('../lib/sena').bridge,
     weeklyUp: () => require('../lib/weekly-upload').bridge,
+    isu: () => require('../lib/isu-cache').bridge,
   };
   const exported = factory(...GLOBAL_NAMES.map((n) => globals[n]), bridge);
   // Templat melihat fungsi/konstanta kode lama dan layanan global.
