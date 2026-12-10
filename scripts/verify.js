@@ -110,6 +110,39 @@ try {
   else ok('window.MSC (+fixStatus) termuat dari halaman Master Schedule hasil patch — sama dengan browser');
 } catch (e) { bad('cpm.js: ' + e.message); }
 
+console.log('5) Kepatuhan DESIGN.md (modul UI baru & Admin)');
+{
+  const uiTargets = [
+    'src/gas/pep.html',
+    'src/gas/isu.html',
+    'src/gas/persiapan.html',
+    'src/gas/prep-view.js',
+    'src/gas/gloss.js',
+    'src/gas/design-polish.js',
+    'views/layout.ejs',
+  ];
+  let designIssues = 0;
+  for (const rel of uiTargets) {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) continue;
+    const raw = fs.readFileSync(abs, 'utf8');
+    // Hapus blok definisi :root pada views/layout.ejs (tempat token biru resmi didefinisikan).
+    const scan = rel === 'views/layout.ejs' ? raw.replace(/:root\s*\{[\s\S]*?\}/, '') : raw;
+    const w800 = (scan.match(/font-weight\s*:\s*(800|900)\b/gi) || []).length;
+    // Warna biru hardcoded di luar fallback var(--..., #...)
+    const blueRaw = (scan.replace(/var\([^)]*\)/g, '').match(/#(0f5fa8|073b63|087fc1|38bdf8)\b/gi) || []).length;
+    if (w800 || blueRaw) {
+      designIssues++;
+      const parts = [];
+      if (w800) parts.push(`font-weight > 700 (${w800}×)`);
+      if (blueRaw) parts.push(`warna biru hardcoded (${blueRaw}×)`);
+      warns.push(`DESIGN.md · ${rel}: ${parts.join(', ')}`);
+    }
+  }
+  if (!designIssues) ok(uiTargets.length + ' berkas UI baru & Admin patuh DESIGN.md (0 warna biru hardcoded, 0 bobot > 700)');
+  else ok('pemeriksaan selesai (' + designIssues + ' berkas memiliki peringatan DESIGN.md — lihat di bawah)');
+}
+
 if (warns.length) { console.log('\nPeringatan (bukan kegagalan, tapi periksa bila halaman itu diubah):'); warns.forEach((w) => console.log('  ! ' + w)); }
 console.log('\n' + (fails.length ? `GAGAL: ${fails.length} masalah. Perbaiki sebelum commit.` : 'LOLOS: semua pemeriksaan otomatis berhasil. Lanjutkan uji di browser untuk fitur yang diubah.'));
 process.exit(fails.length ? 1 : 0);
