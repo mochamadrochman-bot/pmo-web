@@ -127,7 +127,64 @@ html:is([data-page="executive"],[data-page="dashboard"]) .milestones tbody tr:no
   background: var(--tint);
 }
 
-/* 6. Hormati preferensi pengurangan gerak */
+/* 6. Standar Banner Seragam (12 halaman *-hero.js: dimensi, h1, kontrol 38px & tombol aksi) */
+html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) {
+  min-height: 160px;
+  border-radius: 16px;
+  padding: 14px 24px 20px;
+}
+html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) h1 {
+  font-size: clamp(22px, 2.2vw, 28px) !important;
+  font-weight: 700 !important;
+  line-height: 1.18 !important;
+  letter-spacing: -.015em;
+  color: #fff;
+}
+html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(header.top,header.topbar) {
+  border-bottom: 1px solid rgba(255, 255, 255, .15);
+  gap: 8px;
+}
+html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(header.top,header.topbar) :is(.icon-btn,.pp-btn,.pmo-isi-trig,.dc-gl-btn,.epc-gl-btn,.ms-gl-btn,.pep-gl-btn,.v3d-gl-btn,.lv-gl-btn,.isu-gl-btn,.prp-gl-btn,.inp-gl-btn,.lib-gl-btn,.m5-gl-btn,.wk-gl-btn) {
+  min-height: 38px;
+  border-radius: 10px;
+}
+html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn,.prp-hbtn,.isu-hbtn) {
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn.pri,.prp-hbtn.pri,.isu-hbtn.pri) {
+  background: #fff;
+  color: var(--navy, #073b63);
+  border-color: #fff;
+  font-weight: 700;
+}
+html[data-theme="dark"].ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn.pri,.prp-hbtn.pri,.isu-hbtn.pri) {
+  background: var(--pri, #1f6db3);
+  color: #fff;
+  border-color: var(--pri, #1f6db3);
+}
+@media (min-width: 901px) {
+  html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) .hamb {
+    display: none !important;
+  }
+}
+@media (max-width: 760px) {
+  html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) {
+    min-height: 124px;
+    padding: 12px 16px 16px;
+    border-radius: 14px;
+  }
+}
+@media (pointer: coarse) {
+  html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn,.prp-hbtn,.isu-hbtn) {
+    min-height: 44px;
+  }
+}
+
+/* 7. Hormati preferensi pengurangan gerak */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
