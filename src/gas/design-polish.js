@@ -57,7 +57,77 @@ table tbody tr {
   transition: background-color .12s ease;
 }
 
-/* 5. Hormati preferensi pengurangan gerak */
+/* 5. Tahap 3B · Monthly Executive Review & Weekly Progress (tabel rapat & KPI) */
+/* 5a. Kartu KPI seragam tinggi & bobot konsisten 700 */
+html:is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .kpis {
+  align-items: stretch;
+}
+html:is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .kpi {
+  height: 100%;
+}
+html:is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .kpi .val,
+html:is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .kpi b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5b. Header tabel menempel (sticky) saat digulir di desktop (non-HP, non-presentasi, non-cetak) */
+@media screen and (min-width: 761px) {
+  html:not(.m-mode):not(.pp-open):is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .table-wrap:has(> table.projects, > table.milestones, > table.finance-table) {
+    max-height: 70vh;
+    overflow: auto;
+  }
+  html:not(.m-mode):not(.pp-open):is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .table-wrap > table.projects thead,
+  html:not(.m-mode):not(.pp-open):is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .table-wrap > table.milestones thead,
+  html:not(.m-mode):not(.pp-open):is([data-page="executive"],[data-page="dashboard"],[data-page="weekly"]) .table-wrap > table.finance-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    box-shadow: 0 1px 0 var(--line);
+  }
+}
+
+/* 5c. Baris Subtotal & Total lebih tegas + warna kelompok Pengembangan ikut tema (Sage/Mocha/Gelap) */
+html:is([data-page="executive"],[data-page="dashboard"]) .finance-table tfoot td {
+  background: var(--th);
+  color: var(--navy);
+  font-weight: 700;
+  border-top: 2px solid var(--pri);
+}
+html:is([data-page="executive"],[data-page="dashboard"]) tr.xg-tot td {
+  background: var(--soft);
+  color: var(--navy);
+  font-weight: 700;
+  border-top: 1.5px solid var(--line);
+  border-bottom: 2px solid var(--line);
+}
+html:is([data-page="executive"],[data-page="dashboard"]) tr.xg-h.xg-dev td {
+  border-left-color: var(--pri);
+  background: var(--soft);
+  color: var(--navy);
+}
+html:is([data-page="executive"],[data-page="dashboard"]) .xg-pill:not(.xg-rut),
+html:is([data-page="executive"],[data-page="dashboard"]) .xg-fin-bar:not(.ok):not(.warn):not(.bad) > i {
+  background: var(--pri);
+}
+html:is([data-page="executive"],[data-page="dashboard"]) .xg-card:not(.xg-rut),
+html:is([data-page="executive"],[data-page="dashboard"]) .xg-fin-card:not(.xg-rut) {
+  border-top-color: var(--pri);
+}
+html:is([data-page="executive"],[data-page="dashboard"]) .xg-la-h:not(.xg-rut) {
+  border-left-color: var(--pri);
+  background: var(--soft);
+}
+html:is([data-page="executive"],[data-page="dashboard"]) .xg-fin-pcttop b {
+  font-weight: 700;
+}
+html:is([data-page="executive"],[data-page="dashboard"]) .projects tbody tr:not(.xg-h):not(.xg-tot):hover td,
+html:is([data-page="executive"],[data-page="dashboard"]) .finance-table tbody tr:not(.xg-h):not(.xg-tot):hover td,
+html:is([data-page="executive"],[data-page="dashboard"]) .milestones tbody tr:not(.xg-h):hover td {
+  background: var(--tint);
+}
+
+/* 6. Hormati preferensi pengurangan gerak */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
