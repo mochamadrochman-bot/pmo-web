@@ -846,7 +846,7 @@ function render(){
 }
 
 /* ===== Presentasi Proyek Persiapan (10 Des): slide persiapan + susunan sendiri (kunci persiapan:<proyek>) ===== */
-const PRES_KINDS = [['pms', 'Milestone'], ['ped', 'Kesiapan Effective Date'], ['ptl', 'Timeline persiapan'], ['pag', 'Agenda persiapan']];
+const PRES_KINDS = [['pms', 'Milestone'], ['ped', 'Kesiapan Effective Date'], ['ptl', 'Timeline persiapan'], ['pag', 'Agenda persiapan'], ['pew', 'Early work']];
 function startPres(){
   if (!D) return;
   if (!window.pmoPresent || !window.pmoPresProj) { toast('Mode presentasi belum termuat. Muat ulang halaman.', true); return; }

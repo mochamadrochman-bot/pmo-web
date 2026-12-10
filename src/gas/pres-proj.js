@@ -282,9 +282,9 @@ html.m-mode #progBox{padding:12px}
 <script>
 (function(){
   if(window.pmoPresProj)return;
-  var KINDS=[['week','Ringkasan minggu terakhir'],['fin','Realisasi keuangan (cut-off bulanan)'],['la','3 Month Look Ahead'],['prog','Target akhir tahun (biaya & fisik)'],['pms','Proyek Persiapan: milestone'],['ped','Proyek Persiapan: kesiapan Effective Date'],['ptl','Proyek Persiapan: timeline'],['pag','Proyek Persiapan: agenda 3 minggu']];
-  var PREP={pms:1,ped:1,ptl:1,pag:1};
-  var SHORT={week:'Ringkasan minggu',fin:'Keuangan cut-off',la:'Look Ahead 3 bulan',prog:'Target akhir tahun',pms:'Persiapan · Milestone',ped:'Kesiapan ED',ptl:'Timeline persiapan',pag:'Agenda persiapan'};
+  var KINDS=[['week','Ringkasan minggu terakhir'],['fin','Realisasi keuangan (cut-off bulanan)'],['la','3 Month Look Ahead'],['prog','Target akhir tahun (biaya & fisik)'],['pms','Proyek Persiapan: milestone'],['ped','Proyek Persiapan: kesiapan Effective Date'],['ptl','Proyek Persiapan: timeline'],['pag','Proyek Persiapan: agenda 2 minggu'],['pew','Proyek Persiapan: early work']];
+  var PREP={pms:1,ped:1,ptl:1,pag:1,pew:1};
+  var SHORT={week:'Ringkasan minggu',fin:'Keuangan cut-off',la:'Look Ahead 3 bulan',prog:'Target akhir tahun',pms:'Persiapan · Milestone',ped:'Kesiapan ED',ptl:'Timeline persiapan',pag:'Agenda persiapan',pew:'Early work'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function fin(v){return v!==null&&v!==undefined&&isFinite(v)}
   function nf(v,d){return fin(v)?Number(v).toLocaleString('id-ID',{minimumFractionDigits:d||0,maximumFractionDigits:d||0}):'—'}
@@ -398,7 +398,7 @@ html.m-mode #progBox{padding:12px}
   /* objek slide untuk pmoPresent */
   function slide(x,opt){
     opt=opt||{};
-    return {title:opt.title||title(x),extra:!opt.title,scroll:x.kind==='la'||x.kind==='ptl'||x.kind==='pag',dw:x.kind==='la'||x.kind==='fin'||x.kind==='ptl'||x.kind==='pag'?1320:1280,
+    return {title:opt.title||title(x),extra:!opt.title,scroll:x.kind==='la',dw:x.kind==='la'||x.kind==='fin'?1320:1280,
       html:'<div class="pjx" data-pj="'+esc(x.project)+'"><div class="pjx-load">Memuat '+esc((SHORT[x.kind]||'slide').toLowerCase())+' '+esc(x.title||x.project)+'…</div></div>',
       after:function(card){var box=card.querySelector('.pjx');if(!box)return;
         load(x.project,x.kind).then(function(r){box.innerHTML=render(x.kind,r&&r.data,(r&&r.project)||{name:x.title||x.project});try{window.dispatchEvent(new Event('resize'))}catch(e){}})

@@ -371,6 +371,16 @@ module.exports.overall = overall;
 /** Ringkasan paket untuk halaman Proyek Persiapan (milestone direksi). */
 module.exports.summary = async function summary(pid) {
   const t = today();
-  return (await loadAll(pid)).map((x) => shape(x, t)).map((p) => ({ id: p.id, name: p.name, status: p.status, statusLabel: p.statusLabel, actual: p.actual, plan: p.planNow, deviation: p.deviation, lastEw: p.lastEw }));
+  // Ringkasan untuk halaman & slide Proyek Persiapan (slide Early work memakai seri kurva S dan status izin).
+  return (await loadAll(pid)).map((x) => shape(x, t)).map((p) => {
+    const last = p.weekly[p.weekly.length - 1] || null;
+    return {
+      id: p.id, name: p.name, status: p.status, statusLabel: p.statusLabel, statusNote: p.statusNote || '', actual: p.actual, plan: p.planNow, deviation: p.deviation, lastEw: p.lastEw,
+      pelaksana: p.pelaksana || '', planStart: p.planStart, planEnd: p.planEnd, actStart: p.actStart, ewNow: p.ewNow,
+      permitOk: p.permitOk, permitDone: p.permitDone, permitTotal: p.permits.length,
+      lastRange: last ? last.range : null, kendala: last ? (last.kendala || '') : '',
+      planSeries: p.plan, actSeries: p.weekly.map((w) => ({ ew: w.ew, pct: w.actual })),
+    };
+  });
 };
 module.exports.ewOf = ewOf;
