@@ -49,7 +49,7 @@ html[data-theme=dark]{--lk-ok:#36c48c;--lk-ok-bg:#12382c;--lk-warn:#f5b942;--lk-
 .vov{max-width:860px;margin:0 auto;display:grid;gap:14px}
 .vov-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--lk-shadow)}
 .vov-kicker{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pri-ink);margin-bottom:6px}
-.vov-title{font-size:20px;font-weight:800;color:var(--navy);margin:0 0 8px;line-height:1.3}
+.vov-title{font-size:20px;font-weight:700;color:var(--navy);margin:0 0 8px;line-height:1.3}
 .vov-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:14px}
 .vov-note{font-size:12.5px;color:var(--ink);background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:14px}
 .vov-acts{display:flex;gap:8px;flex-wrap:wrap}

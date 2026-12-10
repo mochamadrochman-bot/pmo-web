@@ -32,7 +32,7 @@ const WKDV_CSS = String.raw`<style id="wkdv-css">
 .wkdv-c.wkdv-on{box-shadow:inset 0 0 0 2px var(--pri,#0f5fa8)}
 .wkdv-wk{font-size:11px;font-weight:700;color:var(--ink,#16324a)}
 .wkdv-c.wkdv-on .wkdv-wk{color:var(--pri,#0f5fa8)}
-.wkdv-dv{font-size:17px;font-weight:800;line-height:1.2;margin:3px 0 4px;white-space:nowrap}
+.wkdv-dv{font-size:17px;font-weight:700;line-height:1.2;margin:3px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wkdv-dv small{font-size:10px;font-weight:600}
 .wkdv-pr{font-size:10.5px;line-height:1.55;color:var(--ink,#16324a)}
 .wkdv-pr b{font-weight:600}
@@ -43,7 +43,7 @@ const WKDV_CSS = String.raw`<style id="wkdv-css">
 :root[data-theme="dark"] .wkdv-c.wkdv-ok{background:rgba(79,209,160,.14);color:#4fd1a0}
 :root[data-theme="dark"] .wkdv-c.wkdv-wr{background:rgba(251,191,36,.14);color:#fbbf24}
 :root[data-theme="dark"] .wkdv-c.wkdv-bd{background:rgba(248,113,113,.15);color:#f87171}
-:root[data-theme="dark"] .wkdv-c.wkdv-on{box-shadow:inset 0 0 0 2px #38bdf8}
+:root[data-theme="dark"] .wkdv-c.wkdv-on{box-shadow:inset 0 0 0 2px var(--pri-ink,#8fcaf6)}
 :root[data-theme="dark"] .wkdv-wk,:root[data-theme="dark"] .wkdv-pr{color:#e3ecf4}
 :root[data-theme="dark"] .wkdv-c.wkdv-on .wkdv-wk{color:#7dd3fc}
 :root[data-theme="dark"] .wkdv-ar.up{color:#4fd1a0}:root[data-theme="dark"] .wkdv-ar.down{color:#f87171}

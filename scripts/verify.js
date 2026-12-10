@@ -119,6 +119,10 @@ console.log('5) Kepatuhan DESIGN.md (modul UI baru & Admin)');
     'src/gas/prep-view.js',
     'src/gas/gloss.js',
     'src/gas/design-polish.js',
+    'src/gas/portal-v2.js',
+    'src/gas/weekly-devcards.js',
+    'src/gas/library-v2.js',
+    'src/gas/visual3d.html',
     'views/layout.ejs',
   ];
   let designIssues = 0;
@@ -126,8 +130,10 @@ console.log('5) Kepatuhan DESIGN.md (modul UI baru & Admin)');
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) continue;
     const raw = fs.readFileSync(abs, 'utf8');
-    // Hapus blok definisi :root pada views/layout.ejs (tempat token biru resmi didefinisikan).
-    const scan = rel === 'views/layout.ejs' ? raw.replace(/:root\s*\{[\s\S]*?\}/, '') : raw;
+    // Kecualikan blok definisi token tema resmi (:root di layout.ejs, html.pv2{...} di portal-v2.js).
+    let scan = raw;
+    if (rel === 'views/layout.ejs') scan = scan.replace(/:root\s*\{[\s\S]*?\}/, '');
+    if (rel === 'src/gas/portal-v2.js') scan = scan.replace(/html\.pv2(?:\[data-theme="dark"\])?\{[^}]*\}/g, '');
     const w800 = (scan.match(/font-weight\s*:\s*(800|900)\b/gi) || []).length;
     // Warna biru hardcoded di luar fallback var(--..., #...)
     const blueRaw = (scan.replace(/var\([^)]*\)/g, '').match(/#(0f5fa8|073b63|087fc1|38bdf8)\b/gi) || []).length;
