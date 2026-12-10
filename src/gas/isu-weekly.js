@@ -8,8 +8,8 @@
  *     bidang yang sama (label "Isu Manajemen") yang tercentang untuk Week itu.
  *   - Mitigasi risiko: rencana tindak lanjut isu tersebut beserta progresnya.
  *   - Issue K3 (kotak HSE): isu bidang K3.
- *   - Bagian baru "Rekap isu minggu ini" (#sec-isu): terbuka awal/akhir Week, baru, selesai, update tercatat vs jadwal,
- *     tabel per isu, grafik kumulatif per Week. Tersembunyi bila proyek belum punya isu.
+ *   - Bagian baru "Rekap isu minggu ini" (#sec-isu): tabel isu (status awal → akhir Week, update vs jadwal, progres; kartu angka & grafik dihapus 10 Des),
+ *     Tersembunyi bila proyek belum punya isu.
  *   Data: GET /api/isu/weekly?project=&week= (routes/isu.js). Week yang lewat >7 hari memakai salinan tersimpan.
  * Input Progress Mingguan: tiap bidang menampilkan isu terbukanya dengan centang (default tercentang);
  *   menghilangkan centang = tidak tampil di Weekly Week itu (POST /api/isu/weekly/include, tersimpan langsung).
@@ -72,27 +72,16 @@ html[data-theme="dark"] .wki-b.bad{color:#f87171}html[data-theme="dark"] .wki-b.
 .wki-act:first-of-type{border-top:0}
 .wki-orig{color:var(--ink,#132b43)}
 #sec-isu .pb{display:flex;flex-direction:column;gap:14px}
-.wki-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.wki-kpi div{padding:10px 12px;border-radius:12px;background:var(--tint,#f2f6fa);border:1px solid var(--line,#e0e8f0)}
-.wki-kpi small{display:block;font-size:11px;color:var(--muted,#6f8296);font-weight:600}
-.wki-kpi b{display:block;font-size:20px;font-weight:800;color:var(--navy,#0b3a66);font-variant-numeric:tabular-nums}
-.wki-kpi em{font-style:normal;font-size:11px;color:var(--muted,#6f8296)}
-.wki-two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px;align-items:start}
 .wki-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .wki-tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6f8296);padding:7px 8px;border-bottom:1px solid var(--line,#e0e8f0)}
 .wki-tbl td{padding:8px;border-bottom:1px solid var(--line,#e0e8f0);vertical-align:top}
 .wki-tbl td b{color:var(--navy,#0b3a66)}
 .wki-tbl small{display:block;color:var(--muted,#6f8296);font-size:11px}
 .wki-tbl .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wki-chart{border:1px solid var(--line,#e0e8f0);border-radius:12px;padding:10px 12px}
-.wki-chart h4{margin:0 0 6px;font-size:12.5px;color:var(--navy,#0b3a66)}
-.wki-chart svg{width:100%;height:auto;display:block}
-.wki-lg{display:flex;gap:12px;font-size:11px;color:var(--muted,#6f8296);margin-top:4px}
-.wki-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.wki-tbl td:nth-child(2){white-space:nowrap}
 .wki-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted,#6f8296)}
 .wki-foot a{color:var(--pri-ink,#0f5fa8);font-weight:600;text-decoration:none}
 .wki-foot a:hover{text-decoration:underline}
-@media (max-width:900px){.wki-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.wki-two{grid-template-columns:1fr}}
 </style>`;
 
 const WKI_SECTION = `<section id="sec-isu" class="anchor" hidden>
@@ -163,17 +152,6 @@ const WKI_JS = String.raw`<script id="wki-js">
       recap();
     }finally{setTimeout(function(){mute.forEach(function(n){n.__wkiBusy=false})},0)}
   }
-  function chart(S){
-    if(!S||S.length<2)return '';
-    var W=320,H=150,pl=26,pb=20,pt=8,mx=Math.max(1,Math.max.apply(null,S.map(function(s){return Math.max(s.open,s.closed)})));
-    var bw=(W-pl-6)/S.length,y=function(v){return pt+(H-pt-pb)*(1-v/mx)};
-    var bars=S.map(function(s,i){var x=pl+i*bw+bw*.18,h=(H-pb)-y(s.open);return '<rect x="'+x.toFixed(1)+'" y="'+y(s.open).toFixed(1)+'" width="'+(bw*.64).toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="2" fill="#f59e0b" opacity=".85"><title>Week '+s.week+': '+s.open+' terbuka</title></rect>'}).join('');
-    var line=S.map(function(s,i){return (i?'L':'M')+(pl+i*bw+bw/2).toFixed(1)+' '+y(s.closed).toFixed(1)}).join(' ');
-    var dots=S.map(function(s,i){return '<circle cx="'+(pl+i*bw+bw/2).toFixed(1)+'" cy="'+y(s.closed).toFixed(1)+'" r="2.6" fill="#10b981"><title>Week '+s.week+': '+s.closed+' selesai kumulatif</title></circle>'}).join('');
-    var step=Math.max(1,Math.ceil(S.length/8)),lb=S.map(function(s,i){return i%step&&i!==S.length-1?'':'<text x="'+(pl+i*bw+bw/2).toFixed(1)+'" y="'+(H-5)+'" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">W'+s.week+'</text>'}).join('');
-    var ax='<text x="'+(pl-6)+'" y="'+(y(mx)+3).toFixed(1)+'" font-size="9" text-anchor="end" fill="currentColor" opacity=".7">'+mx+'</text><text x="'+(pl-6)+'" y="'+(y(0)+3).toFixed(1)+'" font-size="9" text-anchor="end" fill="currentColor" opacity=".7">0</text><line x1="'+pl+'" x2="'+W+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="currentColor" opacity=".2"/>';
-    return '<div class="wki-chart"><h4>Kumulatif per Week</h4><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Isu terbuka akhir Week dan selesai kumulatif" style="color:var(--muted,#6f8296)">'+ax+bars+'<path d="'+line+'" fill="none" stroke="#10b981" stroke-width="2"/>'+dots+lb+'</svg><div class="wki-lg"><span><i style="background:#f59e0b"></i>Terbuka akhir Week</span><span><i style="background:#10b981"></i>Selesai kumulatif</span></div></div>';
-  }
   function recap(){
     var sec=$('sec-isu'),body=$('wkiBody'),nav=document.querySelector('[data-wki-nav]');if(!sec||!body)return;
     var has=!!(D&&D.baseline&&D.recap&&(D.items.length||D.recap.openStart||D.recap.closed));
@@ -181,20 +159,15 @@ const WKI_JS = String.raw`<script id="wki-js">
     if(!has){body.innerHTML='';return}
     var R=D.recap;
     $('wkiHint').textContent='Week '+D.week+' · '+fd(D.range.from)+' – '+fd(D.range.to)+(D.locked?' · salinan tersimpan':'');
-    var k='<div class="wki-kpi">'
-      +'<div><small>Terbuka awal Week</small><b>'+R.openStart+'</b></div>'
-      +'<div><small>Isu baru</small><b>'+R.added+'</b></div>'
-      +'<div><small>Selesai</small><b>'+R.closed+'</b></div>'
-      +'<div><small>Terbuka akhir Week</small><b>'+R.openEnd+'</b></div>'
-      +'<div><small>Update tercatat</small><b>'+R.updates+'</b><em>jadwal ±'+R.expected+'</em></div></div>';
     var rows=D.items.map(function(i){
       return '<tr><td><b>'+esc(i.title)+'</b><small>'+esc(i.bidang)+' · '+esc(i.severity)+(i.isNew?' · baru':'')+(i.included?'':' · tidak ditampilkan di Concern')+'</small>'+(i.lastProgress?'<small>'+esc(i.lastProgress)+'</small>':'')+'</td>'
         +'<td>'+(i.statusStart?st(i.statusStart):'<span class="wki-b">Baru</span>')+' → '+st(i.statusEnd)+'</td>'
         +'<td class="num">'+i.updates+(i.expected?' / '+i.expected:'')+'</td><td class="num">'+(i.progress==null?'—':pg(i.progress))+'</td></tr>';
     }).join('');
     var tbl=rows?'<div style="overflow-x:auto"><table class="wki-tbl"><thead><tr><th>Isu</th><th>Status awal → akhir</th><th class="num">Update</th><th class="num">Progres</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p style="margin:0;color:var(--muted,#6f8296);font-size:13px">Tidak ada isu terbuka pada Week ini.</p>';
-    body.innerHTML=k+'<div class="wki-two"><div>'+tbl+'</div>'+chart(D.series)+'</div>'
-      +'<div class="wki-foot"><span>Sumber: Isu Manajemen. Update tercatat dibandingkan jadwal update menurut tingkat isu.'+(D.locked?' Week ini sudah disalin, jadi perubahan isu sesudahnya tidak mengubah rekap.':'')+'</span><a href="'+esc(link(''))+'" target="_top">Buka Isu Manajemen →</a></div>';
+    // 10 Des: kartu angka (terbuka awal/akhir, baru, selesai, update) dan grafik kumulatif dihapus atas permintaan pemilik; cukup tabel isu.
+    body.innerHTML=tbl
+      +'<div class="wki-foot"><span>Sumber: Isu Manajemen. Kolom Update: update tercatat / jadwal update menurut tingkat isu.'+(D.locked?' Week ini sudah disalin, jadi perubahan isu sesudahnya tidak mengubah rekap.':'')+'</span><a href="'+esc(link(''))+'" target="_top">Buka Isu Manajemen →</a></div>';
   }
   function watch(id){var el=$(id);if(el&&window.MutationObserver)new MutationObserver(function(){if(!el.__wkiBusy)sched()}).observe(el,{childList:true})}
   function start(){watch('concerns');watch('mitigations');watch('k3issue');var s=$('weekSelect');if(s)s.addEventListener('change',sched);sched()}
