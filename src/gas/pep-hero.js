@@ -83,6 +83,7 @@ html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn{
 }
 html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.ok{background:#10b981!important;border-color:#10b981!important;color:#fff!important}
 html.ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.pri{background:#fff!important;border-color:#fff!important;color:var(--navy,#0b3a66)!important;font-weight:700}
+html[data-theme="dark"].ex-hero-hdr #pepHero .pep-hero-acts .pep-hbtn.pri{background:var(--pri,#1f6db3)!important;border-color:var(--pri,#1f6db3)!important;color:#fff!important}
 html.ex-hero-hdr :is(#pepHero,#exStuckHost) header.top .icon-btn{width:38px;border-radius:11px}
 html.ex-hero-hdr :is(#pepHero,#exStuckHost) header.top .icon-btn:hover,
 html.ex-hero-hdr :is(#pepHero,#exStuckHost) header.top .ntf-wrap>button:hover,

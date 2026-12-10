@@ -117,10 +117,20 @@ html.ex-hero-hdr #m5Hero .m5-hero-acts>#docx{
   background:#fff!important;border-color:#fff!important;color:var(--navy,#0b3a66)!important;
   font-weight:700!important;box-shadow:0 4px 14px rgba(0,0,0,.16)!important;
 }
+html[data-theme="dark"].ex-hero-hdr #m5Hero .m5-hero-acts>#btnPpt,
+html[data-theme="dark"].ex-hero-hdr #m5Hero .m5-hero-acts>#xlsx,
+html[data-theme="dark"].ex-hero-hdr #m5Hero .m5-hero-acts>#docx{
+  background:var(--pri,#1f6db3)!important;border-color:var(--pri,#1f6db3)!important;color:#fff!important;
+}
 html.ex-hero-hdr #m5Hero .m5-hero-acts>#btnPpt:hover:not(:disabled),
 html.ex-hero-hdr #m5Hero .m5-hero-acts>#xlsx:hover:not(:disabled),
 html.ex-hero-hdr #m5Hero .m5-hero-acts>#docx:hover:not(:disabled){
   background:#eaf4ff!important;
+}
+html[data-theme="dark"].ex-hero-hdr #m5Hero .m5-hero-acts>#btnPpt:hover:not(:disabled),
+html[data-theme="dark"].ex-hero-hdr #m5Hero .m5-hero-acts>#xlsx:hover:not(:disabled),
+html[data-theme="dark"].ex-hero-hdr #m5Hero .m5-hero-acts>#docx:hover:not(:disabled){
+  background:var(--pri,#1f6db3)!important;filter:brightness(1.12);
 }
 html.ex-hero-hdr[data-accent="sage"]:not([data-theme="dark"]) #m5Hero .m5-hero-acts>:is(#btnPpt,#xlsx,#docx):hover:not(:disabled){background:#E3EED4!important}
 html.ex-hero-hdr[data-accent="mocha"]:not([data-theme="dark"]) #m5Hero .m5-hero-acts>:is(#btnPpt,#xlsx,#docx):hover:not(:disabled){background:#EDE3D4!important}

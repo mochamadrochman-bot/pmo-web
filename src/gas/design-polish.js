@@ -161,10 +161,15 @@ html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHe
   border-color: #fff;
   font-weight: 700;
 }
-html[data-theme="dark"].ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn.pri,.prp-hbtn.pri,.isu-hbtn.pri) {
-  background: var(--pri, #1f6db3);
-  color: #fff;
-  border-color: var(--pri, #1f6db3);
+html[data-theme="dark"].ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn.pri,.prp-hbtn.pri,.isu-hbtn.pri,#btnPpt,#xlsx,#docx) {
+  background: var(--pri, #1f6db3) !important;
+  color: #fff !important;
+  border-color: var(--pri, #1f6db3) !important;
+}
+html[data-theme="dark"].ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) :is(.pep-hbtn.pri,.prp-hbtn.pri,.isu-hbtn.pri,#btnPpt,#xlsx,#docx):hover:not(:disabled) {
+  background: var(--pri, #1f6db3) !important;
+  color: #fff !important;
+  filter: brightness(1.12);
 }
 @media (min-width: 901px) {
   html.ex-hero-hdr:not(.pv2) :is(#dcHero,#epcHero,#inpHero,#isuHero,#libHero,#lvHero,#m5Hero,#pepHero,#prepHero,#v3dHero,#desk>.hero,.content>.hero) .hamb {
