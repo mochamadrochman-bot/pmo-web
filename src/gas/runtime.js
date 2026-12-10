@@ -46,15 +46,15 @@ const EXEC_BRIEF_NARR_JS = `(function(){
       '.xbn-memo{font-size:14px;line-height:1.7;color:var(--ink,#1e293b);padding:2px 0}',
       '.xbn-memo p{margin:0 0 11px}.xbn-memo p:last-child{margin-bottom:0}',
       '.xbn-memo ul{margin:6px 0 10px 18px;padding:0}.xbn-memo li{margin-bottom:6px}',
-      '.xbn-done{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;background:rgba(15,138,95,.12);color:#0f8a5f;font-weight:700;font-size:12px;margin-right:6px}',
-      '.xbn-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:#0f5fa8;margin-right:4px}',
-      '.xbn-tag.rut{background:#0f8a5f}',
+      '.xbn-done{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;background:var(--ok-bg,#dcf5e9);color:var(--ok,#14724f);font-weight:700;font-size:12px;margin-right:6px}',
+      '.xbn-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--pri,#0f5fa8);margin-right:4px}',
+      '.xbn-tag.rut{background:var(--ok,#14724f)}',
       '#briefBox.xb{padding:18px 20px!important}',
       '#xbExec{padding:16px 20px 14px!important;box-sizing:border-box}',
       '@media (max-width:640px){#xbExec{padding:14px 14px 12px!important}}',
-      '.xbn-h{margin:14px 0 8px!important}.xbn-h:first-child{margin-top:0!important}.xbn-h .xbn-tag{font-size:13.5px;padding:4px 12px}.xbn-memo a{color:var(--pri,#0f5fa8);font-weight:700;text-decoration:underline;text-underline-offset:3px}',
-      '.xv{font-weight:800}.xv.g{color:#16875d}.xv.w{color:#b45309}.xv.b{color:#b42318}.xv.f{color:var(--pri,#0f5fa8)}.xv.p{color:inherit}',
-      '[data-theme=dark] .xv.g{color:#4ade80}[data-theme=dark] .xv.w{color:#fbbf24}[data-theme=dark] .xv.b{color:#f87171}[data-theme=dark] .xv.f,[data-theme=dark] .xbn-memo a{color:#7cc4ff}',
+      '.xbn-h{margin:14px 0 8px!important}.xbn-h:first-child{margin-top:0!important}.xbn-h .xbn-tag{font-size:13.5px;padding:4px 12px}.xbn-memo a{color:var(--pri-ink,var(--pri,#0f5fa8));font-weight:700;text-decoration:underline;text-underline-offset:3px}',
+      '.xv{font-weight:700;font-variant-numeric:tabular-nums}.xv.g{color:var(--ok,#14724f)}.xv.w{color:var(--warn,#8f6100)}.xv.b{color:var(--bad,#c0302f)}.xv.f{color:var(--pri-ink,var(--pri,#0f5fa8))}.xv.p{color:inherit}',
+      '[data-theme=dark] .xv.g{color:var(--ok,#4fd1a0)}[data-theme=dark] .xv.w{color:var(--warn,#f0c35a)}[data-theme=dark] .xv.b{color:var(--bad,#ff8c86)}[data-theme=dark] .xv.f,[data-theme=dark] .xbn-memo a{color:var(--pri-ink,#8fcaf6)}',
       '.xbn-wrap .xb-act{margin-top:2px}',
       '.xbn-wrap .xb-foot{margin-top:2px;padding-top:10px;border-top:1px solid var(--line,#e2e8f0)}'
     ].join('');
@@ -1354,7 +1354,7 @@ function load() {
   htmlFiles.set('Pep', pepMod.PEP_HTML);
   htmlFiles.set('Isu', isuMod.ISU_HTML);
   htmlFiles.set('Persiapan', prepMod.PREP_HTML);
-  for (const p of HTML_PATCHES.concat(v3d.HTML_PATCHES, pepMod.HTML_PATCHES, isuMod.HTML_PATCHES, require('./isu-weekly').HTML_PATCHES, prepMod.HTML_PATCHES, require('./prep-view').HTML_PATCHES, require('./gloss').HTML_PATCHES, require('./prep-status').HTML_PATCHES, require('./monthly-fin').HTML_PATCHES, require('./portal-v2').PORTAL_V2_PATCHES, require('./spotlight-v2').SPOTLIGHT_V2_PATCHES, require('./ktr-docs').HTML_PATCHES, require('./ktr-access').HTML_PATCHES, require('./library-v2').HTML_PATCHES, require('./pres-proj').HTML_PATCHES, require('./contract-fx').HTML_PATCHES, require('./cost-fx').HTML_PATCHES, require('./doc-mom').HTML_PATCHES, require('./doc-ins').HTML_PATCHES, require('./project-drive').HTML_PATCHES, require('./weekly-upload').HTML_PATCHES, require('./viewer-access').HTML_PATCHES, require('./report-noforecast').HTML_PATCHES, require('./weekly-fin').HTML_PATCHES, require('./exec-notstarted').HTML_PATCHES, require('./input-revisi').HTML_PATCHES, require('./ms-cpm-fix').HTML_PATCHES, require('./ms-cp-summary').HTML_PATCHES, require('./monthly-upload').HTML_PATCHES, require('./monthly-doc-fix').HTML_PATCHES, require('./monthly-delete').HTML_PATCHES)) {
+  for (const p of HTML_PATCHES.concat(v3d.HTML_PATCHES, pepMod.HTML_PATCHES, isuMod.HTML_PATCHES, require('./isu-weekly').HTML_PATCHES, prepMod.HTML_PATCHES, require('./prep-view').HTML_PATCHES, require('./gloss').HTML_PATCHES, require('./design-polish').HTML_PATCHES, require('./prep-status').HTML_PATCHES, require('./monthly-fin').HTML_PATCHES, require('./portal-v2').PORTAL_V2_PATCHES, require('./spotlight-v2').SPOTLIGHT_V2_PATCHES, require('./ktr-docs').HTML_PATCHES, require('./ktr-access').HTML_PATCHES, require('./library-v2').HTML_PATCHES, require('./pres-proj').HTML_PATCHES, require('./contract-fx').HTML_PATCHES, require('./cost-fx').HTML_PATCHES, require('./doc-mom').HTML_PATCHES, require('./doc-ins').HTML_PATCHES, require('./project-drive').HTML_PATCHES, require('./weekly-upload').HTML_PATCHES, require('./viewer-access').HTML_PATCHES, require('./report-noforecast').HTML_PATCHES, require('./weekly-fin').HTML_PATCHES, require('./exec-notstarted').HTML_PATCHES, require('./input-revisi').HTML_PATCHES, require('./ms-cpm-fix').HTML_PATCHES, require('./ms-cp-summary').HTML_PATCHES, require('./monthly-upload').HTML_PATCHES, require('./monthly-doc-fix').HTML_PATCHES, require('./monthly-delete').HTML_PATCHES)) {
     const src = htmlFiles.get(p.file);
     if (src && src.includes(p.find)) htmlFiles.set(p.file, src.replace(p.find, p.replace));
     else console.warn(JSON.stringify({ ev: 'gas_patch_miss', file: p.file }));
