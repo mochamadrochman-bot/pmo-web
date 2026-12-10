@@ -475,6 +475,57 @@ const EXEC_JS = String.raw`<script>
 })();
 </script>`;
 
+const PORTAL_JS = String.raw`<script>
+/* Proyek Persiapan · Portal (Tahap 4, 10 Des): baris "Tahap persiapan" di bawah kartu ringkasan, dan label induk
+   "Persiapan, target ED …" pada sub-proyek yang induknya masih Persiapan. Data: /api/persiapan (src/gas/prep-status.js). */
+(function(){
+  var M=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function fd(s){if(!s)return '—';var t=String(s).split('-');return Number(t[2])+' '+M[Number(t[1])-1]+' '+t[0]}
+  function base(){return (typeof appUrl!=='undefined'&&appUrl)||'/app'}
+  function key(s){return String(s||'').toUpperCase().replace(/^PROYEK\s+/,'').replace(/\s+/g,' ').trim()}
+  var css=document.createElement('style');css.textContent=
+    '.pst-pp{margin:0 0 22px}.pst-pp h3{margin:0 0 10px;font:700 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0f5fa8}'+
+    '.pst-pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}'+
+    '.pst-pp a.c{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:var(--v-card,#fff);border:1px solid var(--v-line,#e0e8f0);border-left:5px solid #d97706;border-radius:16px;padding:14px 18px;box-shadow:0 6px 20px rgba(0,0,0,.06);color:var(--v-ink,#132b43)}'+
+    '.pst-pp a.c:hover{box-shadow:0 10px 26px rgba(0,0,0,.1)}'+
+    '.pst-pp .tg{align-self:flex-start;font:700 11px/1 Inter,system-ui,sans-serif;padding:4px 9px;border-radius:99px;background:#fff4e0;color:#8a5a12}'+
+    '.pst-pp b{font-size:16px}.pst-pp small{font-size:12.5px;color:var(--v-mut,#5b7085)}'+
+    '.pst-pp .lv{font-weight:700}.pst-pp .lv.aman,.pst-pp .lv.siap{color:#15803d}.pst-pp .lv.waspada{color:#b45309}.pst-pp .lv.berisiko{color:#c0302f}'+
+    '.pst-pp .go{font-size:12.5px;font-weight:700;color:#0f5fa8}';
+  document.head.appendChild(css);
+  var prep=null;
+  function lvText(s){if(!s)return '';if(s.level==='siap')return 'Semua syarat terpenuhi';if(s.slack==null)return 'Cadangan belum bisa dihitung';return s.slack>=0?'Cadangan '+s.slack+' hari':'Perkiraan lewat '+(-s.slack)+' hari'}
+  function paint(){
+    if(!prep)return;
+    var host=document.getElementById('vSum')||document.getElementById('heroKpis');if(!host||!host.parentNode)return;
+    var box=document.getElementById('pstPortalPrep');
+    if(!prep.length){if(box)box.remove();return}
+    if(!box){box=document.createElement('section');box.id='pstPortalPrep';box.className='pst-pp';host.parentNode.insertBefore(box,host.nextSibling)}
+    box.innerHTML='<h3>Tahap persiapan · menuju Effective Date</h3><div class="pst-pp-grid">'+prep.map(function(p){var s=p.summary||{};
+      return '<a class="c" href="'+base()+'?page=persiapan&project='+encodeURIComponent(p.project)+'"><span class="tg">Persiapan, target ED '+esc(fd(p.targetEd))+'</span><b>'+esc(p.name)+'</b>'
+        +'<small><span class="lv '+esc(s.level||'')+'">'+esc(lvText(s))+'</span>'+(s.perkiraan?' · perkiraan ED '+esc(fd(s.perkiraan))+(s.sementara?' (sementara)':''):'')+(s.syaratTotal!=null?' · '+s.syaratDone+' dari '+s.syaratTotal+' syarat':'')+'</small>'
+        +'<span class="go">Buka Proyek Persiapan →</span></a>'}).join('')+'</div>';
+  }
+  function label(){
+    var el=document.getElementById('v20Par');if(!el||el.hidden||!prep||!prep.length)return;
+    var t=el.textContent||'';if(t.indexOf('Persiapan')>=0)return;
+    var nm=key(t.replace(/^Sub-proyek\s*·\s*/,''));
+    var p=prep.find(function(x){return key(x.name)===nm});
+    if(p)el.textContent=t+' · Persiapan, target ED '+fd(p.targetEd);
+  }
+  function load(){
+    fetch('/api/persiapan',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
+      prep=((j&&j.ok&&j.data&&j.data.projects)||[]).filter(function(p){return p.lifecycle&&p.lifecycle.stage==='PERSIAPAN'});
+      paint();label();
+      var el=document.getElementById('v20Par');if(el&&window.MutationObserver)new MutationObserver(label).observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    }).catch(function(){prep=[]});
+  }
+  var tries=0;(function wait(){if(document.getElementById('vSum')||document.getElementById('heroKpis')||tries>40){load();return}tries++;setTimeout(wait,250)})();
+  setInterval(function(){if(prep&&prep.length&&!document.getElementById('pstPortalPrep'))paint()},2000);
+})();
+</script>`;
+
 const HTML_PATCHES = [
   // Tambah/Edit Proyek: dipasang sebelum init() supaya tombol yang diikat init() memakai fungsi yang sudah dibungkus.
   {
@@ -494,6 +545,8 @@ const HTML_PATCHES = [
     find: "  if(L.stage==='SELESAI'||L.stage==='DITUTUP'){cls='done';icon='✓';",
     replace: "  if(L.stage==='PERSIAPAN'){cls='';icon='i';parts.push('<b>Proyek tahap Persiapan</b> · Effective Date belum dikonfirmasi; input mingguan dibuka setelahnya. <a href=\"'+((typeof appUrl!=='undefined'&&appUrl)||'/app')+'?page=persiapan&project='+encodeURIComponent(data.projectId||data.project||'')+'\">Proyek Persiapan</a>')}\n  if(L.stage==='SELESAI'||L.stage==='DITUTUP'){cls='done';icon='✓';",
   },
+  // Portal: baris Tahap persiapan + label induk Persiapan pada sub-proyek.
+  { file: 'Portal', find: '</body>', replace: PORTAL_JS + '\n</body>' },
   { file: 'ExecutiveDashboard', find: '\n</body></html>', replace: '\n' + EXEC_JS + '\n</body></html>' },
 ];
 

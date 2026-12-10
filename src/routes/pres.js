@@ -127,7 +127,7 @@ function allowedProjects(u) {
 }
 
 function keyProjectId(key, fallbackKey) {
-  const fromKey = (k) => (String(k || '').startsWith('weekly:') ? resolveProjectId(String(k).slice(7)) : '');
+  const fromKey = (k) => (isProjKey(k) ? resolveProjectId(String(k).slice(String(k).indexOf(':') + 1)) : '');
   return fromKey(key) || fromKey(fallbackKey) || '';
 }
 
@@ -135,7 +135,7 @@ function canManageSet(u, key, fallbackKey) {
   if (isAdmin(u)) return true;
   if (!isInputOrPic(u)) return false;
   if (key === 'executive') return allowedProjects(u).length > 0;
-  if (String(key || '').startsWith('weekly:')) {
+  if (isProjKey(key)) {
     const pid = keyProjectId(key, fallbackKey);
     return !!(pid && scopeOk(u, pid));
   }
@@ -164,7 +164,9 @@ function onlyManager(req, res, next) {
 }
 const PROJ_KINDS = ['week', 'fin', 'la', 'prog', 'pms', 'ped', 'ptl', 'pag']; // p*: Proyek Persiapan (src/gas/prep-view.js)
 const bad = (res, msg) => res.status(400).json({ ok: false, error: msg });
-const KEY_RE = /^(executive|weekly:[A-Z0-9 ._&()\-/]{1,120}|_settings)$/;
+const KEY_RE = /^(executive|weekly:[A-Z0-9 ._&()\-/]{1,120}|persiapan:[A-Z0-9 ._&()\-/]{1,120}|_settings)$/;
+// Kunci per proyek: weekly:<proyek> (Weekly Progress) dan persiapan:<proyek> (Proyek Persiapan, 10 Des 2026).
+const isProjKey = (k) => /^(weekly|persiapan):/.test(String(k || ''));
 
 router.get('/api/pres/library', requireUser, async (req, res, next) => {
   try {
@@ -325,7 +327,7 @@ router.delete('/api/pres/decks/:id', requireUser, onlyManager, async (req, res, 
 // Susunan slide tambahan + teks sampul/terima kasih untuk satu halaman presentasi.
 router.get('/api/pres/set', requireUser, async (req, res, next) => {
   try {
-    const normKey = (raw) => String(raw || '').toUpperCase().replace(/^EXECUTIVE$/, 'executive').replace(/^WEEKLY:/, 'weekly:');
+    const normKey = (raw) => String(raw || '').toUpperCase().replace(/^EXECUTIVE$/, 'executive').replace(/^WEEKLY:/, 'weekly:').replace(/^PERSIAPAN:/, 'persiapan:');
     const key = normKey(req.query.key);
     if (!KEY_RE.test(key) || key === '_settings') return bad(res, 'Kunci presentasi tidak valid.');
     const fb = normKey(req.query.fallbackKey);
@@ -376,14 +378,14 @@ router.get('/api/pres/set', requireUser, async (req, res, next) => {
         layout,
         // 8 Des 2026: teks sampul/penutup Weekly per proyek (settings:weekly:<proyek>), diisi admin atau tim proyek.
         // Executive tetap memakai _settings (admin).
-        settings: key.startsWith('weekly:')
+        settings: isProjKey(key)
           ? (r.rows.some((y) => y.key === 'settings:' + key) ? get('settings:' + key, {}) : (useFb ? get('settings:' + fb, {}) : {}))
           : get('_settings', {}),
-        canSettings: key.startsWith('weekly:') ? canManageSet(req.user, key, fb) : isAdmin(req.user),
+        canSettings: isProjKey(key) ? canManageSet(req.user, key, fb) : isAdmin(req.user),
         canManage: canManageSet(req.user, key, fb),
         isAdmin: isAdmin(req.user),
         allowedProjects: canManageAny(req.user) ? allowedProjects(req.user) : [],
-        pageProjectId: key.startsWith('weekly:') ? keyProjectId(key, fb) : '',
+        pageProjectId: isProjKey(key) ? keyProjectId(key, fb) : '',
       },
     });
   } catch (err) { next(err); }
@@ -392,7 +394,7 @@ router.get('/api/pres/set', requireUser, async (req, res, next) => {
 router.put('/api/pres/set', requireUser, onlyManager, async (req, res, next) => {
   try {
     const b = req.body || {};
-    const key = String(b.key || '').toUpperCase().replace(/^EXECUTIVE$/, 'executive').replace(/^WEEKLY:/, 'weekly:');
+    const key = String(b.key || '').toUpperCase().replace(/^EXECUTIVE$/, 'executive').replace(/^WEEKLY:/, 'weekly:').replace(/^PERSIAPAN:/, 'persiapan:');
     if (!KEY_RE.test(key) || key === '_settings') return bad(res, 'Kunci presentasi tidak valid.');
     if (!canManageSet(req.user, key, b.fallbackKey)) {
       return res.status(403).json({ ok: false, error: 'Anda tidak berhak mengatur susunan presentasi untuk proyek ini.' });
@@ -418,7 +420,7 @@ router.put('/api/pres/set', requireUser, onlyManager, async (req, res, next) => 
     }).filter((x) => x && (x.type === 'video' || x.type === 'model3d' || x.type === 'proj' || (Number.isInteger(x.deck) && Number.isInteger(x.page))));
 
     const admin = isAdmin(req.user);
-    const pagePid = key.startsWith('weekly:') ? keyProjectId(key, b.fallbackKey) : '';
+    const pagePid = isProjKey(key) ? keyProjectId(key, b.fallbackKey) : '';
     if (!admin) {
       const deckIds = [...new Set(items.filter((x) => x.deck).map((x) => x.deck))];
       const modelIds = [...new Set(items.filter((x) => x.type === 'model3d').map((x) => x.model))];
@@ -482,7 +484,7 @@ router.put('/api/pres/set', requireUser, onlyManager, async (req, res, next) => 
        on conflict (key) do update set data = excluded.data, updated_by = excluded.updated_by, updated_at = now()`,
       [key, JSON.stringify(items), req.user.username]
     );
-    if (b.layout && typeof b.layout === 'object' && (admin || key.startsWith('weekly:'))) {
+    if (b.layout && typeof b.layout === 'object' && (admin || isProjKey(key))) {
       const clean = (a) => (Array.isArray(a) ? a : []).map((t) => String(t || '').slice(0, 200)).filter(Boolean).slice(0, 200);
       const lay = { order: clean(b.layout.order), hidden: clean(b.layout.hidden) };
       await db.query(
@@ -492,7 +494,7 @@ router.put('/api/pres/set', requireUser, onlyManager, async (req, res, next) => 
       );
     }
     // Weekly: teks sampul per proyek (tim proyek boleh, sudah lolos canManageSet di atas). Executive: global, admin saja.
-    const weeklySet = key.startsWith('weekly:');
+    const weeklySet = isProjKey(key);
     if ((weeklySet || admin) && b.settings && typeof b.settings === 'object') {
       const s = {};
       ['coverTitle', 'coverSub', 'thanksSub', 'thanksContact'].forEach((k) => { if (b.settings[k] !== undefined) s[k] = String(b.settings[k] || '').slice(0, 200); });

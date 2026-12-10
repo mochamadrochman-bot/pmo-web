@@ -331,6 +331,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
         <select class="prp-sel" id="prepProjSel" aria-label="Pilih proyek"></select>
         <div class="prp-sp"></div>
         <div id="prepLegacyActs" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="prp-hbtn" id="btnPres" hidden onclick="startPres()"><i class="ic" data-ic="monitor"></i>Presentasi</button>
           <button type="button" class="prp-hbtn pri" id="btnKelola" hidden onclick="kelOpen('')" aria-haspopup="dialog"><i class="ic" data-ic="edit"></i>Kelola proyek</button>
           <span hidden><button type="button" id="btnQuick" hidden></button><button type="button" id="btnEd" hidden></button><button type="button" id="btnSetup" hidden></button><button type="button" id="btnNewProj" hidden></button></span>
         </div>
@@ -608,6 +609,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 const appUrl = <?!= JSON.stringify(appUrl || '/app') ?>;
 const initialProjectName = <?!= JSON.stringify(initialProjectName || '') ?>;
 const P = {
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
   chevl: '<path d="M15 6l-6 6 6 6"/>',
   chevr: '<path d="M9 6l6 6-6 6"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -811,6 +813,7 @@ function render(){
   $('btnSetup').hidden = !D.canEdit;
   $('btnNewProj').hidden = !(L && L.canSetup && L.candidates.length);
   kelSync();
+  $('btnPres').hidden = !D;
   $('btnAddTop').hidden = !D.canEdit;
   $('btnIsu').href = isuUrl('&new=1&bidang=' + encodeURIComponent('Syarat ED'));
   $('btnIsu').hidden = !D.canEdit;
@@ -840,6 +843,16 @@ function render(){
   try { $('prepMs').innerHTML = window.pmoPrepView ? pmoPrepView.milestone(D) : ''; } catch (e) { $('prepMs').innerHTML = ''; }
   renderEfk(); renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
   try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
+}
+
+/* ===== Presentasi Proyek Persiapan (10 Des): slide persiapan + susunan sendiri (kunci persiapan:<proyek>) ===== */
+const PRES_KINDS = [['pms', 'Milestone'], ['ped', 'Kesiapan Effective Date'], ['ptl', 'Timeline persiapan'], ['pag', 'Agenda persiapan']];
+function startPres(){
+  if (!D) return;
+  if (!window.pmoPresent || !window.pmoPresProj) { toast('Mode presentasi belum termuat. Muat ulang halaman.', true); return; }
+  const pid = D.prep.project, nm = D.prep.name;
+  window.pmoPresent.open({ page: 'Proyek Persiapan', sub: nm + ' · ' + fmtD(D.today), presKey: 'persiapan:' + pid,
+    build: function(){ return PRES_KINDS.map(function(k){ return window.pmoPresProj.slide({ kind: k[0], project: pid, title: nm }, { title: k[1] }); }); } });
 }
 
 /* ===== Satu jendela kelola (10 Des): isi dialog lama dipindah ke tab, fungsi buka/simpan lama tetap dipakai ===== */

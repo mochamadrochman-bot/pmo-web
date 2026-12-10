@@ -18,6 +18,7 @@ const PRES_EXTRA_JS = String.raw`<script>
   function api(url,opt){return fetch(url,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},opt||{})).then(function(r){return r.json().catch(function(){return {ok:false,error:'Server tidak merespons ('+r.status+').'}})}).then(function(j){if(!j.ok)throw new Error(j.error||'Permintaan gagal.');return j.data})}
   function normKeyPart(v){return String(v||'').trim().toUpperCase().replace(/[^A-Z0-9 ._&()\-\/]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)}
   function nameKeyOf(cfg){
+    if(cfg&&cfg.presKey)return cfg.presKey;
     if(/weekly/i.test(String(cfg&&cfg.page||''))){
       var n=normKeyPart((document.getElementById('weeklyProjectName')||{}).textContent||'');
       return n?'weekly:'+n:null;
@@ -25,6 +26,7 @@ const PRES_EXTRA_JS = String.raw`<script>
     return 'executive';
   }
   function keyOf(cfg){
+    if(cfg&&cfg.presKey)return cfg.presKey; /* mis. persiapan:<proyek> dari halaman Proyek Persiapan */
     if(/weekly/i.test(String(cfg&&cfg.page||''))){
       var el=document.getElementById('weeklyProjectName');
       var pid=normKeyPart((el&&el.dataset&&el.dataset.pid)||window.__pmoWeeklyPid||'');
@@ -241,7 +243,7 @@ const PRES_EXTRA_JS = String.raw`<script>
   }
   function load(cfg){
     var key=keyOf(cfg);cache.key=key;
-    var proj=key&&key.indexOf('weekly:')===0?key.slice(7):'';
+    var proj=key&&/^(weekly|persiapan):/.test(key)?key.slice(key.indexOf(':')+1):'';
     var vids=Promise.race([galleryPhotos(proj),new Promise(function(r){setTimeout(function(){r(null)},7000)})]).then(function(a){cache.photos=a||galMemo[proj||'*']||[]}).catch(function(){cache.photos=[]});
     var vv=key==='executive'?Promise.race([gs('getPresVideoOptions',[tok()]),new Promise(function(r){setTimeout(function(){r(null)},8000)})]).then(function(d){var m={};((d&&d.projects)||[]).forEach(function(p){m[p.id]=p});cache.vids=m;cache.vidList=(d&&d.projects)||[]}).catch(function(){cache.vids={};cache.vidList=[]}):Promise.resolve(cache.vids={});
     var mm=Promise.race([fetch('/api/model3d',{credentials:'same-origin'}).then(function(r){return r.json()}),new Promise(function(r){setTimeout(function(){r(null)},8000)})]).then(function(j){var d=j&&j.ok?j.data:null,pm={};((d&&d.projects)||[]).forEach(function(p){pm[p.id]=p.name});cache.m3d=(d&&d.models)||[];cache.m3dProj=pm}).catch(function(){cache.m3d=[];cache.m3dProj={}});
@@ -308,7 +310,7 @@ const PRES_EXTRA_JS = String.raw`<script>
     }
     function weekOpts(p){return ((p&&p.videos)||[]).map(function(v){return '<option value="'+v.week+'">W'+v.week+(v.range?' · '+esc(v.range):'')+'</option>'}).join('')}
     function drawTxt(){
-      bd.innerHTML='<p class="px-note">'+(String(key).indexOf('weekly:')===0?'Teks ini khusus presentasi Weekly proyek ini (sampul dan Terima Kasih). Kosongkan untuk memakai teks bawaan.':'Teks ini dipakai di sampul dan halaman Terima Kasih presentasi Executive. Kosongkan untuk memakai teks bawaan.')+'</p><div class="px-f">'+
+      bd.innerHTML='<p class="px-note">'+(/^(weekly|persiapan):/.test(String(key))?'Teks ini khusus presentasi '+(String(key).indexOf('persiapan:')===0?'Proyek Persiapan':'Weekly')+' proyek ini (sampul dan Terima Kasih). Kosongkan untuk memakai teks bawaan.':'Teks ini dipakai di sampul dan halaman Terima Kasih presentasi Executive. Kosongkan untuk memakai teks bawaan.')+'</p><div class="px-f">'+
         [['coverTitle','Judul sampul','Rapat Progres Proyek'],['coverSub','Subjudul sampul','otomatis: nama halaman · periode'],['thanksSub','Subjudul terima kasih','Sesi diskusi & tanya jawab'],['thanksContact','Kontak / keterangan penutup','mis. PMO Infrastruktur · ext. 1234']].map(function(f){return '<label>'+f[1]+'<input data-k="'+f[0]+'" maxlength="200" placeholder="'+esc(f[2])+'" value="'+esc(S[f[0]]||'')+'"></label>'}).join('')+'</div>';
     }
     function drawLib(){
