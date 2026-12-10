@@ -360,8 +360,10 @@ async function weeklyData(pid, week, opts) {
   const base = { project: pid, week, baseline: info.baseline, stage: info.stage, today };
   if (!info.baseline) return base;
   const range = weekRange(info, week);
-  const lockable = daysBetween(range.to, today) > SNAP_AFTER_DAYS;
-  if (!opts.live) {
+  const useLatest = !!(opts && opts.latest);
+  const effTo = useLatest && today > range.to ? today : range.to;
+  const lockable = !useLatest && daysBetween(range.to, today) > SNAP_AFTER_DAYS;
+  if (!opts.live && !useLatest) {
     const snap = (await db.query('select data, locked_at from pres_issue_weekly_snap where project_id = $1 and week = $2', [pid, week])).rows[0];
     if (snap) return Object.assign({}, snap.data, { locked: true, lockedAt: snap.locked_at, today });
   }
@@ -370,7 +372,7 @@ async function weeklyData(pid, week, opts) {
   const ids = issues.map((x) => Number(x.id));
   const ups = ids.length ? (await db.query(
     `select issue_id, tgl, jenis, progress, status_before, status_after, created_by from pres_issue_updates
-      where issue_id = any($1) and tgl <= $2 order by tgl, id`, [ids, range.to])).rows : [];
+      where issue_id = any($1) and tgl <= $2 order by tgl, id`, [ids, effTo])).rows : [];
   const acts = ids.length ? (await db.query('select * from pres_issue_actions where issue_id = any($1) order by id', [ids])).rows : [];
   const incl = new Map((await db.query('select issue_id, included from pres_issue_weekly where project_id = $1 and week = $2', [pid, week])).rows
     .map((r) => [Number(r.issue_id), r.included]));
@@ -391,21 +393,26 @@ async function weeklyData(pid, week, opts) {
     };
     return { x, c, cl, list, statusAt };
   });
-  const inWeek = rows.filter((r) => r.c <= range.to && (!r.cl || r.cl >= range.from));
+  // Opsi A (11 Des): pada Week terbaru yang sedang dibuka (latest=1), isu yang baru diinput setelah tanggal akhir
+  // Week tersebut tetapi masih terbuka saat ini tetap ditampilkan agar langsung terlihat di Weekly & rapat mingguan.
+  const inWeek = rows.filter((r) => (r.c <= range.to && (!r.cl || r.cl >= range.from)) || (useLatest && r.c > range.to && !r.cl));
+  const hasCarryOpen = useLatest && inWeek.some((r) => r.c > range.to);
   const items = inWeek.map((r) => {
     const x = r.x;
-    const wk = r.list.filter((u) => u.tgl >= range.from && u.tgl <= range.to);
+    const wkEnd = r.c > range.to ? effTo : range.to;
+    const wk = r.list.filter((u) => u.tgl >= range.from && u.tgl <= wkEnd);
     const last = r.list.filter((u) => u.jenis !== 'nihil' && u.progress).pop();
     const al = actBy.get(Number(x.id)) || [];
     const every = UPDATE_EVERY[x.severity] || 3;
-    const wd = workdaysIn(r.c > range.from ? fromUtc(toUtc(r.c) + DAY) : range.from, r.cl && r.cl < range.to ? r.cl : (today < range.to ? today : range.to));
+    const wdEnd = r.cl && r.cl < wkEnd ? r.cl : (today < wkEnd ? today : wkEnd);
+    const wd = workdaysIn(r.c > range.from ? fromUtc(toUtc(r.c) + DAY) : range.from, wdEnd);
     return {
       id: Number(x.id), project: x.project_id, projectName: names[x.project_id] || x.project_id,
       title: x.title, bidang: x.bidang || 'Umum', category: x.category, severity: x.severity, pic: x.pic, target: K.ymd(x.target),
-      statusStart: r.c < range.from ? r.statusAt(fromUtc(toUtc(range.from) - DAY)) : '', statusEnd: r.statusAt(range.to),
-      isNew: r.c >= range.from, closedInWeek: !!r.cl && r.cl <= range.to,
+      statusStart: r.c < range.from ? r.statusAt(fromUtc(toUtc(range.from) - DAY)) : '', statusEnd: r.statusAt(effTo),
+      isNew: r.c >= range.from, closedInWeek: !!r.cl && r.cl <= effTo,
       updates: wk.length, expected: Math.floor(wd / every), lastProgress: last ? last.progress : '', lastTgl: last ? last.tgl : '',
-      progress: x.status === 'Selesai' && r.cl && r.cl <= range.to ? 100 : (al.length ? Math.round(al.reduce((t, a) => t + Number(a.progress || 0), 0) / al.length) : null),
+      progress: x.status === 'Selesai' && r.cl && r.cl <= effTo ? 100 : (al.length ? Math.round(al.reduce((t, a) => t + Number(a.progress || 0), 0) / al.length) : null),
       actions: al.map((a) => ({ title: a.title, pic: a.pic, target: K.ymd(a.target), progress: Number(a.progress || 0), status: a.status })),
       included: incl.has(Number(x.id)) ? !!incl.get(Number(x.id)) : true,
     };
@@ -415,9 +422,9 @@ async function weeklyData(pid, week, opts) {
   const openStart = rows.filter((r) => r.c < range.from && !(r.cl && r.cl < range.from)).length;
   const recap = {
     openStart,
-    added: rows.filter((r) => r.c >= range.from && r.c <= range.to).length,
-    closed: rows.filter((r) => r.cl && r.cl >= range.from && r.cl <= range.to).length,
-    openEnd: rows.filter((r) => r.c <= range.to && !(r.cl && r.cl <= range.to)).length,
+    added: inWeek.filter((r) => r.c >= range.from).length,
+    closed: rows.filter((r) => r.cl && r.cl >= range.from && r.cl <= effTo).length,
+    openEnd: inWeek.filter((r) => !(r.cl && r.cl <= effTo)).length,
     updates: items.reduce((t, i) => t + i.updates, 0),
     expected: items.filter((i) => !i.closedInWeek || i.updates).reduce((t, i) => t + i.expected, 0),
   };
@@ -426,7 +433,7 @@ async function weeklyData(pid, week, opts) {
     const e = weekRange(info, w).to;
     series.push({ week: w, open: rows.filter((r) => r.c <= e && !(r.cl && r.cl <= e)).length, closed: rows.filter((r) => r.cl && r.cl <= e && r.c <= e).length });
   }
-  const out = Object.assign(base, { range, items, recap, series, locked: false, lockable });
+  const out = Object.assign(base, { range, items, recap, series, locked: false, lockable, liveLatest: hasCarryOpen });
   if (!opts.live && lockable) {
     await db.query(`insert into pres_issue_weekly_snap (project_id, week, data) values ($1, $2, $3) on conflict (project_id, week) do nothing`,
       [pid, week, JSON.stringify(Object.assign({}, out, { today: undefined }))]);
@@ -442,8 +449,9 @@ router.get('/api/isu/weekly', requireUser, async (req, res, next) => {
     const week = Math.floor(Number(req.query.week));
     if (!(week >= 1 && week <= 600)) return bad(res, 'Week tidak valid.');
     const live = req.query.mode === 'input';
-    const d = await weeklyData(pid, week, { live });
-    if (live && d.baseline) {
+    const latest = req.query.latest === '1' || req.query.latest === 'true';
+    const d = await weeklyData(pid, week, { live, latest });
+    if (live && d.baseline && !latest) {
       const snap = (await db.query('select 1 from pres_issue_weekly_snap where project_id = $1 and week = $2', [pid, week])).rows[0];
       d.locked = !!snap;
     }

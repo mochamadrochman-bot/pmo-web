@@ -103,6 +103,7 @@ const WKI_JS = String.raw`<script id="wki-js">
   function $(id){return document.getElementById(id)}
   function proj(){var p='';try{if(typeof selectedProject!=='undefined')p=selectedProject}catch(e){}return String(p||($('weeklyProjectName')||{}).textContent||'').trim()}
   function wk(){var s=$('weekSelect');return s?Number(s.value)||0:0}
+  function isLat(){var s=$('weekSelect');return !!(s&&s.options&&s.options.length&&s.selectedIndex===s.options.length-1)}
   function base(){try{if(typeof appUrl!=='undefined'&&appUrl)return appUrl}catch(e){}return '/app'}
   function sev(s){return '<span class="wki-b '+(s==='Tinggi'?'bad':s==='Sedang'?'warn':'')+'">'+esc(s)+'</span>'}
   function st(s){return '<span class="wki-b '+(s==='Selesai'?'ok':'')+'">'+esc(s||'—')+'</span>'}
@@ -110,13 +111,13 @@ const WKI_JS = String.raw`<script id="wki-js">
   function link(id){return base()+'?page=isu&project='+encodeURIComponent(proj())+(id?'&issue='+id:'')}
   function sched(){if(off)return;cancelAnimationFrame(raf);raf=requestAnimationFrame(function(){setTimeout(load,0)})}
   function load(){
-    var p=proj(),w=wk();if(!p||!w)return;var k=p.toUpperCase()+'|'+w;
+    var p=proj(),w=wk(),lat=isLat();if(!p||!w)return;var k=p.toUpperCase()+'|'+w+'|'+(lat?1:0);
     if(k===key){paint();return}
     if(busy===k)return;busy=k;
-    fetch('/api/isu/weekly?project='+encodeURIComponent(p)+'&week='+w,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
+    fetch('/api/isu/weekly?project='+encodeURIComponent(p)+'&week='+w+(lat?'&latest=1':''),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
       busy='';
       if(!j||!j.ok){if(j&&/tidak tersedia/i.test(j.error||''))off=true;D=null;key=k;paint();return}
-      if(k!==proj().toUpperCase()+'|'+wk())return sched();
+      if(k!==proj().toUpperCase()+'|'+wk()+'|'+(isLat()?1:0))return sched();
       D=j.data;key=k;paint();
     }).catch(function(){busy=''});
   }
@@ -158,7 +159,7 @@ const WKI_JS = String.raw`<script id="wki-js">
     sec.hidden=!has;if(nav)nav.hidden=!has;
     if(!has){body.innerHTML='';return}
     var R=D.recap;
-    $('wkiHint').textContent='Week '+D.week+' · '+fd(D.range.from)+' – '+fd(D.range.to)+(D.locked?' · salinan tersimpan':'');
+    $('wkiHint').textContent='Week '+D.week+' · '+fd(D.range.from)+' – '+fd(D.range.to)+(D.locked?' · salinan tersimpan':(D.liveLatest?' · mencakup isu terbuka terkini':''));
     var rows=D.items.map(function(i){
       return '<tr><td><b>'+esc(i.title)+'</b><small>'+esc(i.bidang)+' · '+esc(i.severity)+(i.isNew?' · baru':'')+(i.included?'':' · tidak ditampilkan di Concern')+'</small>'+(i.lastProgress?'<small>'+esc(i.lastProgress)+'</small>':'')+'</td>'
         +'<td>'+(i.statusStart?st(i.statusStart):'<span class="wki-b">Baru</span>')+' → '+st(i.statusEnd)+'</td>'
@@ -170,7 +171,7 @@ const WKI_JS = String.raw`<script id="wki-js">
       +'<div class="wki-foot"><span>Sumber: Isu Manajemen. Kolom Update: update tercatat / jadwal update menurut tingkat isu.'+(D.locked?' Week ini sudah disalin, jadi perubahan isu sesudahnya tidak mengubah rekap.':'')+'</span><a href="'+esc(link(''))+'" target="_top">Buka Isu Manajemen →</a></div>';
   }
   function watch(id){var el=$(id);if(el&&window.MutationObserver)new MutationObserver(function(){if(!el.__wkiBusy)sched()}).observe(el,{childList:true})}
-  function start(){watch('concerns');watch('mitigations');watch('k3issue');var s=$('weekSelect');if(s)s.addEventListener('change',sched);sched()}
+  function start(){watch('concerns');watch('mitigations');watch('k3issue');watch('weekSelect');var s=$('weekSelect');if(s)s.addEventListener('change',sched);sched()}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>`;
@@ -206,7 +207,8 @@ const WKI_INPUT_JS = String.raw`<script id="wki-in-js">
   window.pmoIsuInput=function(d){
     var my=++seq,box=document.getElementById('concernRows');if(!box||!d||!d.project||!d.week)return;
     box.querySelectorAll('[data-wki-box],.wki-k3').forEach(function(n){n.remove()});
-    fetch('/api/isu/weekly?mode=input&project='+encodeURIComponent(d.project.id)+'&week='+encodeURIComponent(d.week),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
+    var lat=!(d.latestWeek&&Number(d.week)<Number(d.latestWeek));
+    fetch('/api/isu/weekly?mode=input&project='+encodeURIComponent(d.project.id)+'&week='+encodeURIComponent(d.week)+(lat?'&latest=1':''),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
       if(my!==seq||!j||!j.ok||!j.data||!j.data.baseline)return;
       var D=j.data,open=(D.items||[]).filter(function(i){return !i.closedInWeek||i.updates});if(!open.length)return;
       box.querySelectorAll('.cc').forEach(function(cc){
