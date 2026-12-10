@@ -233,14 +233,26 @@ const PRES_PROJ_JS = String.raw`<style>
 .pjx-ig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .pjx-ic{border:1px solid var(--line,#dbe5ee);border-top:4px solid #f5c547;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:13.5px;line-height:1.45;min-width:0}
 .pjx-ic.hi{border-top-color:#ed4c4c}.pjx-ic.lo{border-top-color:#9bd8f7}.pjx-ic.closed{opacity:.72}
-.pjx-ict{display:flex;gap:6px;flex-wrap:wrap}
+.pjx-ict{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pjx-sv,.pjx-tg,.pjx-st2{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
 .pjx-sv.hi{background:rgba(237,76,76,.16);color:#b42318}.pjx-sv.md{background:rgba(245,197,71,.22);color:#8a5a00}.pjx-sv.lo{background:rgba(8,127,193,.12);color:#0c5f93}
 .pjx-tg{background:rgba(127,140,153,.14);color:var(--muted,#5b7085);font-weight:600}
-.pjx-ih{font-size:16px;font-weight:800;line-height:1.3}
-.pjx-id{color:var(--muted,#5b7085)}
-.pjx-ia{background:rgba(8,127,193,.10);color:#0c5f93;border-radius:9px;padding:7px 10px}
-[data-theme=dark] .pjx-ia{color:#9fd3ff}
+.pjx-pg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--navy,#073b63);font-variant-numeric:tabular-nums}
+.pjx-pg i{display:block;width:40px;height:6px;border-radius:99px;background:var(--line,#dbe5ee);overflow:hidden;position:relative}
+.pjx-pg i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);border-radius:99px;background:var(--ok,#14724f)}
+.pjx-ih{font-size:16px;font-weight:700;line-height:1.3}
+.pjx-id{color:var(--muted,#5b7085)}.pjx-id.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pjx-upd{background:var(--tint,#f4f8fc);border:1px solid var(--line,#dbe5ee);border-left:3px solid var(--pri,#0f5fa8);border-radius:9px;padding:7px 10px;font-size:12.5px;line-height:1.42;color:var(--ink,#132b43)}
+.pjx-upd b{display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pri-ink,var(--pri,#0f5fa8));margin-bottom:2px}
+.pjx-acts{display:flex;flex-direction:column;gap:4px}
+.pjx-acts-h{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#5b7085)}
+.pjx-act{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.35;color:var(--ink,#132b43);padding:3px 0;border-top:1px dashed var(--line,#dbe5ee)}
+.pjx-act:first-of-type{border-top:0;padding-top:0}
+.pjx-act .pct{flex:none;font-size:12px;font-weight:700;color:var(--ok,#14724f);font-variant-numeric:tabular-nums}
+.pjx-act .pct.z{color:var(--muted,#5b7085)}
+.pjx-more{font-size:11.5px;color:var(--muted,#5b7085);font-style:italic}
+.pjx-ia{background:var(--soft,rgba(8,127,193,.10));color:var(--pri-ink,#0c5f93);border-radius:9px;padding:7px 10px}
+[data-theme=dark] .pjx-ia{color:var(--pri-ink,#9fd3ff)}
 .pjx-if{margin-top:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted,#5b7085)}
 .pjx-st2{margin-left:auto;background:rgba(245,197,71,.22);color:#8a5a00}.pjx-st2.new{background:rgba(237,76,76,.14);color:#b42318}.pjx-st2.done{background:rgba(54,189,131,.18);color:#16875d}
 .pjx-cnt{display:flex;gap:6px;border:0!important;padding:0!important}.pjx-cnt i{font-style:normal;padding:4px 11px;border-radius:99px;font-size:12.5px;font-weight:700;background:rgba(127,140,153,.14)}
@@ -528,10 +540,20 @@ html.m-mode #progBox{padding:12px}
   }
   function nmP(n){return typeof pmoProjName==='function'?pmoProjName(n):n}
   function dt(v){if(!v)return '';var d=new Date(v+'T00:00:00');return isNaN(d)?v:d.getDate()+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()]+' '+d.getFullYear()}
+  function dtShort(v){if(!v)return '';var d=new Date(v+'T00:00:00');return isNaN(d)?v:d.getDate()+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()]}
   function issCard(x,showProj){
     var sc=x.severity==='Tinggi'?'hi':x.severity==='Rendah'?'lo':'md',stc=x.status==='Selesai'?'done':x.status==='Baru'?'new':'run';
-    return '<div class="pjx-ic '+sc+(x.status==='Selesai'?' closed':'')+'"><div class="pjx-ict"><span class="pjx-sv '+sc+'">'+esc(x.severity)+'</span>'+(showProj?'<span class="pjx-tg">'+esc(nmP(x.projectName||x.project))+'</span>':'')+'<span class="pjx-tg">'+esc(x.category)+'</span></div>'+
-      '<div class="pjx-ih">'+esc(x.title)+'</div>'+(x.detail?'<div class="pjx-id">'+esc(x.detail)+'</div>':'')+
+    var hasPg=x.progress!=null&&isFinite(Number(x.progress)),pgV=hasPg?Math.max(0,Math.min(100,Math.round(Number(x.progress)))):0;
+    var acts=Array.isArray(x.actions)?x.actions:[],actTot=Number(x.actionsTotal||acts.length)||0,showActs=acts.slice(0,3),extra=Math.max(0,actTot-showActs.length);
+    var hasUpd=!!(x.lastUpdate&&x.lastUpdate.progress),hasExtra=hasUpd||showActs.length>0;
+    var updHtml=hasUpd?'<div class="pjx-upd"><b>Update terakhir'+(x.lastUpdate.tgl?' · '+esc(dtShort(x.lastUpdate.tgl)):'')+'</b>'+esc(x.lastUpdate.progress)+'</div>':'';
+    var actsHtml=showActs.length?'<div class="pjx-acts"><div class="pjx-acts-h">Tindak lanjut ('+actTot+')</div>'+
+      showActs.map(function(a){var p=Math.max(0,Math.min(100,Math.round(Number(a.progress||0))));return '<div class="pjx-act"><span>• '+esc(a.title)+'</span><span class="pct'+(p?'':' z')+'">'+p+'%</span></div>'}).join('')+
+      (extra?'<div class="pjx-more">+'+extra+' tindak lanjut lain</div>':'')+'</div>':'';
+    return '<div class="pjx-ic '+sc+(x.status==='Selesai'?' closed':'')+'"><div class="pjx-ict"><span class="pjx-sv '+sc+'">'+esc(x.severity)+'</span>'+(showProj?'<span class="pjx-tg">'+esc(nmP(x.projectName||x.project))+'</span>':'')+'<span class="pjx-tg">'+esc(x.category)+'</span>'+
+      (hasPg?'<span class="pjx-pg" title="Progres penyelesaian"><i style="--w:'+pgV+'%"></i>'+pgV+'%</span>':'')+'</div>'+
+      '<div class="pjx-ih">'+esc(x.title)+'</div>'+(x.detail?'<div class="pjx-id'+(hasExtra?' clamp':'')+'">'+esc(x.detail)+'</div>':'')+
+      updHtml+actsHtml+
       (x.ask?'<div class="pjx-ia"><b>Dukungan yang diminta:</b> '+esc(x.ask)+'</div>':'')+
       '<div class="pjx-if">'+[x.pic?esc(x.pic):'',x.target?'target '+esc(dt(x.target)):''].filter(Boolean).join(' · ')+'<span class="pjx-st2 '+stc+'">'+esc(x.status)+'</span></div></div>';
   }
@@ -542,7 +564,7 @@ html.m-mode #progBox{padding:12px}
       (hi?'<i class="hi">'+hi+' tinggi</i>':'')+(md?'<i class="md">'+md+' sedang</i>':'')+(ask?'<i class="ask">'+ask+' butuh keputusan</i>':'')+(!open.length?'<i>Tidak ada isu terbuka</i>':'')+'</span></div>';
     var chunk=list.slice((part-1)*PER,part===parts?list.length:part*PER);
     if(!list.length)return h+'<div class="pjx-empty">Belum ada isu manajemen'+(o.pid?' untuk proyek ini':'')+'. Tambahkan lewat tombol <b>Isu manajemen</b> di layar Siapkan presentasi.</div>';
-    return h+'<div class="pjx-ig">'+chunk.map(function(x){return issCard(x,!o.pid||x.project!==o.pid)}).join('')+'</div><p class="pjx-note">Urutan: tingkat, lalu yang butuh keputusan. Isu yang belum selesai otomatis terbawa ke periode berikutnya; isu selesai tampil '+(o.pid?'7':'31')+' hari setelah ditutup.</p>';
+    return h+'<div class="pjx-ig">'+chunk.map(function(x){return issCard(x,!o.pid||x.project!==o.pid)}).join('')+'</div><p class="pjx-note">Urutan: tingkat, lalu yang butuh keputusan. Progres dihitung dari rata-rata tindak lanjut; update diambil dari catatan harian terbaru di Isu Manajemen. Isu selesai tampil '+(o.pid?'7':'31')+' hari setelah ditutup.</p>';
   }
   /* slide isu untuk build(): dipecah 3 isu per slide bila data sudah dimuat */
   function issueSlides(cfgOrScope){

@@ -536,9 +536,45 @@ router.get('/api/pres/issues', requireUser, async (req, res, next) => {
       `select * from pres_issues where status <> 'Selesai' or closed_at is null or closed_at >= now() - ($1::int * interval '1 day') order by created_at`, [days]);
     let rows = r.rows;
     if (pid) rows = rows.filter((x) => x.project_id === pid || ((groups.get(x.project_id) || {}).parent === pid));
+    const ids = rows.map((x) => Number(x.id));
+    const lastBy = new Map();
+    const actBy = new Map();
+    if (ids.length) {
+      const [uRes, aRes] = await Promise.all([
+        db.query(
+          `select distinct on (issue_id) issue_id, tgl, progress
+             from pres_issue_updates
+            where issue_id = any($1) and jenis <> 'nihil' and length(trim(coalesce(progress, ''))) > 0
+            order by issue_id, tgl desc, id desc`, [ids]),
+        db.query(
+          `select issue_id, title, progress, status
+             from pres_issue_actions
+            where issue_id = any($1)
+            order by id`, [ids]),
+      ]);
+      uRes.rows.forEach((u) => { lastBy.set(Number(u.issue_id), { tgl: ymd(u.tgl), progress: String(u.progress || '').trim() }); });
+      aRes.rows.forEach((a) => {
+        const k = Number(a.issue_id);
+        if (!actBy.has(k)) actBy.set(k, []);
+        actBy.get(k).push({ title: String(a.title || '').trim(), progress: Number(a.progress || 0), status: String(a.status || '') });
+      });
+    }
     const names = {};
     allProjects().forEach((p) => { names[p.id] = p.name; });
-    res.json({ ok: true, data: { issues: rows.map((x) => Object.assign(issueOut(x, req.user), { projectName: names[x.project_id] || x.project_id })),
+    res.json({ ok: true, data: { issues: rows.map((x) => {
+      const id = Number(x.id);
+      const allActs = actBy.get(id) || [];
+      const openActs = allActs.filter((a) => a.status !== 'Selesai').map((a) => ({ title: a.title, progress: a.progress }));
+      const progress = x.status === 'Selesai' ? 100
+        : (allActs.length ? Math.round(allActs.reduce((t, a) => t + a.progress, 0) / allActs.length) : null);
+      return Object.assign(issueOut(x, req.user), {
+        projectName: names[x.project_id] || x.project_id,
+        progress,
+        lastUpdate: lastBy.get(id) || null,
+        actions: openActs,
+        actionsTotal: openActs.length,
+      });
+    }),
       allowedProjects: canManageAny(req.user) ? allowedProjects(req.user) : [], isAdmin: isAdmin(req.user),
       options: { categories: ISSUE_CAT, severities: ISSUE_SEV, statuses: ISSUE_ST, bidang: ISSUE_BIDANG } } });
   } catch (err) { next(err); }
