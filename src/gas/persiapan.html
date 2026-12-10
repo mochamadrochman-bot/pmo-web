@@ -152,6 +152,21 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-chg b{color:var(--navy);font-weight:700}
 .prp-raw{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line);background:var(--card);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
 .prp-raw div b{color:var(--ink)}
+.prp-tcnt{margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;background:var(--tint);color:var(--muted);font-variant-numeric:tabular-nums}
+.prp-tab[aria-selected="true"] .prp-tcnt{background:rgba(255,255,255,.22);color:#fff}
+.prp-fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:0 0 10px;border-radius:11px;background:var(--tint);border:1px solid var(--line)}
+.prp-fps{display:flex;gap:6px;flex-wrap:wrap}
+.prp-fp{padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:600 12px/1 inherit;cursor:pointer;min-height:30px}
+.prp-fp:hover{border-color:var(--pri);color:var(--pri-ink)}
+.prp-fp.on{background:var(--soft);border-color:var(--pri);color:var(--pri-ink)}
+.prp-mbar{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;vertical-align:middle}
+.prp-mbar i{display:inline-block;width:44px;height:6px;border-radius:99px;background:var(--line);overflow:hidden;position:relative}
+.prp-mbar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:var(--prp-ok);border-radius:99px}
+.ew-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:760px){.ew-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ew-ek{background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.ew-ek small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.ew-ek b{display:block;font-size:20px;font-weight:700;color:var(--navy);margin-top:2px;font-variant-numeric:tabular-nums}
 .prp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .prp-two>.prp-card{margin-bottom:14px}
 
@@ -373,14 +388,14 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
     <section class="prp-phases" id="prepPhases" aria-label="Tahap proyek"></section>
 
     <nav class="prp-tabs" role="tablist" aria-label="Bagian proyek persiapan">
-      <button type="button" role="tab" class="prp-tab" data-tab="kes" aria-selected="true">Kesiapan</button>
-      <button type="button" role="tab" class="prp-tab" data-tab="tl" aria-selected="false">Timeline</button>
-      <button type="button" role="tab" class="prp-tab" data-tab="ag" aria-selected="false">Agenda</button>
-      <button type="button" role="tab" class="prp-tab" data-tab="ew" aria-selected="false">Early work</button>
+      <button type="button" role="tab" class="prp-tab" data-tab="kes" aria-selected="true">Kesiapan<span class="prp-tcnt" id="cntKes" hidden></span></button>
+      <button type="button" role="tab" class="prp-tab" data-tab="tl" aria-selected="false">Timeline<span class="prp-tcnt" id="cntTl" hidden></span></button>
+      <button type="button" role="tab" class="prp-tab" data-tab="ag" aria-selected="false">Agenda<span class="prp-tcnt" id="cntAg" hidden></span></button>
+      <button type="button" role="tab" class="prp-tab" data-tab="ew" aria-selected="false">Early work<span class="prp-tcnt" id="cntEw" hidden></span></button>
     </nav>
 
     <section class="prp-card" id="tabAg" hidden>
-      <div class="prp-ch"><div><h2>Agenda</h2><p>Tanggal sub-syarat dan tahap tampil otomatis dan ikut bergeser bila tanggalnya berubah. Kegiatan lain ditambah manual.</p></div>
+      <div class="prp-ch"><div><h2>Agenda Persiapan</h2><p>Jadwal sub-syarat otomatis tersinkron · kegiatan lain ditambah manual.</p></div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           <button type="button" class="btn" id="agCats" hidden onclick="openCats()">Nama kategori</button>
           <button type="button" class="btn pri" id="agAdd" hidden onclick="openAg(0)"><i class="ic" data-ic="plus"></i>Tambah kegiatan</button>
@@ -388,18 +403,32 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
       </div>
       <div class="prp-agbar">
         <div class="prp-agnav"><button type="button" class="btn sm" onclick="agMove(-1)" aria-label="Bulan sebelumnya">‹</button><b id="agMonth">—</b><button type="button" class="btn sm" onclick="agMove(1)" aria-label="Bulan berikutnya">›</button><button type="button" class="btn sm" onclick="agMove(0)">Bulan ini</button></div>
+        <div class="prp-fps" id="agCatPills">
+          <button type="button" class="prp-fp on" data-agcat="" onclick="setAgCat('')">Semua</button>
+          <button type="button" class="prp-fp" data-agcat="syarat" onclick="setAgCat('syarat')">Syarat ED</button>
+          <button type="button" class="prp-fp" data-agcat="lap" onclick="setAgCat('lap')">Lapangan</button>
+          <button type="button" class="prp-fp" data-agcat="tim" onclick="setAgCat('tim')">Tim</button>
+          <button type="button" class="prp-fp" data-agcat="ed" onclick="setAgCat('ed')">Effective Date</button>
+        </div>
         <label class="prp-ck"><input type="checkbox" id="agActs">Tampilkan tindak lanjut isu</label>
       </div>
       <div id="prepAgenda"></div>
     </section>
 
     <section class="prp-card" id="tabEw" hidden>
-      <div class="prp-ch"><div><h2>Early work</h2><p>Pekerjaan lingkup EPCC sebelum Effective Date. Mode Mandiri: tahap dan bobot sendiri, tidak mengubah EPCC Control dan Week 1. Paket bisa Berjalan setelah izin mulai lengkap.</p></div>
+      <div class="prp-ch"><div><h2>Early Work <span class="bdg" style="margin-left:6px">Mode Mandiri</span></h2><p>Pekerjaan awal sebelum Effective Date · terpisah dari EPCC Control dan Week 1.</p></div>
         <button type="button" class="btn pri" id="ewAdd" hidden onclick="openEwPkg(0)"><i class="ic" data-ic="plus"></i>Tambah paket</button></div>
       <div id="prepEw"><p class="prp-empty">Memuat early work…</p></div>
     </section>
     <section class="prp-card" id="tabTl" hidden>
-      <div class="prp-ch"><div><h2>Timeline</h2><p>Rencana (hijau), realisasi (biru), dan perkiraan selesai (garis putus) tiap syarat dan sub-syarat. Garis merah = hari ini.</p></div></div>
+      <div class="prp-ch">
+        <div><h2>Timeline Kesiapan ED</h2><p>Perbandingan rencana awal vs realisasi setiap syarat menuju Effective Date.</p></div>
+        <div class="prp-fps" id="tlModePills">
+          <button type="button" class="prp-fp on" data-tl="all" onclick="setTlMode('all')">Semua tahapan</button>
+          <button type="button" class="prp-fp" data-tl="crit" onclick="setTlMode('crit')">Jalur kritis saja</button>
+          <button type="button" class="prp-fp" data-tl="top" onclick="setTlMode('top')">Syarat utama saja</button>
+        </div>
+      </div>
       <div id="prepTimeline"></div>
     </section>
 
@@ -407,8 +436,17 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
     <section class="prp-card prp-efk" id="secEfektif" hidden aria-live="polite"></section>
     <section class="prp-card" id="secSyarat">
       <div class="prp-ch">
-        <div><h2>Syarat Effective Date</h2><p>Sub-syarat ditambah langsung di bawah syarat utamanya. Status syarat dihitung dari sub-syaratnya. Garis merah = jalur kritis.</p></div>
+        <div><h2>Syarat Effective Date</h2><p>Status syarat dihitung otomatis dari sub-syaratnya · garis merah = jalur kritis.</p></div>
         <button type="button" class="btn pri" id="btnAddTop" hidden onclick="openStep(0, null)"><i class="ic" data-ic="plus"></i>Tambah syarat utama</button>
+      </div>
+      <div class="prp-fbar">
+        <div class="prp-fps" id="kesFilterPills">
+          <button type="button" class="prp-fp on" data-kf="all" onclick="setKesFilter('all')">Semua</button>
+          <button type="button" class="prp-fp" data-kf="crit" onclick="setKesFilter('crit')">Jalur kritis</button>
+          <button type="button" class="prp-fp" data-kf="open" onclick="setKesFilter('open')">Belum selesai</button>
+          <button type="button" class="prp-fp" data-kf="unsure" onclick="setKesFilter('unsure')">Belum pasti</button>
+        </div>
+        <span class="bdg ok" id="kesProgBdg" hidden></span>
       </div>
       <div class="prp-grid" id="prepGrid"></div>
       <div id="topForm"></div>
@@ -664,13 +702,43 @@ function agMove(n){
   else { const d = new Date(Date.UTC(+agMonth.slice(0, 4), +agMonth.slice(5, 7) - 1 + n, 1)); agMonth = d.toISOString().slice(0, 7); }
   renderTab();
 }
+let kesFilter = 'all', tlMode = 'all', agCat = '';
+function setKesFilter(f){
+  kesFilter = f || 'all';
+  document.querySelectorAll('#kesFilterPills [data-kf]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-kf') === kesFilter); });
+  if (D) renderGrid();
+}
+function setTlMode(m){
+  tlMode = m || 'all';
+  document.querySelectorAll('#tlModePills [data-tl]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tl') === tlMode); });
+  renderTab();
+}
+function setAgCat(c){
+  agCat = c || '';
+  document.querySelectorAll('#agCatPills [data-agcat]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-agcat') === agCat); });
+  renderAgenda();
+}
+function syncTabBadges(){
+  if (!D) return;
+  const s = D.summary || {};
+  const ck = $('cntKes'), ct = $('cntTl'), ca = $('cntAg'), ce = $('cntEw');
+  if (ck) { ck.textContent = (s.syaratDone || 0) + '/' + (s.syaratTotal || 0); ck.hidden = !(s.syaratTotal > 0); }
+  const crN = (s.critical || []).length;
+  if (ct) { ct.textContent = crN ? (crN + ' kritis') : ((D.steps || []).length + ' syarat'); ct.hidden = !(D.steps && D.steps.length); }
+  let uns = 0;
+  (D.steps || []).forEach(function(st){ (st.subs && st.subs.length ? st.subs : [st]).forEach(function(x){ if (x.status !== 'Selesai' && (x.updUnsure || !(x.updEnd || x.planEnd))) uns++; }); });
+  ((D.agenda && D.agenda.items) || []).forEach(function(a){ if (a.unsure || !a.start) uns++; });
+  if (ca) { ca.textContent = uns ? (uns + ' belum pasti') : ''; ca.hidden = !uns; }
+  const ewCnt = EW && EWpid === curPid ? (EW.packages || []).length : ((D.early && D.early.packages) ? D.early.packages.length : 0);
+  if (ce) { ce.textContent = ewCnt ? (ewCnt + ' paket') : ''; ce.hidden = !ewCnt; }
+}
 function renderAgenda(){
   const V = window.pmoPrepView;
   if (!agMonth) agMonth = D.today.slice(0, 7);
   $('agMonth').textContent = BLN_FULL[+agMonth.slice(5, 7) - 1] + ' ' + agMonth.slice(0, 4);
   $('agAdd').hidden = !D.canEdit; $('agCats').hidden = !D.canEdit;
   if (!V) { $('prepAgenda').innerHTML = '<p class="prp-empty">Tampilan agenda belum termuat. Muat ulang halaman.</p>'; return; }
-  $('prepAgenda').innerHTML = V.calendar(D, { month: agMonth + '-01', actions: $('agActs').checked, list: window.innerWidth <= 760 });
+  $('prepAgenda').innerHTML = V.calendar(D, { month: agMonth + '-01', actions: $('agActs').checked, list: window.innerWidth <= 760, cat: agCat });
 }
 function onAgClick(e){
   const b = e.target.closest('.ppv-ev'); if (!b) return;
@@ -729,7 +797,7 @@ function setTab(t){
 function renderTab(){
   if (!D) return;
   const V = window.pmoPrepView;
-  if (curTab === 'tl') $('prepTimeline').innerHTML = V ? V.timeline(D) : '<p class="prp-empty">Tampilan timeline belum termuat. Muat ulang halaman.</p>';
+  if (curTab === 'tl') $('prepTimeline').innerHTML = V ? V.timeline(D, { mode: tlMode }) : '<p class="prp-empty">Tampilan timeline belum termuat. Muat ulang halaman.</p>';
   if (curTab === 'ag') renderAgenda();
   if (curTab === 'ew') loadEw(false);
 }
@@ -865,7 +933,7 @@ function render(){
   }).join('');
 
   try { $('prepMs').innerHTML = window.pmoPrepView ? pmoPrepView.milestone(D) : ''; } catch (e) { $('prepMs').innerHTML = ''; }
-  renderEfk(); renderGrid(); renderUpcoming(); renderIssues(); renderHist(); setTab(curTab);
+  renderEfk(); renderGrid(); renderUpcoming(); renderIssues(); renderHist(); syncTabBadges(); setTab(curTab);
   try { window.dispatchEvent(new Event('prep:render')); } catch (e) {}
 }
 
@@ -956,10 +1024,10 @@ function ewChart(p){
   if (p.ewNow && p.ewNow >= 1 && p.ewNow <= n) g += '<line x1="' + x(p.ewNow) + '" x2="' + x(p.ewNow) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#dc2626" stroke-dasharray="4 3"/>';
   const pl = p.plan.map(function(r){ return x(r.ew) + ',' + y(r.pct); }).join(' ');
   const ac = p.weekly.map(function(w){ return x(w.ew) + ',' + y(w.actual); }).join(' ');
-  if (pl) g += '<polyline points="' + pl + '" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-opacity=".75"/>';
-  if (ac) g += '<polyline points="' + ac + '" fill="none" stroke="#2563eb" stroke-width="2.5"/>' + p.weekly.map(function(w){ return '<circle cx="' + x(w.ew) + '" cy="' + y(w.actual) + '" r="3.5" fill="#2563eb"><title>EW-' + w.ew + ': ' + pct(w.actual) + '</title></circle>'; }).join('');
+  if (pl) g += '<polyline points="' + pl + '" fill="none" stroke="var(--prp-ok,#14724f)" stroke-width="2.5" stroke-opacity=".8"/>';
+  if (ac) g += '<polyline points="' + ac + '" fill="none" stroke="var(--pri,#0f5fa8)" stroke-width="2.5"/>' + p.weekly.map(function(w){ return '<circle cx="' + x(w.ew) + '" cy="' + y(w.actual) + '" r="3.5" fill="var(--pri,#0f5fa8)"><title>EW-' + w.ew + ': ' + pct(w.actual) + '</title></circle>'; }).join('');
   return '<div class="ew-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Rencana dan realisasi per EW">' + g + '</svg>'
-    + '<div class="ew-leg"><span style="color:#16a34a">━</span> Rencana · <span style="color:#2563eb">━</span> Realisasi' + (p.ewNow ? ' · <span style="color:#dc2626">┆</span> minggu ini EW-' + p.ewNow : '') + '</div></div>';
+    + '<div class="ew-leg"><span style="color:var(--prp-ok,#14724f)">━</span> Rencana · <span style="color:var(--pri,#0f5fa8)">━</span> Realisasi' + (p.ewNow ? ' · <span style="color:#dc2626">┆</span> minggu ini EW-' + p.ewNow : '') + '</div></div>';
 }
 function ewCard(p){
   const can = EW.canEdit;
@@ -996,8 +1064,21 @@ function ewCard(p){
 function renderEw(){
   if (!EW) return;
   $('ewAdd').hidden = !EW.canEdit;
-  $('prepEw').innerHTML = EW.packages.length ? '<div class="ew-list">' + EW.packages.map(ewCard).join('') + '</div>'
-    : '<p class="prp-empty">Belum ada paket early work. ' + (EW.canEdit ? 'Tambah paket, misalnya soil investigation atau site preparation, lengkap dengan tahap dan bobotnya.' : '') + '</p>';
+  syncTabBadges();
+  const P = EW.packages || [];
+  if (!P.length) {
+    $('prepEw').innerHTML = '<div class="prp-okbox"><span class="prp-okdot">i</span><div><b>Belum ada paket early work</b><span>' + (EW.canEdit ? 'Tambah paket (misalnya soil investigation atau site preparation) lengkap dengan tahap dan bobotnya.' : 'Belum ada pekerjaan early work yang dicatat untuk proyek ini.') + '</span></div></div>';
+    return;
+  }
+  const run = P.filter(function(p){ return p.status === 'BERJALAN'; }).length;
+  const doneP = P.filter(function(p){ return p.permitDone >= 4 || p.permitOverride; }).length;
+  const avg = P.reduce(function(m, p){ return m + (Number(p.actual) || 0); }, 0) / P.length;
+  const kpis = '<div class="ew-kpis">'
+    + '<div class="ew-ek"><small>Total paket</small><b>' + P.length + ' paket</b></div>'
+    + '<div class="ew-ek"><small>Status berjalan</small><b>' + run + ' aktif</b></div>'
+    + '<div class="ew-ek"><small>Progres rata-rata</small><b>' + pct(avg) + '</b></div>'
+    + '<div class="ew-ek"><small>Izin mulai lengkap</small><b>' + doneP + ' / ' + P.length + (doneP === P.length ? ' ✓' : '') + '</b></div></div>';
+  $('prepEw').innerHTML = kpis + '<div class="ew-list">' + P.map(ewCard).join('') + '</div>';
 }
 function ewPkg(id){ return EW && EW.packages.find(function(p){ return p.id === id; }); }
 function ewPost(path, body){ return api(ewUrl(path), body || {}); }
@@ -1202,21 +1283,41 @@ function finishEfk(){
 function dRange(a, b){ if (!a && !b) return ''; if (a && b && a !== b) return fmtDs(a) + ' – ' + fmtDs(b); return fmtDs(b || a); }
 function renderGrid(){
   const can = D.canEdit;
+  const sum = D.summary || {};
+  const pb = $('kesProgBdg');
+  if (pb) {
+    const pctS = sum.syaratTotal ? Math.round((sum.syaratDone || 0) / sum.syaratTotal * 100) : 0;
+    pb.textContent = 'Progres syarat: ' + pctS + '% (' + (sum.syaratDone || 0) + '/' + (sum.syaratTotal || 0) + ')';
+    pb.hidden = !(sum.syaratTotal > 0);
+  }
+  const matchSub = function(x){
+    if (kesFilter === 'crit') return !!x.critical;
+    if (kesFilter === 'open') return x.status !== 'Selesai';
+    if (kesFilter === 'unsure') return x.status !== 'Selesai' && !!x.updUnsure;
+    return true;
+  };
   let h = '<div class="prp-row head"><div>Syarat dan sub-syarat</div><div>Rencana</div><div>Update / perkiraan</div><div>Realisasi</div><div>Status</div><div></div></div>';
+  let shown = 0;
   if (!D.steps.length) h += '<p class="prp-empty">Belum ada syarat. ' + (can ? 'Tambah syarat utama, lalu sub-syaratnya.' : '') + '</p>';
   D.steps.forEach(function(s){
     const hasSub = s.subs.length > 0;
+    const visSubs = hasSub ? s.subs.filter(matchSub) : [];
+    const topOk = kesFilter === 'all' || (hasSub ? (visSubs.length > 0 || (kesFilter === 'crit' && s.critical)) : matchSub(s));
+    if (!topOk) return;
+    shown++;
     const planEnd = hasSub ? s.subs.reduce(function(m, x){ return x.planEnd && (!m || x.planEnd > m) ? x.planEnd : m; }, '') : s.planEnd;
     const est = s.status === 'Selesai' ? '' : s.est ? fmtD(s.est) + (s.unsure ? '<small>sementara</small>' : '') : '<span style="color:var(--muted)">Belum ada tanggal</span>';
+    const spct = hasSub && s.progress.total ? Math.round(s.progress.done / s.progress.total * 100) : (s.status === 'Selesai' ? 100 : 0);
+    const mbar = hasSub ? '<span class="prp-mbar"><i style="--w:' + spct + '%"></i>' + s.progress.done + '/' + s.progress.total + '</span>' : '';
     h += '<div class="prp-row top' + (s.critical ? ' crit' : '') + '" id="r-' + s.id + '">'
-      + '<div class="nm"><b>' + esc(s.name) + '</b><small>' + (hasSub ? s.progress.done + ' dari ' + s.progress.total + ' sub-syarat selesai' : '') + (s.pic ? (hasSub ? ' · ' : '') + 'PIC ' + esc(s.pic) : '') + '</small>'
+      + '<div class="nm"><b>' + esc(s.name) + '</b>' + mbar + '<small>' + (hasSub ? s.progress.done + ' dari ' + s.progress.total + ' sub-syarat selesai' : '') + (s.pic ? (hasSub ? ' · ' : '') + 'PIC ' + esc(s.pic) : '') + '</small>'
       + (s.needIssue ? '<small style="color:var(--prp-bad);font-weight:600">Terhambat tanpa isu terbuka. ' + (can ? '<a href="' + esc(isuUrl('&new=1&bidang=' + encodeURIComponent('Syarat ED') + '&step=' + s.id)) + '">Buat isu</a>' : '') + '</small>' : '') + '</div>'
       + '<div class="d" data-l="Rencana">' + (planEnd ? fmtD(planEnd) : '') + '</div>'
       + '<div class="d' + (s.late ? ' late' : '') + '" data-l="Perkiraan">' + est + '</div>'
       + '<div class="d" data-l="Realisasi">' + (s.status === 'Selesai' && s.actEnd ? fmtD(s.actEnd) : '') + '</div>'
       + '<div>' + stPill(s.status, s.critical) + '</div>'
       + '<div class="acts">' + (can ? '<button type="button" class="prp-lk" onclick="openStep(0,' + s.id + ')">+ Sub</button><button type="button" class="prp-lk" onclick="openStep(' + s.id + ',null)">Ubah</button>' : '') + '</div></div>';
-    s.subs.forEach(function(x){
+    visSubs.forEach(function(x){
       const upd = x.status === 'Selesai' ? '' : x.updUnsure ? 'Belum pasti' + (x.est ? '<small>paling cepat ' + fmtDs(x.est) + '</small>' : '')
         : (x.est && x.est !== (x.updEnd || x.planEnd) ? fmtD(x.est) + '<small>' + (x.late ? 'lewat batas ' + fmtDs(x.updEnd || x.planEnd) : 'bergeser dari ' + fmtDs(x.updEnd || x.planEnd)) + '</small>' : x.updEnd ? fmtD(x.updEnd) : '');
       const act = x.actEnd ? fmtD(x.actEnd) : x.actStart ? 'Berjalan sejak ' + fmtDs(x.actStart) : '';
@@ -1230,6 +1331,7 @@ function renderGrid(){
     });
     h += '<div id="f-' + s.id + '"></div>';
   });
+  if (D.steps.length && !shown) h += '<p class="prp-empty">Tidak ada syarat yang cocok dengan filter ini.</p>';
   $('prepGrid').innerHTML = h;
   $('topForm').innerHTML = '';
 }

@@ -14,7 +14,7 @@
  */
 
 const PREP_VIEW_CSS = String.raw`<style id="ppv-css">
-.ppv{--ppv-plan:#16a34a;--ppv-act:#2563eb;--ppv-line:var(--line,#e0e8f0);--ppv-muted:var(--muted,#5b7085);--ppv-ink:var(--ink,#132b43);--ppv-navy:var(--navy,#073b63);--ppv-tint:var(--tint,#f4f8fc);--ppv-card:var(--card,#fff);color:var(--ppv-ink);font-size:13px}
+.ppv{--ppv-plan:var(--ok,#14724f);--ppv-act:var(--pri,#0f5fa8);--ppv-line:var(--line,#e0e8f0);--ppv-muted:var(--muted,#5b7085);--ppv-ink:var(--ink,#132b43);--ppv-navy:var(--navy,#073b63);--ppv-tint:var(--tint,#f4f8fc);--ppv-card:var(--card,#fff);color:var(--ppv-ink);font-size:13px}
 .ppv *{box-sizing:border-box}
 .ppv-tl{display:grid;grid-template-columns:minmax(220px,1.3fr) 120px 120px 92px minmax(380px,3fr);min-width:960px}
 .ppv-tl>div{border-bottom:1px solid var(--ppv-line);padding:7px 8px;min-width:0;display:flex;align-items:center}
@@ -65,7 +65,9 @@ const PREP_VIEW_CSS = String.raw`<style id="ppv-css">
 .ppv-ev small{color:var(--ppv-muted)}
 .ppv-cats{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ppv-muted);margin:8px 0}
 .ppv-cats i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.ppv-undated{margin-top:12px;border:1px dashed var(--ppv-line);border-radius:12px;padding:10px 12px}
+.ppv-undated{margin-top:0;border:1px solid var(--ppv-line);background:var(--ppv-tint);border-radius:12px;padding:12px 14px}
+.ppv-ag-split{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;align-items:start}
+@media (max-width:900px){.ppv-ag-split{grid-template-columns:1fr}}
 .ppv-undated h4{margin:0 0 6px;font-size:12.5px;color:var(--ppv-navy)}
 .ppv-undated .ppv-ev{white-space:normal;margin-bottom:5px}
 .ppv-list .g{margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--ppv-navy)}
@@ -299,8 +301,11 @@ const PREP_VIEW_JS = String.raw`<script id="ppv-js">
       prog:S.syaratTotal?Math.round(S.syaratDone/S.syaratTotal*100):0,progTxt:S.syaratDone+'/'+S.syaratTotal,status:p.edAktual?'Selesai':'',critical:false});
     return R;
   }
-  function timeline(D){
+  function timeline(D,opts){
+    opts=opts||{};var mode=opts.mode||'all';
     var R=rows(D),t=D.today,lo='',hi='';
+    if(mode==='top')R=R.filter(function(r){return r.top});
+    else if(mode==='crit')R=R.filter(function(r){return r.ms||r.critical});
     R.forEach(function(r){[r.ps,r.pe,r.as,r.ae,r.est,r.target].forEach(function(d){if(ok(d)){lo=mn(lo,d);hi=mx(hi,d)}})});
     if(!lo)return '<div class="ppv-empty">Belum ada tanggal untuk digambar. Isi rencana sub-syarat dulu.</div>';
     lo=mn(lo,t);hi=mx(hi,t);
@@ -312,7 +317,8 @@ const PREP_VIEW_JS = String.raw`<script id="ppv-js">
     for(var d=lo;d<=hi;d=add(d,7)){ticks+='<span class="wk" style="left:'+x(d)+'"></span>';if(span<=120||k%2===0)axis+='<span style="left:'+x(d)+'">'+fd(d)+'</span>';k++}
     var today='<span class="td" style="left:'+x(t)+'" title="Hari ini"></span>';
     axis+='<span class="today" style="left:'+x(t)+'">Hari ini</span>';
-    var h='<div class="ppv"><div class="ppv-scroll"><div class="ppv-tl">'
+    var leg='<div class="ppv-lg" style="margin:0 0 10px"><span><i style="background:var(--ppv-plan)"></i>Rencana</span><span><i style="background:var(--ppv-act)"></i>Realisasi</span><span><i style="border:2px dashed var(--ppv-act);height:9px"></i>Perkiraan</span><span><i style="background:#f59e0b;width:10px;height:10px;transform:rotate(45deg)"></i>Target ED</span><span><i style="background:#dc2626;width:2px;height:12px"></i>Hari ini</span></div>';
+    var h='<div class="ppv">'+leg+'<div class="ppv-scroll"><div class="ppv-tl">'
       +'<div class="h">Tahapan</div><div class="h">Rencana</div><div class="h">Realisasi</div><div class="h">Progres</div><div class="h" style="display:block;padding:0"><div class="ppv-ax">'+axis+'</div></div>';
     R.forEach(function(r){
       var cls=(r.top?' top':'')+(r.critical?' crit':'');
@@ -334,7 +340,7 @@ const PREP_VIEW_JS = String.raw`<script id="ppv-js">
         +'<div class="pg'+cls+'"><i style="--w:'+(r.prog||0)+'%"></i>'+esc(r.progTxt||'')+'</div>'
         +'<div class="'+cls.trim()+'"><div class="ppv-tr">'+bars+'</div></div>';
     });
-    h+='</div></div><div class="ppv-lg"><span><i style="background:#16a34a"></i>Rencana</span><span><i style="background:#2563eb"></i>Realisasi</span><span><i style="border:2px dashed #2563eb;height:9px"></i>Perkiraan</span><span><i style="background:#f59e0b;width:10px;height:10px;transform:rotate(45deg)"></i>Target ED</span><span><i style="background:#dc2626;width:2px;height:12px"></i>Hari ini</span></div></div>';
+    h+='</div></div></div>';
     return h;
   }
 
@@ -372,6 +378,7 @@ const PREP_VIEW_JS = String.raw`<script id="ppv-js">
   /** o: {month:'YYYY-MM-01'} atau {from:'YYYY-MM-DD', weeks:n}; o.actions; o.list (tampilan daftar untuk ponsel). */
   function calendar(D,o){
     o=o||{};var C=cats(D),A=agendaItems(D,o),t=D.today,from,to,month='';
+    if(o.cat){A.dated=A.dated.filter(function(e){return e.cat===o.cat});A.undated=A.undated.filter(function(e){return e.cat===o.cat})}
     if(o.from){from=add(o.from,-dow(o.from));to=add(from,(o.weeks||2)*7-1)}
     else{month=(o.month||t).slice(0,7);var first=month+'-01';from=add(first,-dow(first));var nm=new Date(ms(first));nm.setUTCMonth(nm.getUTCMonth()+1);var last=ymd(nm.getTime()-DAY);to=add(last,6-dow(last))}
     var byDay={};
@@ -387,21 +394,21 @@ const PREP_VIEW_JS = String.raw`<script id="ppv-js">
       }
     });
     var legend='<div class="ppv-cats">'+C.map(function(c){return '<span><i style="background:'+c.color+'"></i>'+esc(c.name)+'</span>'}).join('')+'<span>● jalur kritis</span></div>';
-    var und=A.undated.length?'<div class="ppv-undated"><h4>Belum ada tanggal pasti</h4>'+A.undated.map(function(e){return evHtml(e,C,'')}).join('')+'</div>':'';
+    var und=A.undated.length?'<div class="ppv-undated"><h4>Perlu kepastian tanggal ('+A.undated.length+')</h4>'+A.undated.map(function(e){return evHtml(e,C,'')}).join('')+'</div>':'';
     if(o.list){
       var h='<div class="ppv"><div class="ppv-list">'+legend,any=false;
       for(var d=from;d<=to;d=add(d,1)){var L=byDay[d];if(!L||!L.length||(month&&d.slice(0,7)!==month))continue;any=true;h+='<div class="g'+(d===t?' today':'')+'">'+HR[dow(d)]+', '+fdy(d)+(d===t?' · hari ini':'')+'</div>'+L.map(function(x){return evHtml(x.e,C,x.day)}).join('')}
       if(!any)h+='<div class="ppv-empty">Tidak ada agenda pada periode ini.</div>';
       return h+und+'</div></div>';
     }
-    var h2='<div class="ppv">'+legend+'<div class="ppv-cal">'+['Senin','Selasa','Rabu','Kamis','Jumat'].map(function(x){return '<div class="dh">'+x+'</div>'}).join('');
+    var h2='<div class="ppv">'+legend+(und?'<div class="ppv-ag-split">':'')+'<div class="ppv-cal">'+['Senin','Selasa','Rabu','Kamis','Jumat'].map(function(x){return '<div class="dh">'+x+'</div>'}).join('');
     for(var d2=from;d2<=to;d2=add(d2,1)){
       if(dow(d2)>=5)continue;
       var out=month&&d2.slice(0,7)!==month;
       var L2=byDay[d2]||[];
       h2+='<div class="d'+(out?' out':'')+(d2===t?' today':'')+'"><span class="dn">'+(+d2.slice(8))+(d2.slice(8)==='01'||d2===from?' '+BL[+d2.slice(5,7)-1]:'')+'</span>'+L2.map(function(x){return evHtml(x.e,C,x.day)}).join('')+'</div>';
     }
-    return h2+'</div>'+und+'</div>';
+    return h2+'</div>'+und+(und?'</div>':'')+'</div>';
   }
 
   /* ---------- slide ---------- */
