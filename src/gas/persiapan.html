@@ -133,6 +133,25 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-ch{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-bottom:10px}
 .prp-ch h2{margin:0;font-size:16px;color:var(--navy)}
 .prp-ch p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.prp-okbox{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:11px;background:var(--tint);border:1px solid var(--line)}
+.prp-okdot{width:28px;height:28px;border-radius:50%;flex:none;background:var(--prp-ok-bg);color:var(--prp-ok);display:grid;place-items:center;font-weight:700;font-size:14px}
+.prp-okbox b{display:block;font-size:13.5px;color:var(--navy);line-height:1.3}
+.prp-okbox span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.prp-hmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prp-hcol-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.prp-tl{position:relative;padding-left:18px;margin:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.prp-tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line);border-radius:2px}
+.prp-tl>li{position:relative;background:var(--tint);border:1px solid var(--line);border-radius:11px;padding:10px 13px;font-size:13px;line-height:1.45}
+.prp-tl>li::before{content:"";position:absolute;left:-17px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--pri);border:2px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.prp-tl-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.prp-tl-t{font-size:13.5px;font-weight:700;color:var(--navy)}
+.prp-tl-w{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.prp-chgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.prp-chg{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;font-size:12px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.prp-chg em{font-style:normal;color:var(--muted)}
+.prp-chg b{color:var(--navy);font-weight:700}
+.prp-raw{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line);background:var(--card);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.prp-raw div b{color:var(--ink)}
 .prp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .prp-two>.prp-card{margin-bottom:14px}
 
@@ -397,20 +416,25 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 
     <div class="prp-two">
       <section class="prp-card">
-        <div class="prp-ch"><div><h2>Batas waktu terdekat</h2><p>Sub-syarat yang belum selesai, 21 hari ke depan dan yang lewat batas.</p></div></div>
+        <div class="prp-ch"><div><h2>Batas waktu terdekat</h2><p>Sub-syarat belum selesai · 21 hari ke depan &amp; lewat batas.</p></div><span class="bdg ok" id="prepUpBadge">0 tenggat</span></div>
         <div id="prepUpcoming"></div>
       </section>
       <section class="prp-card">
-        <div class="prp-ch"><div><h2>Isu syarat ED</h2><p>Isu bidang Syarat ED di Isu Manajemen.</p></div><a class="btn" id="btnIsu" href="#">Tambah isu</a></div>
+        <div class="prp-ch"><div><h2>Isu syarat ED</h2><p>Kendala yang menahan pemenuhan Effective Date.</p></div><a class="btn pri sm" id="btnIsu" href="#">+ Tambah isu</a></div>
         <div id="prepIssues"></div>
       </section>
     </div>
 
     <section class="prp-card">
-      <div class="prp-ch"><div><h2>Riwayat</h2><p>Perubahan target ED dan tanggal sub-syarat. Rencana awal tidak diubah; perubahan tercatat di sini.</p></div></div>
-      <div class="prp-two" style="gap:18px">
-        <div><h3 style="margin:0 0 6px;font-size:13.5px;color:var(--navy)">Target Effective Date</h3><ul class="prp-hist" id="prepEdHist"></ul></div>
-        <div><h3 style="margin:0 0 6px;font-size:13.5px;color:var(--navy)">Sub-syarat</h3><ul class="prp-hist" id="prepStepHist"></ul></div>
+      <div class="prp-ch">
+        <div><h2>Riwayat perubahan</h2><p>Rencana awal tetap terkunci · perubahan berulang pada hari yang sama otomatis diringkas.</p></div>
+        <div class="prp-hmeta"><span id="prepHistMeta"></span><button type="button" class="btn sm" id="btnHistToggle" onclick="toggleHistBody()">Tutup riwayat ▴</button></div>
+      </div>
+      <div id="prepHistBody">
+        <div class="prp-two" style="gap:18px;grid-template-columns:minmax(260px,.75fr) minmax(0,1.25fr)">
+          <div><div class="prp-hcol-h"><span>Target Effective Date</span></div><ul class="prp-tl" id="prepEdHist"></ul></div>
+          <div><div class="prp-hcol-h"><span>Pembaruan sub-syarat</span><button type="button" class="prp-lk" id="btnHistRaw" onclick="toggleHistRaw()" hidden></button></div><ul class="prp-tl" id="prepStepHist"></ul><div class="prp-raw" id="prepStepRaw" hidden></div></div>
+        </div>
       </div>
     </section>
     </div>
@@ -1213,34 +1237,103 @@ function allSteps(){ const a = []; D.steps.forEach(function(s){ a.push(s); s.sub
 function stepName(id, sameParent){ const x = allSteps().find(function(v){ return v.id === id; }); return x ? (x.parentName && x.parentId !== sameParent ? x.parentName + ' › ' : '') + x.name : '?'; }
 
 function renderUpcoming(){
-  const u = D.upcoming;
+  const u = D.upcoming || [];
+  const bg = $('prepUpBadge');
+  if (bg) {
+    const hasLate = u.some(function(x){ return x.late; });
+    bg.className = 'bdg ' + (!u.length ? 'ok' : hasLate ? 'bad' : 'warn');
+    bg.textContent = u.length ? (u.length + ' tenggat') : '0 tenggat';
+  }
   $('prepUpcoming').innerHTML = u.length ? '<div style="overflow-x:auto"><table class="prp-tbl"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Syarat</th></tr></thead><tbody>'
     + u.map(function(x){ return '<tr><td class="' + (x.late ? 'late' : '') + '" style="white-space:nowrap">' + fmtDs(x.date) + (x.date === D.today ? '<small>hari ini</small>' : x.late ? '<small>lewat batas</small>' : x.unsure ? '<small>belum pasti</small>' : '') + '</td><td>' + esc(x.name) + (x.critical ? ' <span class="bdg crit">Kritis</span>' : '') + (x.pic ? '<small>PIC ' + esc(x.pic) + '</small>' : '') + '</td><td><small style="color:var(--ink);font-size:12.5px">' + esc(x.syarat) + '</small></td></tr>'; }).join('')
-    + '</tbody></table></div>' : '<p class="prp-empty">Tidak ada batas waktu dalam 21 hari ke depan.</p>';
+    + '</tbody></table></div>' : '<div class="prp-okbox"><span class="prp-okdot">✓</span><div><b>Tidak ada tenggat dalam 21 hari ke depan</b><span>Semua jadwal sub-syarat masih aman atau belum mendekati batas waktu.</span></div></div>';
 }
 function renderIssues(){
-  const I = D.issues;
+  const I = D.issues || [];
   $('prepIssues').innerHTML = I.length ? I.map(function(i){
     const sev = i.severity === 'Tinggi' ? 'bad' : i.severity === 'Sedang' ? 'warn' : 'mute';
     return '<a class="prp-iss" href="' + esc(isuUrl('&issue=' + i.id)) + '"><b>' + esc(i.title) + '</b><small><span class="bdg ' + sev + '">' + esc(i.severity) + '</span><span class="bdg ' + (i.status === 'Selesai' ? 'ok' : 'mute') + '">' + esc(i.status) + '</span>'
       + (i.stepId ? '<span>Menahan: ' + esc(stepName(i.stepId)) + '</span>' : '') + (i.target ? '<span>Batas ' + fmtDs(i.target) + '</span>' : '') + (i.progress != null ? '<span>Progres ' + i.progress + '%</span>' : '') + '</small>'
       + (i.lastProgress ? '<p>' + esc(i.lastProgress) + '</p>' : '') + '</a>';
-  }).join('') : '<p class="prp-empty">Belum ada isu Syarat ED.' + (D.canEdit ? ' Catat isu yang menahan syarat supaya perkembangannya dipantau harian.' : '') + '</p>';
+  }).join('') : '<div class="prp-okbox"><span class="prp-okdot">✓</span><div><b>Belum ada isu yang menahan syarat ED</b><span>' + (D.canEdit ? 'Catat isu jika ada syarat terhambat agar dipantau harian di Isu Manajemen.' : 'Tidak ada kendala Syarat ED yang tercatat saat ini.') + '</span></div></div>';
+}
+function toggleHistBody(){
+  const b = $('prepHistBody'), btn = $('btnHistToggle');
+  if (!b || !btn) return;
+  b.hidden = !b.hidden;
+  btn.textContent = b.hidden ? 'Lihat riwayat ▾' : 'Tutup riwayat ▴';
+}
+function toggleHistRaw(){
+  const r = $('prepStepRaw'), btn = $('btnHistRaw');
+  if (!r || !btn) return;
+  r.hidden = !r.hidden;
+  const n = Number(btn.dataset.n || 0);
+  btn.textContent = r.hidden ? ('Lihat semua ' + n + ' catatan mentah ▾') : 'Sembunyikan catatan mentah ▴';
+}
+function groupStepHist(list){
+  const dt = /^\d{4}-\d{2}-\d{2}$/;
+  const fmtV = function(x){ return dt.test(x) ? fmtDs(x) : x === 'ya' ? 'Ya' : (x || '—'); };
+  const groups = [], byKey = {};
+  (list || []).forEach(function(h){
+    const day = jktDay(h.at);
+    const k = h.stepId + '|' + day + '|' + (h.by || '');
+    let g = byKey[k];
+    if (!g) { g = { stepId: h.stepId, day: day, by: h.by || '', fields: [], fMap: {} }; byKey[k] = g; groups.push(g); }
+    // Urutan dari server terbaru dulu: entri pertama = nilai akhir terbaru, entri berikutnya = nilai awal lebih lama.
+    let f = g.fMap[h.field];
+    if (!f) {
+      f = { field: h.field, firstOld: fmtV(h.old), lastNew: fmtV(h.new), count: 1, alasan: h.alasan || '' };
+      g.fMap[h.field] = f; g.fields.push(f);
+    } else {
+      f.firstOld = fmtV(h.old);
+      f.count++;
+      if (!f.alasan && h.alasan) f.alasan = h.alasan;
+    }
+  });
+  return groups;
 }
 function renderHist(){
-  const E = D.edHistory;
+  const E = D.edHistory || [];
+  const S = D.stepHistory || [];
+  const meta = $('prepHistMeta');
+  if (meta) meta.innerHTML = '<span class="bdg">' + E.length + ' Target ED</span> <span class="bdg mute">' + S.length + ' catatan sub-syarat</span>';
   $('prepEdHist').innerHTML = E.length ? E.map(function(h){
     const pend = h.status === 'DIUSULKAN';
-    return '<li><b>' + (h.oldTarget ? fmtDs(h.oldTarget) + ' → ' : '') + fmtD(h.newTarget) + '</b> ' + (pend ? '<span class="bdg warn">Diusulkan</span>' : h.status === 'DITOLAK' ? '<span class="bdg mute">Ditolak</span>' : '')
-      + '<br>' + esc(h.alasan) + '<br><small>' + esc(h.by) + ' · ' + fmtD(jktDay(h.at)) + (h.decidedBy && h.decidedBy !== h.by ? ' · diputuskan ' + esc(h.decidedBy) : '') + '</small>'
-      + (pend && D.isAdmin ? '<div class="prp-acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm pri" onclick="decideEd(' + h.id + ',\'setujui\')">Setujui</button><button type="button" class="btn sm" onclick="decideEd(' + h.id + ',\'tolak\')">Tolak</button></div>' : '') + '</li>';
-  }).join('') : '<li><small>Belum ada.</small></li>';
-  const S = D.stepHistory;
-  $('prepStepHist').innerHTML = S.length ? S.slice(0, 15).map(function(h){
-    const dt = /^\d{4}-\d{2}-\d{2}$/;
-    const v = function(x){ return dt.test(x) ? fmtDs(x) : x === 'ya' ? 'ya' : (x || '—'); };
-    return '<li><b>' + esc(stepName(h.stepId)) + '</b><br>' + esc(h.field) + ': ' + esc(v(h.old)) + ' → <b>' + esc(v(h.new)) + '</b>' + (h.alasan ? ' (' + esc(h.alasan) + ')' : '') + '<br><small>' + esc(h.by) + ' · ' + fmtD(jktDay(h.at)) + '</small></li>';
-  }).join('') : '<li><small>Belum ada perubahan.</small></li>';
+    const tag = pend ? '<span class="bdg warn">Diusulkan</span>' : h.status === 'DITOLAK' ? '<span class="bdg mute">Ditolak</span>' : (!h.oldTarget ? '<span class="bdg">Target awal</span>' : '<span class="bdg ok">Disetujui</span>');
+    return '<li><div class="prp-tl-top"><span class="prp-tl-t">' + (h.oldTarget ? fmtDs(h.oldTarget) + ' → ' : '') + fmtD(h.newTarget) + '</span>' + tag + '</div>'
+      + '<div style="font-size:12.5px;color:var(--muted)">' + esc(h.alasan) + '</div>'
+      + '<div class="prp-tl-w" style="margin-top:5px">' + esc(h.by) + ' · ' + fmtD(jktDay(h.at)) + (h.decidedBy && h.decidedBy !== h.by ? ' · diputuskan ' + esc(h.decidedBy) : '') + '</div>'
+      + (pend && D.isAdmin ? '<div class="prp-acts" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn sm pri" onclick="decideEd(' + h.id + ',\'setujui\')">Setujui</button><button type="button" class="btn sm" onclick="decideEd(' + h.id + ',\'tolak\')">Tolak</button></div>' : '') + '</li>';
+  }).join('') : '<li><span class="prp-tl-w">Belum ada perubahan target ED.</span></li>';
+  const G = groupStepHist(S);
+  $('prepStepHist').innerHTML = G.length ? G.slice(0, 8).map(function(g){
+    const chips = g.fields.map(function(f){
+      const val = f.field === 'Belum pasti'
+        ? (f.lastNew === 'Ya' ? 'Ya' : 'Tidak')
+        : (f.firstOld !== '—' && f.firstOld !== f.lastNew ? esc(f.firstOld) + ' → <b>' + esc(f.lastNew) + '</b>' : '<b>' + esc(f.lastNew) + '</b>');
+      return '<span class="prp-chg"><em>' + esc(f.field) + ':</em> ' + (f.field === 'Belum pasti' ? '<b>' + val + '</b>' : val)
+        + (f.count > 1 ? ' <em>(' + f.count + '× ubah)</em>' : '')
+        + (f.alasan ? ' <em>· ' + esc(f.alasan) + '</em>' : '') + '</span>';
+    }).join('');
+    return '<li><div class="prp-tl-top"><span class="prp-tl-t">' + esc(stepName(g.stepId)) + '</span><span class="prp-tl-w">' + esc(g.by) + ' · ' + fmtD(g.day) + '</span></div><div class="prp-chgs">' + chips + '</div></li>';
+  }).join('') : '<li><span class="prp-tl-w">Belum ada perubahan sub-syarat.</span></li>';
+  const rawBtn = $('btnHistRaw'), rawBox = $('prepStepRaw');
+  if (rawBtn && rawBox) {
+    rawBox.hidden = true;
+    if (S.length > G.length || S.length > 8) {
+      const dt = /^\d{4}-\d{2}-\d{2}$/;
+      const v = function(x){ return dt.test(x) ? fmtDs(x) : x === 'ya' ? 'ya' : (x || '—'); };
+      rawBtn.hidden = false;
+      rawBtn.dataset.n = String(S.length);
+      rawBtn.textContent = 'Lihat semua ' + S.length + ' catatan mentah ▾';
+      rawBox.innerHTML = S.slice(0, 30).map(function(h){
+        return '<div>• ' + fmtDs(jktDay(h.at)) + ' · <b>' + esc(stepName(h.stepId)) + '</b> — ' + esc(h.field) + ': ' + esc(v(h.old)) + ' → <b>' + esc(v(h.new)) + '</b>' + (h.alasan ? ' (' + esc(h.alasan) + ')' : '') + ' <span>(' + esc(h.by) + ')</span></div>';
+      }).join('');
+    } else {
+      rawBtn.hidden = true;
+      rawBox.innerHTML = '';
+    }
+  }
 }
 
 /* ===== Isian syarat / sub-syarat (langsung di tempat) ===== */
