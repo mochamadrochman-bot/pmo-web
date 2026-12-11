@@ -70,6 +70,45 @@ async function uploadJpegToDrive(token, folderId, name, buf) {
   return j.id;
 }
 
+async function uploadFileToDrive(token, folderId, name, buf, mime) {
+  const boundary = 'pmo_file_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  const head = Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` + JSON.stringify({ name, parents: [folderId], mimeType: mime }) + `\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`, 'utf8');
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body: Buffer.concat([head, buf, Buffer.from(`\r\n--${boundary}--`, 'utf8')]),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.id) throw new Error('Gagal menyimpan PDF ke Google Drive.');
+  return j.id;
+}
+
+/* PDF sederhana dari gambar JPEG halaman (untuk materi lama yang file aslinya tidak tersimpan).
+ * Tiap halaman = satu gambar penuh; sisi terpanjang 842 pt (setara A4). */
+function pdfFromJpegs(pages) {
+  const parts = [], offs = [];
+  let len = 0;
+  const push = (b) => { const x = Buffer.isBuffer(b) ? b : Buffer.from(b, 'binary'); parts.push(x); len += x.length; };
+  const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n = pages.length, kids = [];
+  for (let i = 0; i < n; i++) kids.push(3 + i * 3);
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] >>`));
+  pages.forEach((p, i) => {
+    const pg = 3 + i * 3, im = pg + 1, ct = pg + 2;
+    const sc = 842 / Math.max(p.width, p.height), W = +(p.width * sc).toFixed(2), H = +(p.height * sc).toFixed(2);
+    obj(pg, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+    obj(im, () => { push(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`); push(p.jpg); push('\nendstream'); });
+    const c = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
+    obj(ct, () => push(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`));
+  });
+  const total = 3 + n * 3, xref = len;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`;
+  for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return Buffer.concat(parts, len);
+}
+
 async function fetchDriveFile(token, fileId) {
   const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true', {
     headers: { Authorization: 'Bearer ' + token },
@@ -172,7 +211,7 @@ const isProjKey = (k) => /^(weekly|persiapan):/.test(String(k || ''));
 
 router.get('/api/pres/library', requireUser, async (req, res, next) => {
   try {
-    const r = await db.query('select id, title, file_name, pages, project_id, created_by, created_at from pres_decks where ready order by created_at desc');
+    const r = await db.query('select id, title, file_name, pages, project_id, created_by, created_at, (pdf is not null or pdf_drive_id is not null) as has_pdf, pdf_size from pres_decks where ready order by created_at desc');
     const names = {};
     allProjects().forEach((p) => { names[p.id] = p.name; });
     const reqPid = resolveProjectId(req.query.project);
@@ -302,6 +341,73 @@ router.get('/api/pres/decks/:id', requireUser, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// 11 Des 2026: file PDF asli (dikirim setelah semua halaman terunggah) supaya materi bisa diunduh kembali.
+const MAX_PDF = 60 * 1024 * 1024;
+router.post('/api/pres/decks/:id/file', requireUser, onlyManager, express.raw({ type: 'application/pdf', limit: MAX_PDF }), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const d = await db.query('select project_id, created_by from pres_decks where id = $1', [id]);
+    if (!d.rows[0]) return bad(res, 'Materi tidak ditemukan.');
+    if (!canManageDeckRow(req.user, d.rows[0])) return res.status(403).json({ ok: false, error: 'Materi PDF ini milik proyek lain.' });
+    const buf = req.body;
+    if (!Buffer.isBuffer(buf) || buf.length < 100 || buf.slice(0, 5).toString('latin1') !== '%PDF-') return bad(res, 'File PDF tidak terbaca.');
+    let driveId = null, dbPdf = buf;
+    if (gauth.status().connected) {
+      const token = await gauth.accessToken();
+      driveId = await uploadFileToDrive(token, await ensurePresFolder(token), `deck-${id}.pdf`, buf, 'application/pdf');
+      dbPdf = null;
+    }
+    await db.query('update pres_decks set pdf = $2, pdf_drive_id = $3, pdf_size = $4 where id = $1', [id, dbPdf, driveId, buf.length]);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// Unduh materi PDF: file asli bila tersimpan, bila tidak disusun ulang dari gambar halaman.
+router.get('/api/pres/decks/:id/pdf', requireUser, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const d = await db.query('select id, title, file_name, project_id, created_by, ready, pdf, pdf_drive_id from pres_decks where id = $1', [id]);
+    const row = d.rows[0];
+    if (!row || !row.ready) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan.' });
+    if (req.user.role === 'kontraktor' && !canManageDeckRow(req.user, row)) return res.status(403).json({ ok: false, error: 'Materi ini tidak dapat diunduh dari akun Anda.' });
+    let buf = row.pdf;
+    if (!buf && row.pdf_drive_id && gauth.status().connected) buf = await fetchDriveFile(await gauth.accessToken(), row.pdf_drive_id);
+    let rebuilt = false;
+    if (!buf) {
+      const p = await db.query('select page_no, width, height, image, image_drive_id from pres_pages where deck_id = $1 order by page_no', [id]);
+      const token = p.rows.some((x) => !x.image && x.image_drive_id) && gauth.status().connected ? await gauth.accessToken() : null;
+      const pages = [];
+      for (const x of p.rows) {
+        let jpg = x.image;
+        if (!jpg && x.image_drive_id && token) jpg = await fetchDriveFile(token, x.image_drive_id);
+        if (!jpg) return res.status(502).json({ ok: false, error: `Gambar halaman ${x.page_no} tidak dapat diambil. Coba lagi nanti.` });
+        const w = jpegSize(jpg);
+        pages.push({ jpg, width: (w && w.w) || x.width, height: (w && w.h) || x.height });
+      }
+      if (!pages.length) return res.status(404).json({ ok: false, error: 'Materi tidak punya halaman.' });
+      buf = pdfFromJpegs(pages);
+      rebuilt = true;
+    }
+    const base = String(row.file_name || row.title || 'materi').replace(/\.pdf$/i, '').replace(/[^\w .()\-]+/g, ' ').trim().slice(0, 120) || 'materi';
+    res.set('Content-Disposition', `attachment; filename="${base.replace(/"/g, '')}.pdf"; filename*=UTF-8''${encodeURIComponent(base)}.pdf`);
+    res.set('Cache-Control', 'private, no-store');
+    if (rebuilt) res.set('X-PMO-Rebuilt', '1');
+    res.type('application/pdf').send(buf);
+  } catch (err) { next(err); }
+});
+
+// Ukuran asli JPEG (lebar/tinggi di penanda SOF) supaya PDF hasil susun ulang tidak terdistorsi.
+function jpegSize(b) {
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1], L = b.readUInt16BE(i + 2);
+    if ((m >= 0xc0 && m <= 0xc3) || (m >= 0xc5 && m <= 0xc7) || (m >= 0xc9 && m <= 0xcb) || (m >= 0xcd && m <= 0xcf)) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+    i += 2 + L;
+  }
+  return null;
+}
+
 router.delete('/api/pres/decks/:id', requireUser, onlyManager, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -309,6 +415,7 @@ router.delete('/api/pres/decks/:id', requireUser, onlyManager, async (req, res, 
     if (!d.rows[0]) return bad(res, 'Materi tidak ditemukan.');
     if (!canManageDeckRow(req.user, d.rows[0])) return res.status(403).json({ ok: false, error: 'Materi ini hanya dapat dihapus oleh PIC / Input proyek terkait atau Admin.' });
     const driveRows = await db.query('select image_drive_id, thumb_drive_id from pres_pages where deck_id = $1', [id]);
+    const pdfRow = await db.query('select pdf_drive_id from pres_decks where id = $1', [id]);
     // Lepaskan dari semua susunan slide.
     const sets = await db.query("select key, data from pres_sets where key <> '_settings' and key not like 'layout:%' and key not like 'settings:%'");
     for (const s of sets.rows) {
@@ -317,7 +424,7 @@ router.delete('/api/pres/decks/:id', requireUser, onlyManager, async (req, res, 
       if (kept.length !== items.length) await db.query('update pres_sets set data = $2 where key = $1', [s.key, JSON.stringify(kept)]);
     }
     await db.query('delete from pres_decks where id = $1', [id]);
-    const driveIds = driveRows.rows.flatMap((x) => [x.image_drive_id, x.thumb_drive_id]).filter(Boolean);
+    const driveIds = driveRows.rows.flatMap((x) => [x.image_drive_id, x.thumb_drive_id]).concat([pdfRow.rows[0] && pdfRow.rows[0].pdf_drive_id]).filter(Boolean);
     if (driveIds.length && gauth.status().connected) {
       gauth.accessToken().then((token) => Promise.all(driveIds.map((fid) => deleteDriveFile(token, fid)))).catch(() => {});
     }

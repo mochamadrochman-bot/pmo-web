@@ -76,7 +76,7 @@ const PRES_EXTRA_JS = String.raw`<script>
       '.px-tabs{display:flex;gap:4px;padding:10px 20px 0;background:#e9f0f7;border-bottom:1px solid #d5e0ea}.px-tabs button{border:0;background:none;padding:10px 14px;font:600 13px Inter,system-ui,sans-serif;color:#5b7085;border-bottom:3px solid transparent;cursor:pointer}.px-tabs button.on{color:#0f2f52;border-color:#0f5fa8}',
       '.px-bd{padding:18px 20px;overflow:auto;flex:1}',
       '.px-ft{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #d5e0ea;background:#fff}.px-ft .px-msg{font-size:13px;color:#5b7085;margin-right:auto}.px-ft .px-msg.bad{color:#b42318}',
-      '.px-btn{border:1px solid #c9d6e2;background:#fff;color:#132b43;padding:9px 14px;border-radius:10px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.px-btn.pri{background:#0f5fa8;border-color:#0f5fa8;color:#fff}.px-btn:disabled{opacity:.5;cursor:default}.px-btn.sm{padding:5px 9px;font-size:12px}',
+      '.px-btn{border:1px solid #c9d6e2;background:#fff;color:#132b43;padding:9px 14px;border-radius:10px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.px-btn.pri{background:#0f5fa8;border-color:#0f5fa8;color:#fff}.px-dl{text-decoration:none;display:inline-flex;align-items:center}.px-btn:disabled{opacity:.5;cursor:default}.px-btn.sm{padding:5px 9px;font-size:12px}',
       '.px-note{font-size:13px;color:#5b7085;margin:0 0 12px;line-height:1.5}',
       '.px-row{display:grid;grid-template-columns:96px minmax(0,1fr) 240px auto;gap:12px;align-items:center;padding:10px;border:1px solid #d9e3ec;border-radius:12px;background:#fff;margin-bottom:8px}',
       '.px-row img{width:96px;border-radius:6px;border:1px solid #e2e8f0;display:block}.px-row b{font-size:13px;display:block}.px-row small{font-size:12px;color:#6b7c8a}',
@@ -340,7 +340,7 @@ const PRES_EXTRA_JS = String.raw`<script>
     }
     function drawDecks(){
       var l=bd.querySelector('.px-lib');if(!l)return;
-      l.innerHTML=lib.length?lib.map(function(d){var dt=new Date(d.created_at),ptag=d.project_name?'<span class="px-proj-pill" style="margin-right:6px;padding:1px 8px;font-size:11px">'+esc(d.project_name)+'</span>':'';return '<div class="px-deck" data-d="'+d.id+'"><div class="px-deck-h"><div><b>'+esc(d.title)+'</b><small>'+ptag+d.pages+' halaman · '+esc(d.created_by||'')+' · '+dt.getDate()+' '+BULAN[dt.getMonth()].slice(0,3)+' '+dt.getFullYear()+'</small></div><div class="px-acts"><button type="button" class="px-btn sm" data-a="open">Pilih halaman</button>'+(d.canDelete!==false?'<button type="button" class="px-btn sm" data-a="del">Hapus</button>':'')+'</div></div><div class="px-dbody"></div></div>'}).join(''):'<div class="px-empty">Pustaka masih kosong. Unggah PDF pertama.</div>';
+      l.innerHTML=lib.length?lib.map(function(d){var dt=new Date(d.created_at),ptag=d.project_name?'<span class="px-proj-pill" style="margin-right:6px;padding:1px 8px;font-size:11px">'+esc(d.project_name)+'</span>':'';return '<div class="px-deck" data-d="'+d.id+'"><div class="px-deck-h"><div><b>'+esc(d.title)+'</b><small>'+ptag+d.pages+' halaman · '+esc(d.created_by||'')+' · '+dt.getDate()+' '+BULAN[dt.getMonth()].slice(0,3)+' '+dt.getFullYear()+'</small></div><div class="px-acts"><button type="button" class="px-btn sm" data-a="open">Pilih halaman</button><a class="px-btn sm px-dl" href="/api/pres/decks/'+d.id+'/pdf" download title="'+(d.has_pdf?'Unduh file PDF asli':'Unduh PDF (disusun dari gambar halaman, karena materi ini diunggah sebelum file asli ikut disimpan)')+'">Unduh PDF</a>'+(d.canDelete!==false?'<button type="button" class="px-btn sm" data-a="del">Hapus</button>':'')+'</div></div><div class="px-dbody"></div></div>'}).join(''):'<div class="px-empty">Pustaka masih kosong. Unggah PDF pertama.</div>';
     }
     function openDeck(box,id){
       var body=box.querySelector('.px-dbody');if(body.innerHTML){body.innerHTML='';return}
@@ -364,7 +364,7 @@ const PRES_EXTRA_JS = String.raw`<script>
       var t=bd.querySelector('.px-up-t'),pg=bd.querySelector('.px-prog'),bar=pg.querySelector('i'),pick=bd.querySelector('[data-u=pick]');
       pick.disabled=true;pg.hidden=false;bar.style.width='2%';t.textContent='Membaca PDF…';say('');
       var title=f.name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim().slice(0,160)||'Materi';
-      var deckId=null,doc=null;
+      var deckId=null,doc=null,pdfWarn='';
       var projSel=bd.querySelector('#pxDeckProj');
       var projId=projSel?String(projSel.value||'').trim():(cache.pagePid||'');
       loadPdfjs().then(function(lib){return f.arrayBuffer().then(function(b){return lib.getDocument({data:b}).promise})})
@@ -376,8 +376,11 @@ const PRES_EXTRA_JS = String.raw`<script>
             return api('/api/pres/decks/'+deckId+'/pages/'+i,{method:'POST',body:JSON.stringify({width:big.w,height:big.h,image:big.url,thumb:th.url})})})})})
           .then(function(){bar.style.width=Math.round(i/n*100)+'%';return next()})};
         return next()})
-      .then(function(){return api('/api/pres/decks/'+deckId+'/done',{method:'POST',body:'{}'})})
-      .then(function(){t.textContent='Selesai: "'+title+'" ('+doc.numPages+' halaman) masuk pustaka.';say('PDF berhasil diunggah. Klik Pilih halaman untuk menambahkannya.');refreshLib()})
+      .then(function(){t.textContent='Menyimpan file PDF asli…';
+        /* 11 Des 2026: file asli disimpan supaya bisa diunduh; bila gagal (mis. terlalu besar) unggahan tetap lanjut, unduhan disusun dari gambar halaman. */
+        return api('/api/pres/decks/'+deckId+'/file',{method:'POST',headers:{'content-type':'application/pdf'},body:f}).then(function(){return ''},function(e){return (e&&e.message)||'file asli tidak tersimpan'})})
+      .then(function(w){pdfWarn=w;return api('/api/pres/decks/'+deckId+'/done',{method:'POST',body:'{}'})})
+      .then(function(){t.textContent='Selesai: "'+title+'" ('+doc.numPages+' halaman) masuk pustaka.';say('PDF berhasil diunggah. Klik Pilih halaman untuk menambahkannya.'+(pdfWarn?' Catatan: file asli tidak tersimpan ('+pdfWarn+'); unduhan PDF disusun dari gambar halaman.':''));refreshLib()})
       .catch(function(e){t.textContent='Unggahan gagal.';say((e&&e.message)||'Unggahan gagal.',true);if(deckId)api('/api/pres/decks/'+deckId,{method:'DELETE'}).catch(function(){})})
       .then(function(){pick.disabled=false;setTimeout(function(){pg.hidden=true},800);try{doc&&doc.destroy()}catch(e){}});
     }
