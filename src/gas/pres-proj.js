@@ -278,6 +278,11 @@ html.m-mode #sec-profil.prof-h .pb.flush{grid-template-columns:repeat(2,minmax(0
 .pjx-imc{overflow:auto;padding:14px 18px 18px;--line:#d9e3ec;--muted:#5b7085}
 .pjx-imr{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}.pjx-imr .pjx-ic{background:#fff}
 .pjx-ima{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.pjx-imr.off .pjx-ic{opacity:.5}
+.pjx-imv{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#0f2235;white-space:nowrap;cursor:pointer;padding:4px 2px}
+.pjx-imv input{width:16px;height:16px;margin:0;accent-color:#0f5fa8}
+.pjx-imsel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid #d9e3ec;border-radius:12px;background:#f7fafc;font-size:13px;color:#0f2235}
+.pjx-imsel small{flex-basis:100%;font-size:11.5px;color:#6f8296}
 .pjx-fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#fff;border:1px solid #d5e0ea;border-radius:12px;padding:14px;margin-bottom:14px}
 .pjx-fm label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#5b7085}.pjx-fm .w{grid-column:1/3}
 .pjx-fm input,.pjx-fm select,.pjx-fm textarea{padding:8px 10px;border:1px solid #c9d6e2;border-radius:9px;font:13px Inter,system-ui,sans-serif;background:#fff!important;color:#132b43!important}
@@ -569,15 +574,22 @@ html.m-mode #progBox{padding:12px}
     return h+'<div class="pjx-ig">'+chunk.map(function(x){return issCard(x,!o.pid||x.project!==o.pid)}).join('')+'</div><p class="pjx-note">Urutan: tingkat, lalu yang butuh keputusan. Progres dihitung dari rata-rata tindak lanjut; update diambil dari catatan harian terbaru di Isu Manajemen. Isu selesai tampil '+(o.pid?'7':'31')+' hari setelah ditutup.</p>';
   }
   /* slide isu untuk build(): dipecah 3 isu per slide bila data sudah dimuat */
+  /* 11 Des 2026: pilih isu yang tampil di presentasi (disimpan di browser, per Monthly / per proyek Weekly). */
+  var IHK='pmoPresIssHide';
+  function ihGet(o){try{var m=JSON.parse(localStorage.getItem(IHK)||'{}');var a=m&&m[issKey(o)];return Array.isArray(a)?a.map(String):[]}catch(e){return []}}
+  function ihSet(o,a){try{var m=JSON.parse(localStorage.getItem(IHK)||'{}')||{};if(a.length)m[issKey(o)]=a;else delete m[issKey(o)];localStorage.setItem(IHK,JSON.stringify(m))}catch(e){}}
+  function shown(list,o){var h=ihGet(o);return h.length?list.filter(function(x){return h.indexOf(String(x.id))<0}):list}
   function issueSlides(cfgOrScope){
     if(role()==='KONTRAKTOR')return [];
-    var o=cfgOrScope&&cfgOrScope.days?cfgOrScope:issScope(cfgOrScope),e=ISS[issKey(o)],list=e&&e.d?sorted(e.d.issues||[],o):null;
+    var o=cfgOrScope&&cfgOrScope.days?cfgOrScope:issScope(cfgOrScope),e=ISS[issKey(o)],list=e&&e.d?sorted(shown(e.d.issues||[],o),o):null;
     if(!e||!e.p)fetchIss(o).catch(function(){});
     var parts=list?Math.max(1,Math.ceil(list.length/PER)):1,out=[];
     for(var i=1;i<=parts;i++)(function(part){
       out.push({title:'Isu manajemen'+(part>1?' ('+part+'/'+parts+')':''),scroll:true,dw:1320,html:'<div class="pjx" data-iss="'+part+'"><div class="pjx-load">Memuat isu manajemen…</div></div>',
         after:function(card){var box=card.querySelector('.pjx[data-iss]');if(!box)return;
-          var fill=function(){var d=ISS[issKey(o)]&&ISS[issKey(o)].d;var L=sorted((d&&d.issues)||[],o);box.innerHTML=issHtml(L,o,part,part===parts?part:parts)};
+          var fill=function(){var d=ISS[issKey(o)]&&ISS[issKey(o)].d,all=(d&&d.issues)||[];var L=sorted(shown(all,o),o);
+            if(!L.length&&all.length){box.innerHTML=issHtml([],o,1,1).replace(/<div class="pjx-empty">[\s\S]*$/,'<div class="pjx-empty">Semua isu disembunyikan dari presentasi. Pilih isu yang ditampilkan lewat tombol <b>Isu manajemen</b> di layar Siapkan presentasi.</div>');return}
+            box.innerHTML=issHtml(L,o,part,part===parts?part:parts)};
           var e2=ISS[issKey(o)];if(e2&&e2.d)fill();else fetchIss(o).then(fill).catch(function(err){box.innerHTML='<div class="pjx-empty">'+esc(err.message||'Isu manajemen gagal dimuat.')+'</div>'})}});
     })(i);
     return out;
@@ -596,8 +608,10 @@ html.m-mode #progBox{padding:12px}
     function refresh(){return fetchIss(o,true).then(function(d){D=d;list=sorted(d.issues||[],o);draw()}).catch(function(e){C.innerHTML='<div class="pjx-empty">'+esc(e.message)+'</div>'})}
     function draw(){
       var can=(D.allowedProjects||[]).length>0;
-      C.innerHTML=(can?'<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button type="button" class="pq-btn pri sm" data-in="new">+ Tambah isu</button><span class="pq-note">'+list.filter(function(x){return x.status!=='Selesai'}).length+' isu terbuka</span></div>':'<p class="pq-note">Anda hanya dapat melihat isu.</p>')+
-        '<div class="pjx-imf"></div>'+(list.length?list.map(function(x){return '<div class="pjx-imr" data-id="'+x.id+'"><div style="flex:1;min-width:0">'+issCard(x,true)+'</div>'+(x.canEdit?'<div class="pjx-ima"><button type="button" class="pq-btn sm" data-ie="'+x.id+'">Ubah</button>'+(x.status!=='Selesai'?'<button type="button" class="pq-btn sm" data-ic="'+x.id+'">Tandai selesai</button>':'')+'<button type="button" class="pq-btn sm" data-id2="'+x.id+'" style="color:#b42318">Hapus</button></div>':'')+'</div>'}).join(''):'<div class="pjx-empty">Belum ada isu.</div>');
+      var hid=ihGet(o),nOn=list.filter(function(x){return hid.indexOf(String(x.id))<0}).length;
+      var bar='<div class="pjx-imsel"><span><b>'+nOn+' dari '+list.length+'</b> isu ditampilkan di presentasi</span>'+(nOn<list.length?'<button type="button" class="pq-btn sm" data-in="showall">Tampilkan semua</button>':'')+(nOn?'<button type="button" class="pq-btn sm" data-in="hideall">Sembunyikan semua</button>':'')+'<small>Hapus centang "Tampil di presentasi" pada isu yang tidak perlu dibahas. Pilihan tersimpan di browser ini dan tidak mengubah data isu.</small></div>';
+      C.innerHTML=(can?'<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button type="button" class="pq-btn pri sm" data-in="new">+ Tambah isu</button><span class="pq-note">'+list.filter(function(x){return x.status!=='Selesai'}).length+' isu terbuka</span></div>':'<p class="pq-note">Anda hanya dapat melihat isu.</p>')+(list.length?bar:'')+
+        '<div class="pjx-imf"></div>'+(list.length?list.map(function(x){var on=hid.indexOf(String(x.id))<0;return '<div class="pjx-imr'+(on?'':' off')+'" data-id="'+x.id+'"><div style="flex:1;min-width:0">'+issCard(x,true)+'</div><div class="pjx-ima"><label class="pjx-imv"><input type="checkbox" data-iv="'+x.id+'"'+(on?' checked':'')+'> Tampil di presentasi</label>'+(x.canEdit?'<button type="button" class="pq-btn sm" data-ie="'+x.id+'">Ubah</button>'+(x.status!=='Selesai'?'<button type="button" class="pq-btn sm" data-ic="'+x.id+'">Tandai selesai</button>':'')+'<button type="button" class="pq-btn sm" data-id2="'+x.id+'" style="color:#b42318">Hapus</button>':'')+'</div></div>'}).join(''):'<div class="pjx-empty">Belum ada isu.</div>');
     }
     function form(x){
       var P=D.allowedProjects||[],op=D.options||{},f=C.querySelector('.pjx-imf');edit=x||{};
@@ -613,10 +627,12 @@ html.m-mode #progBox{padding:12px}
         '<div class="w" style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="pjx-fmm" style="margin-right:auto;font-size:12.5px"></span><button type="button" class="pq-btn sm" data-in="cancel">Batal</button><button type="button" class="pq-btn pri sm" data-in="save">Simpan isu</button></div></div>';
       var t=f.querySelector('[data-f=title]');if(t)t.focus();
     }
+    C.addEventListener('change',function(e){var c=e.target;if(!c||!c.hasAttribute||!c.hasAttribute('data-iv'))return;var id=String(c.getAttribute('data-iv')),h=ihGet(o).filter(function(x){return x!==id&&list.some(function(y){return String(y.id)===x})});if(!c.checked)h.push(id);ihSet(o,h);draw()});
     C.addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
       var a=b.getAttribute('data-in');
       if(a==='new')return form(null);
+      if(a==='showall'||a==='hideall'){ihSet(o,a==='showall'?[]:list.map(function(x){return String(x.id)}));draw();return}
       if(a==='cancel'){C.querySelector('.pjx-imf').innerHTML='';return}
       if(a==='save'){var f=C.querySelector('.pjx-imf'),body={id:edit&&edit.id||undefined};f.querySelectorAll('[data-f]').forEach(function(i){body[i.getAttribute('data-f')]=i.value});
         var msg=f.querySelector('.pjx-fmm');if(!String(body.title||'').trim()){msg.textContent='Isi judul isu dulu.';msg.style.color='#b42318';return}

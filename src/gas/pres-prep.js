@@ -298,9 +298,24 @@ const PRES_PREP_JS = String.raw`<style>
       else if(q==='vid')toggleVid();
       else if(q==='m3d')toggleM3d();
       else if(q==='pj')togglePj();
-      else if(q==='iss')pmoPresProj.manageIssues(P.cfg,{onClose:function(){if(P)preview()}});
+      else if(q==='iss')pmoPresProj.manageIssues(P.cfg,{onClose:function(){if(P){syncIss();preview()}}});
     });
     m.querySelector('.pq-ft').addEventListener('click',function(e){var b=e.target.closest('[data-q]');if(!b)return;if(b.getAttribute('data-q')==='save')save();else go()});
+  }
+  /* 11 Des 2026: jumlah slide Isu manajemen mengikuti isu yang dipilih tampil (atau isu baru) setelah panel ditutup. */
+  function syncIss(){
+    var isI=function(t){return /^Isu manajemen( \(\d+\/\d+\))?$/.test(String(t||''))};
+    var nb=[];try{nb=((P.cfg.build?P.cfg.build():[])||[]).filter(Boolean)}catch(e){return}
+    try{window.pmoPresExtra.decorate(P.cfg,nb)}catch(e){}
+    var NI=nb.filter(function(x){return isI(x.title)});if(!NI.length)return;
+    var at=-1,old=[];P.rows.forEach(function(r,i){if(r.k==='dash'&&isI(r.t)){if(at<0)at=i;old.push(r)}});if(at<0)return;
+    var same=old.length===NI.length&&old.every(function(r,i){return r.t===NI[i].title});
+    NI.forEach(function(x){P.byT[x.title]=x});if(same)return;
+    var on=old.some(function(r){return r.show});
+    P.rows=P.rows.filter(function(r){return !(r.k==='dash'&&isI(r.t))});
+    Array.prototype.splice.apply(P.rows,[at,0].concat(NI.map(function(x){return {k:'dash',t:x.title,show:on}})));
+    if(P.sel>=P.rows.length)P.sel=P.rows.length-1;
+    mark();draw();
   }
   function weekOpts(p){return ((p&&p.videos)||[]).map(function(v){return '<option value="'+v.week+'">W'+v.week+(v.range?' · '+esc(v.range):'')+'</option>'}).join('')}
   function toggleVid(){
