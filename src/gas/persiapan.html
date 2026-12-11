@@ -281,7 +281,21 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:320;background:#0f253a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 12px 28px rgba(0,0,0,.3);max-width:min(520px,calc(100vw - 40px))}
 .prp-toast.bad{background:#b42318}
 .prp-mb{position:fixed;inset:0;z-index:310;background:rgba(7,20,36,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
-.prp-dlg{width:min(680px,100%);background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.4);overflow:hidden}
+.prp-mb.cf{z-index:330;align-items:center}
+.prp-dlg{width:min(680px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.4);overflow:hidden}
+.prp-cf-dlg{width:min(460px,100%)}
+.prp-cf-head{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.prp-cf-ic{width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad-line)}
+.prp-cf-ic svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prp-cf-h{flex:1;min-width:0}
+.prp-cf-h h2{margin:0;font-size:16px;line-height:1.3;color:var(--navy)}
+.prp-cf-h p{margin:5px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.prp-cf-warn{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--bad-bg);border:1px solid var(--bad-line);color:var(--ink);font-size:13px;line-height:1.5}
+.prp-cf-err{display:block;margin-top:5px;font-size:12.5px;font-weight:600;color:var(--bad)}
+.btn.bad-solid{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.bad-solid:hover{filter:brightness(.92)}
+.btn.bad-solid:focus-visible{outline:2px solid var(--bad);outline-offset:2px}
+@media (max-width:760px){.prp-cf-dlg .prp-acts .btn{min-height:44px;flex:1 1 auto}}
 .prp-dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
 .prp-dh h2{margin:0;font-size:16.5px;color:var(--navy)}
 .prp-db{padding:16px 20px 20px}
@@ -672,6 +686,31 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
   </div>
 </div>
 
+<!-- Dialog konfirmasi hapus / aksi destruktif bertema (menggantikan confirm/prompt bawaan browser) -->
+<div class="prp-mb cf" id="mConfirm" hidden>
+  <div class="prp-dlg prp-cf-dlg" role="alertdialog" aria-modal="true" aria-labelledby="mCfTitle" aria-describedby="mCfDesc">
+    <div class="prp-cf-head">
+      <div class="prp-cf-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div>
+      <div class="prp-cf-h">
+        <h2 id="mCfTitle">Konfirmasi penghapusan</h2>
+        <p id="mCfDesc"></p>
+      </div>
+    </div>
+    <div class="prp-db">
+      <div class="prp-cf-warn" id="mCfWarn" hidden></div>
+      <label class="prp-f full" id="mCfReasonW" hidden>
+        <span id="mCfReasonL">Alasan penghapusan</span>
+        <textarea class="prp-inp" id="mCfReason" rows="2" maxlength="600" placeholder="Misalnya: salah input, syarat ganda"></textarea>
+        <span class="prp-cf-err" id="mCfErr" hidden></span>
+      </label>
+      <div class="prp-acts" style="margin-top:14px">
+        <button type="button" class="btn" id="mCfCancel">Batal</button>
+        <button type="button" class="btn bad-solid" id="mCfOk">Hapus</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const appUrl = <?!= JSON.stringify(appUrl || '/app') ?>;
 const initialProjectName = <?!= JSON.stringify(initialProjectName || '') ?>;
@@ -777,9 +816,16 @@ function saveAg(){
 }
 function deleteAg(){
   const a = D.agenda.items.find(function(x){ return x.id === editAg; });
-  if (!a || !window.confirm('Hapus kegiatan "' + a.title + '"?')) return;
-  api('/api/persiapan/' + encodeURIComponent(curPid) + '/agenda/' + a.id + '/delete', {}).then(function(){ closeM('mAg'); toast('Kegiatan dihapus.'); return refresh(); })
-    .catch(function(e){ toast(e.message, true); });
+  if (!a) return;
+  openConfirm({
+    title: 'Hapus kegiatan agenda?',
+    desc: 'Kegiatan "' + a.title + '" akan dihapus dari agenda persiapan.',
+    okLabel: 'Hapus kegiatan'
+  }).then(function(res){
+    if (!res.ok) return;
+    api('/api/persiapan/' + encodeURIComponent(curPid) + '/agenda/' + a.id + '/delete', {}).then(function(){ closeM('mAg'); toast('Kegiatan dihapus.'); return refresh(); })
+      .catch(function(e){ toast(e.message, true); });
+  });
 }
 function openCats(){
   const C = window.pmoPrepView.cats(D), DEF = window.pmoPrepView.DEF_CATS;
@@ -1538,23 +1584,75 @@ function saveStep(){
     return refresh();
   }).catch(function(e){ lock(false); toast(e.message, true); });
 }
+let cfState = null;
+function openConfirm(opts){
+  return new Promise(function(resolve){
+    const m = $('mConfirm'), t = $('mCfTitle'), d = $('mCfDesc'), w = $('mCfWarn');
+    const rw = $('mCfReasonW'), rl = $('mCfReasonL'), ri = $('mCfReason'), re = $('mCfErr');
+    const bNo = $('mCfCancel'), bOk = $('mCfOk');
+    const prevFocus = document.activeElement;
+    const minLen = opts.minReason || 0;
+    t.textContent = opts.title || 'Konfirmasi penghapusan';
+    d.textContent = opts.desc || '';
+    if (opts.warn) { w.textContent = opts.warn; w.hidden = false; } else { w.textContent = ''; w.hidden = true; }
+    if (minLen > 0) {
+      rl.textContent = (opts.reasonLabel || 'Alasan penghapusan') + ' (minimal ' + minLen + ' huruf)';
+      ri.value = '';
+      ri.placeholder = opts.placeholder || 'Misalnya: salah input, syarat ganda';
+      re.textContent = ''; re.hidden = true; rw.hidden = false;
+    } else {
+      ri.value = ''; re.textContent = ''; re.hidden = true; rw.hidden = true;
+    }
+    bOk.textContent = opts.okLabel || 'Hapus';
+    const done = function(ok){
+      if (ok && minLen > 0) {
+        const v = ri.value.trim();
+        if (v.length < minLen) {
+          re.textContent = 'Tulis alasan penghapusan minimal ' + minLen + ' huruf.';
+          re.hidden = false; ri.focus(); return;
+        }
+      }
+      const val = ri.value.trim();
+      m.hidden = true;
+      document.removeEventListener('keydown', onKey, true);
+      m.onclick = null; ri.oninput = null; bNo.onclick = null; bOk.onclick = null;
+      cfState = null;
+      if (prevFocus && typeof prevFocus.focus === 'function') { try { prevFocus.focus(); } catch (e) {} }
+      resolve({ ok: !!ok, alasan: val });
+    };
+    const onKey = function(e){
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+    };
+    ri.oninput = function(){ if (ri.value.trim().length >= minLen) { re.textContent = ''; re.hidden = true; } };
+    bNo.onclick = function(){ done(false); };
+    bOk.onclick = function(){ done(true); };
+    m.onclick = function(e){ if (e.target === m) done(false); };
+    document.addEventListener('keydown', onKey, true);
+    cfState = done;
+    m.hidden = false;
+    (minLen > 0 ? ri : bNo).focus();
+  });
+}
 function deleteStep(id){
   const s = allSteps().find(function(x){ return x.id === id; });
   if (!s) return;
   const L = [s].concat(s.subs || []);
   const real = L.some(function(x){ return x.actStart || x.actEnd || x.status === 'Selesai'; });
-  const what = '"' + s.name + '"' + (s.subs && s.subs.length ? ' beserta ' + s.subs.length + ' sub-syaratnya' : '');
-  let alasan = '';
-  if (real) {
-    // Sudah ada realisasi: boleh dihapus dengan alasan (isi lama tersimpan di log audit).
-    const a = window.prompt('Hapus ' + what + '?\n\nData ini sudah punya realisasi. Tulis alasan penghapusan (minimal 5 huruf), misalnya "salah input, syarat ganda":', '');
-    if (a == null) return;
-    alasan = a.trim();
-    if (alasan.length < 5) { toast('Tulis alasan penghapusan, minimal 5 huruf.', true); return; }
-  } else if (!window.confirm('Hapus ' + what + '?')) return;
-  lock(true);
-  api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps/' + id + '/delete', { alasan: alasan }).then(function(){ lock(false); toast('Dihapus.'); return refresh(); })
-    .catch(function(e){ lock(false); toast(e.message, true); });
+  const subTxt = s.subs && s.subs.length ? ' beserta ' + s.subs.length + ' sub-syaratnya' : '';
+  openConfirm({
+    title: 'Hapus "' + s.name + '"?',
+    desc: 'Syarat "' + s.name + '"' + subTxt + ' akan dihapus dari daftar kesiapan proyek ini.',
+    warn: real ? 'Data ini sudah memiliki realisasi. Penghapusan tetap diizinkan dengan alasan yang jelas, dan isi lama akan disimpan otomatis di log audit.' : '',
+    minReason: real ? 5 : 0,
+    reasonLabel: 'Alasan penghapusan',
+    placeholder: 'Misalnya: salah input, syarat ganda',
+    okLabel: 'Hapus syarat'
+  }).then(function(res){
+    if (!res.ok) return;
+    lock(true);
+    api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps/' + id + '/delete', { alasan: res.alasan }).then(function(){ lock(false); toast('Syarat dihapus.'); return refresh(); })
+      .catch(function(e){ lock(false); toast(e.message, true); });
+  });
 }
 function refresh(){
   return api('/api/persiapan').then(function(d){ L = d; return loadProject(curPid); }).then(function(){ if (curTab === 'ew') return loadEw(true); });
@@ -1592,9 +1690,16 @@ function saveSetup(){
     .catch(function(e){ lock(false); toast(e.message, true); });
 }
 function stopProject(){
-  if (!D || !window.confirm('Hentikan pemantauan persiapan ' + D.prep.name + '? Data syarat tetap tersimpan dan bisa diaktifkan lagi.')) return;
-  api('/api/persiapan/' + encodeURIComponent(curPid) + '/off', {}).then(function(){ closeM('mSetup'); toast('Pemantauan dihentikan.'); return loadList(''); })
-    .catch(function(e){ toast(e.message, true); });
+  if (!D) return;
+  openConfirm({
+    title: 'Hentikan pemantauan ' + D.prep.name + '?',
+    desc: 'Proyek ini akan dikeluarkan dari daftar pemantauan Proyek Persiapan. Data syarat yang sudah diisi tetap tersimpan dan dapat diaktifkan kembali kapan saja.',
+    okLabel: 'Hentikan pemantauan'
+  }).then(function(res){
+    if (!res.ok) return;
+    api('/api/persiapan/' + encodeURIComponent(curPid) + '/off', {}).then(function(){ closeM('mSetup'); toast('Pemantauan dihentikan.'); return loadList(''); })
+      .catch(function(e){ toast(e.message, true); });
+  });
 }
 
 /* ===== Target ED ===== */
