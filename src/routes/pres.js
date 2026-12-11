@@ -96,7 +96,7 @@ function pdfFromJpegs(pages) {
   obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] >>`));
   pages.forEach((p, i) => {
     const pg = 3 + i * 3, im = pg + 1, ct = pg + 2;
-    const sc = 842 / Math.max(p.width, p.height), W = +(p.width * sc).toFixed(2), H = +(p.height * sc).toFixed(2);
+    const sc = 842 / Math.max(p.width || 1, p.height || 1, 1), W = +((p.width || 1) * sc).toFixed(2), H = +((p.height || 1) * sc).toFixed(2);
     obj(pg, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
     obj(im, () => { push(`<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`); push(p.jpg); push('\nendstream'); });
     const c = `q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;
@@ -155,7 +155,10 @@ function resolveProjectId(raw) {
   const list = allProjects();
   const up = s.toUpperCase();
   const nm = normProj(s);
-  const found = list.find((p) => String(p.id) === s || String(p.id).toUpperCase() === up || normProj(p.id) === nm || normProj(p.name) === nm);
+  const found =
+    list.find((p) => String(p.id) === s) ||
+    list.find((p) => String(p.id).toUpperCase() === up) ||
+    list.find((p) => normProj(p.id) === nm || normProj(p.name) === nm);
   return found ? String(found.id) : '';
 }
 
@@ -343,49 +346,68 @@ router.get('/api/pres/decks/:id', requireUser, async (req, res, next) => {
 
 // 11 Des 2026: file PDF asli (dikirim setelah semua halaman terunggah) supaya materi bisa diunduh kembali.
 const MAX_PDF = 60 * 1024 * 1024;
+const rebuildInFlight = new Map();
 router.post('/api/pres/decks/:id/file', requireUser, onlyManager, express.raw({ type: 'application/pdf', limit: MAX_PDF }), async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const d = await db.query('select project_id, created_by from pres_decks where id = $1', [id]);
+    if (!Number.isInteger(id) || id < 1) return bad(res, 'ID materi tidak valid.');
+    const d = await db.query('select ready, project_id, created_by, pdf_drive_id from pres_decks where id = $1', [id]);
     if (!d.rows[0]) return bad(res, 'Materi tidak ditemukan.');
     if (!canManageDeckRow(req.user, d.rows[0])) return res.status(403).json({ ok: false, error: 'Materi PDF ini milik proyek lain.' });
+    if (d.rows[0].ready) return bad(res, 'Materi sudah selesai diunggah.');
     const buf = req.body;
     if (!Buffer.isBuffer(buf) || buf.length < 100 || buf.slice(0, 5).toString('latin1') !== '%PDF-') return bad(res, 'File PDF tidak terbaca.');
     let driveId = null, dbPdf = buf;
     if (gauth.status().connected) {
       const token = await gauth.accessToken();
+      if (d.rows[0].pdf_drive_id) await deleteDriveFile(token, d.rows[0].pdf_drive_id);
       driveId = await uploadFileToDrive(token, await ensurePresFolder(token), `deck-${id}.pdf`, buf, 'application/pdf');
       dbPdf = null;
     }
     await db.query('update pres_decks set pdf = $2, pdf_drive_id = $3, pdf_size = $4 where id = $1', [id, dbPdf, driveId, buf.length]);
+    await audit(req.user, 'pres_upload_pdf', 'pres_deck', id, { size: buf.length, drive: !!driveId });
     res.json({ ok: true });
   } catch (err) { next(err); }
 });
+
+// Susun ulang PDF dari halaman JPEG dengan deduplikasi agar request paralel tidak menghabiskan memori.
+function rebuildDeckPdf(id) {
+  if (rebuildInFlight.has(id)) return rebuildInFlight.get(id);
+  const job = (async () => {
+    const p = await db.query('select page_no, width, height, image, image_drive_id from pres_pages where deck_id = $1 order by page_no', [id]);
+    const token = p.rows.some((x) => !x.image && x.image_drive_id) && gauth.status().connected ? await gauth.accessToken() : null;
+    const pages = [];
+    for (const x of p.rows) {
+      let jpg = x.image;
+      if (!jpg && x.image_drive_id && token) jpg = await fetchDriveFile(token, x.image_drive_id);
+      if (!jpg) return { status: 502, error: `Gambar halaman ${x.page_no} tidak dapat diambil. Coba lagi nanti.` };
+      const w = jpegSize(jpg);
+      pages.push({ jpg, width: (w && w.w) || x.width || 1, height: (w && w.h) || x.height || 1 });
+    }
+    if (!pages.length) return { status: 404, error: 'Materi tidak punya halaman.' };
+    return { buf: pdfFromJpegs(pages) };
+  })();
+  rebuildInFlight.set(id, job);
+  job.finally(() => { rebuildInFlight.delete(id); });
+  return job;
+}
 
 // Unduh materi PDF: file asli bila tersimpan, bila tidak disusun ulang dari gambar halaman.
 router.get('/api/pres/decks/:id/pdf', requireUser, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return bad(res, 'ID materi tidak valid.');
     const d = await db.query('select id, title, file_name, project_id, created_by, ready, pdf, pdf_drive_id from pres_decks where id = $1', [id]);
     const row = d.rows[0];
     if (!row || !row.ready) return res.status(404).json({ ok: false, error: 'Materi tidak ditemukan.' });
-    if (req.user.role === 'kontraktor' && !canManageDeckRow(req.user, row)) return res.status(403).json({ ok: false, error: 'Materi ini tidak dapat diunduh dari akun Anda.' });
+    if (!isAdmin(req.user) && !canManageDeckRow(req.user, row)) return res.status(403).json({ ok: false, error: 'Materi ini tidak dapat diunduh dari akun Anda.' });
     let buf = row.pdf;
     if (!buf && row.pdf_drive_id && gauth.status().connected) buf = await fetchDriveFile(await gauth.accessToken(), row.pdf_drive_id);
     let rebuilt = false;
     if (!buf) {
-      const p = await db.query('select page_no, width, height, image, image_drive_id from pres_pages where deck_id = $1 order by page_no', [id]);
-      const token = p.rows.some((x) => !x.image && x.image_drive_id) && gauth.status().connected ? await gauth.accessToken() : null;
-      const pages = [];
-      for (const x of p.rows) {
-        let jpg = x.image;
-        if (!jpg && x.image_drive_id && token) jpg = await fetchDriveFile(token, x.image_drive_id);
-        if (!jpg) return res.status(502).json({ ok: false, error: `Gambar halaman ${x.page_no} tidak dapat diambil. Coba lagi nanti.` });
-        const w = jpegSize(jpg);
-        pages.push({ jpg, width: (w && w.w) || x.width, height: (w && w.h) || x.height });
-      }
-      if (!pages.length) return res.status(404).json({ ok: false, error: 'Materi tidak punya halaman.' });
-      buf = pdfFromJpegs(pages);
+      const built = await rebuildDeckPdf(id);
+      if (built.error) return res.status(built.status).json({ ok: false, error: built.error });
+      buf = built.buf;
       rebuilt = true;
     }
     const base = String(row.file_name || row.title || 'materi').replace(/\.pdf$/i, '').replace(/[^\w .()\-]+/g, ' ').trim().slice(0, 120) || 'materi';
@@ -398,12 +420,23 @@ router.get('/api/pres/decks/:id/pdf', requireUser, async (req, res, next) => {
 
 // Ukuran asli JPEG (lebar/tinggi di penanda SOF) supaya PDF hasil susun ulang tidak terdistorsi.
 function jpegSize(b) {
+  if (!Buffer.isBuffer(b) || b.length < 11 || b[0] !== 0xff || b[1] !== 0xd8) return null;
   let i = 2;
-  while (i + 9 < b.length) {
+  while (i + 1 < b.length) {
     if (b[i] !== 0xff) { i++; continue; }
-    const m = b[i + 1], L = b.readUInt16BE(i + 2);
-    if ((m >= 0xc0 && m <= 0xc3) || (m >= 0xc5 && m <= 0xc7) || (m >= 0xc9 && m <= 0xcb) || (m >= 0xcd && m <= 0xcf)) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
-    i += 2 + L;
+    while (i < b.length && b[i] === 0xff) i++;
+    if (i >= b.length) break;
+    const m = b[i++];
+    if (m === 0x00 || m === 0x01 || (m >= 0xd0 && m <= 0xd9)) continue;
+    if (i + 2 > b.length) break;
+    const L = b.readUInt16BE(i);
+    if (L < 2 || i + L > b.length) break;
+    if ((m >= 0xc0 && m <= 0xc3) || (m >= 0xc5 && m <= 0xc7) || (m >= 0xc9 && m <= 0xcb) || (m >= 0xcd && m <= 0xcf)) {
+      if (i + 7 > b.length) break;
+      const h = b.readUInt16BE(i + 3), w = b.readUInt16BE(i + 5);
+      return w > 0 && h > 0 ? { h, w } : null;
+    }
+    i += L;
   }
   return null;
 }
@@ -516,13 +549,13 @@ router.put('/api/pres/set', requireUser, onlyManager, async (req, res, next) => 
       }
       if (x && x.type === 'video') {
         const project = String(x.project || '').trim().slice(0, 60), week = Number(x.week);
-        if (!/^[A-Za-z0-9_\- .]+$/.test(project) || !Number.isInteger(week) || week < 1 || week > 2000) return null;
+        if (!project || /[\u0000-\u001f\u007f]/.test(project) || !Number.isInteger(week) || week < 1 || week > 2000) return null;
         return { type: 'video', project, week, pos: String(x.pos || 'end').slice(0, 200), title: String(x.title || '').slice(0, 160) };
       }
       if (x && x.type === 'proj') {
         // Slide proyek: ringkasan minggu terakhir, keuangan cut-off, look ahead, prognosa (src/gas/pres-proj.js).
         const project = String(x.project || '').trim().slice(0, 60), kind = String(x.kind || '');
-        if (!/^[A-Za-z0-9_\- .]+$/.test(project) || !PROJ_KINDS.includes(kind)) return null;
+        if (!project || /[\u0000-\u001f\u007f]/.test(project) || !PROJ_KINDS.includes(kind)) return null;
         return { type: 'proj', project, kind, pos: String(x.pos || 'end').slice(0, 200), title: String(x.title || '').slice(0, 160) };
       }
       return { deck: Number(x.deck), page: Number(x.page), pos: String(x.pos || 'end').slice(0, 200) };

@@ -560,6 +560,9 @@ router.post('/api/persiapan/:pid/steps', requireUser, async (req, res, next) => 
     if (cur && ((cur.planStart && (planStart || '') !== cur.planStart) || (cur.planEnd && (planEnd || '') !== cur.planEnd)) && alasan.length < 3) {
       return bad(res, 'Rencana awal diubah: tulis alasan koreksinya.');
     }
+    if (cur && cur.actEnd && !d.actEnd && alasan.length < 3) {
+      return bad(res, 'Realisasi selesai dikosongkan: tulis alasan koreksinya.');
+    }
     if (cur) {
       const prevEnd = cur.updEnd || cur.planEnd;
       if (prevEnd && d.updEnd && d.updEnd > prevEnd && d.updEnd !== cur.updEnd && alasan.length < 3) return bad(res, 'Tanggal update mundur dari sebelumnya: tulis alasannya.');
@@ -607,8 +610,9 @@ router.post('/api/persiapan/:pid/steps', requireUser, async (req, res, next) => 
 
 router.post('/api/persiapan/:pid/steps/:sid(\\d+)/delete', requireUser, async (req, res, next) => {
   try {
-    const pid = K.resolveProjectId(req.params.pid);
-    if (!pid || !K.scopeOk(req.user, pid)) return deny(res);
+    const p = await prepForWrite(req, res);
+    if (!p) return;
+    const pid = p.project_id;
     const sid = Number(req.params.sid);
     const rows = (await db.query('select * from prep_steps where project_id = $1 and (id = $2 or parent_id = $2)', [pid, sid])).rows;
     if (!rows.some((r) => Number(r.id) === sid)) return res.status(404).json({ ok: false, error: 'Syarat tidak ditemukan.' });
@@ -617,12 +621,24 @@ router.post('/api/persiapan/:pid/steps/:sid(\\d+)/delete', requireUser, async (r
     const alasan = clip((req.body || {}).alasan, 600);
     if (realized && alasan.length < 5) return bad(res, 'Syarat ini sudah punya realisasi: tulis alasan penghapusan (minimal 5 huruf).');
     const ids = rows.map((r) => Number(r.id));
-    audit(req.user, 'prep_step_delete', 'project', pid, {
+    const detail = {
       alasan, steps: rows.map((r) => ({ id: Number(r.id), parent: r.parent_id ? Number(r.parent_id) : null, name: r.name, planStart: ymd(r.plan_start), planEnd: ymd(r.plan_end),
         updEnd: ymd(r.upd_end), actStart: ymd(r.act_start), actEnd: ymd(r.act_end), status: r.status, pic: r.pic, bukti: r.bukti })),
-    });
-    await db.query('update pres_issues set prep_step_id = null where prep_step_id = any($1)', [ids]);
-    await db.query('delete from prep_steps where id = $1', [sid]);
+    };
+    const client = await db.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query(
+        'insert into audit_log (actor_id, actor_name, action, entity, entity_id, detail) values ($1,$2,$3,$4,$5,$6)',
+        [req.user.id || null, req.user.username || 'anonim', 'prep_step_delete', 'project', String(pid), JSON.stringify(detail)]
+      );
+      await client.query('update pres_issues set prep_step_id = null where prep_step_id = any($1)', [ids]);
+      await client.query('delete from prep_steps where id = $1', [sid]);
+      await client.query('commit');
+    } catch (e) {
+      await client.query('rollback').catch(() => {});
+      throw e;
+    } finally { client.release(); }
     res.json({ ok: true });
   } catch (err) { next(err); }
 });

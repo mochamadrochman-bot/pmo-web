@@ -1463,7 +1463,7 @@ function openStep(id, parentId){
   const s = id ? all.find(function(x){ return x.id === id; }) : null;
   const isSub = !!parentId;
   const hasSub = s && !isSub && s.subs && s.subs.length;
-  openForm = { id: id, parentId: parentId, prevEnd: s ? (s.updEnd || s.planEnd) : '', planStart: s ? s.planStart : '', planEnd: s ? s.planEnd : '' };
+  openForm = { id: id, parentId: parentId, prevEnd: s ? (s.updEnd || s.planEnd) : '', planStart: s ? s.planStart : '', planEnd: s ? s.planEnd : '', actEnd: s ? s.actEnd : '' };
   const lockPlan = function(){ return ''; }; // 11 Des 2026: Admin dan Input/PIC proyeknya boleh mengoreksi rencana awal (dengan alasan).
   const v = s || { name: '', planStart: '', planEnd: '', updEnd: '', updUnsure: false, actStart: '', actEnd: '', status: 'Belum', pic: '', afterId: null, bukti: '' };
   const after = all.filter(function(x){ return x.id !== id && x.parentId; }).map(function(x){ return '<option value="' + x.id + '"' + (v.afterId === x.id ? ' selected' : '') + '>' + esc(x.parentName + ' › ' + x.name) + '</option>'; }).join('');
@@ -1492,21 +1492,23 @@ function openStep(id, parentId){
   ['stUe', 'stPs', 'stPe'].forEach(function(k){ const e = $(k); if (e) e.addEventListener('input', stNeedAl); });
   const st = $('stSt'), ae = $('stAe');
   if (st && ae) {
-    ae.addEventListener('input', function(){ if (this.value) st.value = 'Selesai'; });
+    ae.addEventListener('input', function(){ if (this.value) st.value = 'Selesai'; stNeedAl(); });
     st.addEventListener('change', function(){
       if (this.value === 'Selesai' && !ae.value) ae.value = D.today;
       if (this.value !== 'Selesai' && ae.value) { ae.value = ''; toast('Realisasi selesai dikosongkan karena status bukan Selesai.'); }
+      stNeedAl();
     });
   }
   host.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   $('stName').focus();
 }
-/* Alasan wajib bila Update selesai mundur atau rencana awal dikoreksi. */
+/* Alasan wajib bila Update selesai mundur, rencana awal dikoreksi, atau realisasi selesai dikosongkan. */
 function stWhy(){
   const o = openForm; if (!o || !o.id || !$('stUe')) return '';
-  const ue = val('stUe'), ps = val('stPs'), pe = val('stPe');
+  const ue = val('stUe'), ps = val('stPs'), pe = val('stPe'), ae = val('stAe');
   const plan = (o.planStart && ps !== o.planStart) || (o.planEnd && pe !== o.planEnd);
   if (plan) return 'Alasan koreksi rencana awal';
+  if (o.actEnd && !ae) return 'Alasan koreksi realisasi selesai';
   if (o.prevEnd && ue && ue > o.prevEnd) return 'Alasan tanggal update mundur';
   return '';
 }
