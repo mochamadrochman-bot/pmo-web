@@ -10,7 +10,7 @@
  *   POST /api/persiapan/:pid/off               Hentikan pemantauan (Admin)
  *   POST /api/persiapan/:pid/ed                Target ED: ubah (Admin) / usul (PIC) / setujui / tolak (Admin)
  *   POST /api/persiapan/:pid/steps             Tambah / ubah syarat atau sub-syarat
- *   POST /api/persiapan/:pid/steps/:sid/delete Hapus (hanya bila belum ada realisasi)
+ *   POST /api/persiapan/:pid/steps/:sid/delete Hapus (sudah ada realisasi → wajib alasan, isi tersimpan di log audit)
  *   GET  /api/persiapan/:pid/steps-lite        Daftar syarat utama (untuk kaitan isu)
  *   POST /api/persiapan/:pid/agenda            Tambah / ubah kegiatan agenda manual (Tahap 3)
  *   POST /api/persiapan/:pid/agenda/:aid/delete Hapus kegiatan agenda manual
@@ -532,6 +532,8 @@ router.post('/api/persiapan/:pid/steps', requireUser, async (req, res, next) => 
     let status = ST.includes(b.status) ? b.status : 'Belum';
     const t = today();
     if (d.actEnd && d.actEnd > t) return bad(res, 'Realisasi selesai tidak boleh setelah hari ini.');
+    // Status dipilih bukan Selesai → realisasi selesai dikosongkan (koreksi realisasi yang terlanjur diisi, 11 Des 2026).
+    if (b0.status !== undefined && ST.includes(b0.status) && b0.status !== 'Selesai') d.actEnd = null;
     if (status === 'Selesai' && !d.actEnd) d.actEnd = t;
     if (d.actEnd) status = 'Selesai';
     let parentId = b.parentId ? Number(b.parentId) : null;
@@ -552,11 +554,12 @@ router.post('/api/persiapan/:pid/steps', requireUser, async (req, res, next) => 
     const bukti = clip(b.bukti, 600);
     const alasan = clip(b.alasan, 600);
     const unsure = !!b.updUnsure && status !== 'Selesai';
-    // Rencana awal dikunci setelah terisi (Admin boleh mengoreksi).
-    const admin = K.isAdmin(req.user);
-    const planStart = cur && cur.planStart && !admin ? cur.planStart : d.planStart;
-    const planEnd = cur && cur.planEnd && !admin ? cur.planEnd : d.planEnd;
+    // Rencana awal: koreksi boleh oleh Admin dan Input/PIC proyeknya (11 Des 2026), wajib alasan dan tercatat di riwayat.
+    const planStart = d.planStart, planEnd = d.planEnd;
     if (planStart && planEnd && planStart > planEnd) return bad(res, 'Rencana selesai tidak boleh sebelum rencana mulai.');
+    if (cur && ((cur.planStart && (planStart || '') !== cur.planStart) || (cur.planEnd && (planEnd || '') !== cur.planEnd)) && alasan.length < 3) {
+      return bad(res, 'Rencana awal diubah: tulis alasan koreksinya.');
+    }
     if (cur) {
       const prevEnd = cur.updEnd || cur.planEnd;
       if (prevEnd && d.updEnd && d.updEnd > prevEnd && d.updEnd !== cur.updEnd && alasan.length < 3) return bad(res, 'Tanggal update mundur dari sebelumnya: tulis alasannya.');
@@ -575,7 +578,7 @@ router.post('/api/persiapan/:pid/steps', requireUser, async (req, res, next) => 
         // Perubahan rencana/update/realisasi/status dicatat di riwayat.
         const hist = [];
         const chg = (field, a, bb) => { if ((a || '') !== (bb || '')) hist.push([field, a || '', bb || '']); };
-        // Rencana yang baru pertama kali diisi bukan perubahan; yang dicatat hanya koreksi rencana (Admin).
+        // Rencana yang baru pertama kali diisi bukan perubahan; yang dicatat hanya koreksi rencana.
         if (cur.planStart) chg('Rencana mulai', cur.planStart, planStart);
         if (cur.planEnd) chg('Rencana selesai', cur.planEnd, planEnd);
         chg('Update selesai', cur.updEnd, d.updEnd); chg('Belum pasti', cur.updUnsure ? 'ya' : '', unsure ? 'ya' : '');
@@ -607,10 +610,17 @@ router.post('/api/persiapan/:pid/steps/:sid(\\d+)/delete', requireUser, async (r
     const pid = K.resolveProjectId(req.params.pid);
     if (!pid || !K.scopeOk(req.user, pid)) return deny(res);
     const sid = Number(req.params.sid);
-    const rows = (await db.query('select id, act_start, act_end, status from prep_steps where project_id = $1 and (id = $2 or parent_id = $2)', [pid, sid])).rows;
+    const rows = (await db.query('select * from prep_steps where project_id = $1 and (id = $2 or parent_id = $2)', [pid, sid])).rows;
     if (!rows.some((r) => Number(r.id) === sid)) return res.status(404).json({ ok: false, error: 'Syarat tidak ditemukan.' });
-    if (rows.some((r) => r.act_start || r.act_end || r.status === 'Selesai')) return bad(res, 'Sudah ada realisasi, jadi tidak dapat dihapus. Ubah statusnya atau tambahkan catatan.');
+    // Sudah ada realisasi: tetap boleh dihapus (Admin, Input/PIC proyeknya) dengan alasan; isinya disimpan di log audit.
+    const realized = rows.some((r) => r.act_start || r.act_end || r.status === 'Selesai');
+    const alasan = clip((req.body || {}).alasan, 600);
+    if (realized && alasan.length < 5) return bad(res, 'Syarat ini sudah punya realisasi: tulis alasan penghapusan (minimal 5 huruf).');
     const ids = rows.map((r) => Number(r.id));
+    audit(req.user, 'prep_step_delete', 'project', pid, {
+      alasan, steps: rows.map((r) => ({ id: Number(r.id), parent: r.parent_id ? Number(r.parent_id) : null, name: r.name, planStart: ymd(r.plan_start), planEnd: ymd(r.plan_end),
+        updEnd: ymd(r.upd_end), actStart: ymd(r.act_start), actEnd: ymd(r.act_end), status: r.status, pic: r.pic, bukti: r.bukti })),
+    });
     await db.query('update pres_issues set prep_step_id = null where prep_step_id = any($1)', [ids]);
     await db.query('delete from prep_steps where id = $1', [sid]);
     res.json({ ok: true });

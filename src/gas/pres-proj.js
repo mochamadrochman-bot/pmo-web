@@ -466,7 +466,7 @@ html.m-mode #progBox{padding:12px}
   }
   /* Slide Realisasi keuangan: pilih proyek yang ditampilkan; subtotal, nomor, jumlah, dan catatan ikut pilihan.
      Pilihan disimpan di browser (localStorage) per perangkat; tidak mengubah data. */
-  var FPK={fin:'pmoPresFinHide',la:'pmoPresLaHide',ms:'pmoPresMsHide'};
+  var FPK={fin:'pmoPresFinHide',la:'pmoPresLaHide',ms:'pmoPresMsHide',pg:'pmoPresPgHide'};
   function fpGet(k){try{var a=JSON.parse(localStorage.getItem(FPK[k])||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
   function fpSet(k,a){try{localStorage.setItem(FPK[k],JSON.stringify(a))}catch(e){}}
   /* Filter proyek untuk slide hasil clone (diatur di layar "Siapkan presentasi"): elemen proyek ber-atribut
@@ -487,7 +487,7 @@ html.m-mode #progBox{padding:12px}
     b.setAttribute('data-pick',key);b.__pick={key:key,list:ids.map(function(id){return {id:id,name:nmOf[id],group:grOf[id]==='RUTIN'?'RUTIN':'PENGEMBANGAN',on:keep(id)}})};
   }
   /* Judul slide → kunci filter (dipakai layar persiapan). */
-  var PICK_T={'Realisasi keuangan proyek':'fin','3 Month Look Ahead':'la','Next target progress dan milestone':'ms'};
+  var PICK_T={'Realisasi keuangan proyek':'fin','3 Month Look Ahead':'la','Next target progress dan milestone':'ms','Pencapaian progress proyek':'pg'};
   function pickKey(title){return PICK_T[String(title||'').trim()]||''}
   function pickGet(key){return fpGet(key)}
   function pickSet(key,a){fpSet(key,a)}
@@ -512,6 +512,8 @@ html.m-mode #progBox{padding:12px}
   /* Slide 3 Month Look Ahead & Next target milestone. */
   function laPick(b){projPick(b,'la',{item:'details[data-fpid]',head:'.xg-la-h[data-xg]'})}
   function msPick(b){projPick(b,'ms',{item:'tbody tr[data-fpid]',head:'tbody tr.xg-h[data-xg]',number:'tbody tr'})}
+  /* Slide Pencapaian progress proyek (11 Des 2026): proyek yang tersembunyi oleh tab Berjalan/Selesai tidak ikut dipilih. */
+  function pgPick(b){projPick(b,'pg',{item:'tbody tr[data-fpid]:not([hidden])',head:'tbody tr.xg-h[data-xg]:not([hidden])'})}
   /* ================= Isu manajemen (satu sumber untuk Monthly & Weekly) ================= */
   var ISS={},SEVR={Tinggi:0,Sedang:1,Rendah:2},PER=3;
   function role(){try{var u=JSON.parse(sessionStorage.getItem('pmoUser')||'null');return String(u&&u.role||'').toUpperCase()}catch(e){return ''}}
@@ -627,7 +629,7 @@ html.m-mode #progBox{padding:12px}
     });
     refresh();
   }
-  window.pmoPresProj={KINDS:KINDS,SHORT:SHORT,PREP:PREP,slide:slide,title:title,render:render,load:load,progCard:progCard,briefRefs:briefRefs,finNarr:finNarr,finPick:finPick,laPick:laPick,msPick:msPick,pickKey:pickKey,pickGet:pickGet,pickSet:pickSet,issueSlides:issueSlides,prefetch:prefetch,manageIssues:manageIssues};
+  window.pmoPresProj={KINDS:KINDS,SHORT:SHORT,PREP:PREP,slide:slide,title:title,render:render,load:load,progCard:progCard,briefRefs:briefRefs,finNarr:finNarr,finPick:finPick,laPick:laPick,msPick:msPick,pgPick:pgPick,pickKey:pickKey,pickGet:pickGet,pickSet:pickSet,issueSlides:issueSlides,prefetch:prefetch,manageIssues:manageIssues};
   if(window.__pmoLastProg&&document.getElementById('progBox')){
     try{progCard(window.__pmoLastProg.d,window.__pmoLastProg.pid)}catch(e){}
   }
@@ -653,6 +655,12 @@ const HTML_PATCHES = [
     file: 'Dashboard',
     find: "[['#sec-profil',1],['#sec-risiko',0],['#sec-risiko',1],['#sec-rtl',0],['#sec-msc',0],['#sec-hse',0]].forEach(function(x){const a=art(x[0],x[1]);if(a)S.push({title:ttl(a,'Slide'),node:a})});",
     replace: "[['#sec-hl',0],['#sec-risiko',0],['#sec-risiko',1],['#sec-rtl',0],['#sec-msc',0],['#sec-hse',0]].forEach(function(x){const a=art(x[0],x[1]);if(a)S.push({title:ttl(a,'Slide'),node:a});if(x[0]==='#sec-risiko'&&x[1]===1&&window.pmoPresProj)pmoPresProj.issueSlides({page:'Weekly Progress'}).forEach(function(s){S.push(s)})});",
+  },
+  {
+    // 11 Des 2026: slide Pencapaian progress proyek · pilih proyek yang ditampilkan (sama seperti Next target milestone).
+    file: 'ExecutiveDashboard',
+    find: "\n    add('#sec-progress>article');",
+    replace: "\n    add('#sec-progress>article',{after:function(card){if(window.pmoPresProj&&pmoPresProj.pgPick)pmoPresProj.pgPick(card)}});",
   },
   {
     // Monthly Executive Review · slide Ringkasan eksekutif: "dapat dilihat pada <tautan>" → nama slide.

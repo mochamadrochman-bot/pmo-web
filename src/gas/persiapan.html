@@ -103,6 +103,7 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-ph.done .bar i{background:var(--prp-ok)}
 .prp-ph b{display:block;margin-top:7px;font-size:13px;color:var(--ink)}
 .prp-ph.current b{color:var(--pri-ink)}
+.prp-phs{font-weight:700;color:var(--muted)}.prp-ph.done .prp-phs{color:var(--prp-ok)}.prp-ph.current .prp-phs{color:var(--pri-ink)}
 .prp-ph small{display:block;font-size:12px;color:var(--muted)}
 
 .prp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
@@ -120,12 +121,13 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-q .qd.late{color:var(--prp-bad);font-weight:700}
 .prp-q .qa{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .prp-q .qa .btn{flex:1 1 auto}
-.prp-q .qe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.prp-q .qe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.prp-q .qe .prp-inp{min-width:0;width:100%;box-sizing:border-box} /* 11 Des: input tanggal tidak melebarkan lembar Kelola di ponsel */
 .prp-q .qe .full{grid-column:1/-1}
 .prp-qh{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 0 8px}
 @media (max-width:760px){
   .prp-sheet{padding:0;align-items:flex-end}
-  .prp-sheet .prp-dlg{width:100%!important;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
+  .prp-sheet .prp-dlg{width:100%!important;max-width:100%;min-width:0;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
   .prp-sheet .prp-db{overflow-y:auto;padding-bottom:28px}
   .prp-q .qa .btn{min-height:44px}
 }
@@ -139,6 +141,9 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 .prp-okbox>div>span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
 .prp-hmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .prp-hcol-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.prp-hgrid{gap:18px;grid-template-columns:minmax(260px,.75fr) minmax(0,1.25fr)}
+@media (max-width:900px){.prp-hgrid{grid-template-columns:minmax(0,1fr)}} /* 11 Des: riwayat tidak melebarkan halaman di ponsel */
+.prp-hgrid>div{min-width:0}
 .prp-tl{position:relative;padding-left:18px;margin:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .prp-tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line);border-radius:2px}
 .prp-tl>li{position:relative;background:var(--tint);border:1px solid var(--line);border-radius:11px;padding:10px 13px;font-size:13px;line-height:1.45}
@@ -465,11 +470,11 @@ html.ex-hero-hdr #prepHero .prep-hero-acts .prp-hbtn.pri{background:#fff!importa
 
     <section class="prp-card">
       <div class="prp-ch">
-        <div><h2>Riwayat perubahan</h2><p>Rencana awal tetap terkunci · perubahan berulang pada hari yang sama otomatis diringkas.</p></div>
+        <div><h2>Riwayat perubahan</h2><p>Koreksi rencana awal dan penghapusan data yang sudah direalisasi wajib beralasan · perubahan berulang pada hari yang sama otomatis diringkas.</p></div>
         <div class="prp-hmeta"><span id="prepHistMeta"></span><button type="button" class="btn sm" id="btnHistToggle" onclick="toggleHistBody()">Tutup riwayat ▴</button></div>
       </div>
       <div id="prepHistBody">
-        <div class="prp-two" style="gap:18px;grid-template-columns:minmax(260px,.75fr) minmax(0,1.25fr)">
+        <div class="prp-two prp-hgrid">
           <div><div class="prp-hcol-h"><span>Target Effective Date</span></div><ul class="prp-tl" id="prepEdHist"></ul></div>
           <div><div class="prp-hcol-h"><span>Pembaruan sub-syarat</span><button type="button" class="prp-lk" id="btnHistRaw" onclick="toggleHistRaw()" hidden></button></div><ul class="prp-tl" id="prepStepHist"></ul><div class="prp-raw" id="prepStepRaw" hidden></div></div>
         </div>
@@ -928,8 +933,11 @@ function render(){
   // Tahap proyek
   $('prepPhases').innerHTML = D.phases.map(function(ph){
     const w = ph.state === 'done' ? 100 : ph.pct != null ? ph.pct : 0;
-    return '<div class="prp-ph ' + ph.state + '"><div class="bar"><i style="width:' + w + '%"></i></div><b>' + esc(ph.name) + '</b><small>'
-      + esc(ph.state === 'done' && !ph.date ? 'Selesai' : [ph.note, ph.date ? fmtD(ph.date) : ''].filter(Boolean).join(' ') || '—') + '</small></div>';
+    // 11 Des 2026: tiap tahap menampilkan status (Selesai / Berjalan / Belum) + tanggal atau keterangan.
+    const lab = ph.state === 'done' ? 'Selesai' : ph.state === 'current' ? 'Berjalan' : 'Belum';
+    const info = ph.state === 'done' ? (ph.date ? fmtD(ph.date) : '') : [ph.note, ph.date ? fmtD(ph.date) : ''].filter(Boolean).join(' ');
+    return '<div class="prp-ph ' + ph.state + '"><div class="bar"><i style="width:' + w + '%"></i></div><b>' + esc(ph.name) + '</b><small><span class="prp-phs">' + (ph.state === 'done' ? '✓ ' : '') + lab + '</span>'
+      + (info ? ' · ' + esc(info) : '') + '</small></div>';
   }).join('');
 
   try { $('prepMs').innerHTML = window.pmoPrepView ? pmoPrepView.milestone(D) : ''; } catch (e) { $('prepMs').innerHTML = ''; }
@@ -1446,8 +1454,8 @@ function openStep(id, parentId){
   const s = id ? all.find(function(x){ return x.id === id; }) : null;
   const isSub = !!parentId;
   const hasSub = s && !isSub && s.subs && s.subs.length;
-  openForm = { id: id, parentId: parentId, prevEnd: s ? (s.updEnd || s.planEnd) : '' };
-  const lockPlan = function(v){ return v && !D.isAdmin ? ' disabled title="Rencana awal dikunci. Pakai kolom Update untuk perubahan."' : ''; };
+  openForm = { id: id, parentId: parentId, prevEnd: s ? (s.updEnd || s.planEnd) : '', planStart: s ? s.planStart : '', planEnd: s ? s.planEnd : '' };
+  const lockPlan = function(){ return ''; }; // 11 Des 2026: Admin dan Input/PIC proyeknya boleh mengoreksi rencana awal (dengan alasan).
   const v = s || { name: '', planStart: '', planEnd: '', updEnd: '', updUnsure: false, actStart: '', actEnd: '', status: 'Belum', pic: '', afterId: null, bukti: '' };
   const after = all.filter(function(x){ return x.id !== id && x.parentId; }).map(function(x){ return '<option value="' + x.id + '"' + (v.afterId === x.id ? ' selected' : '') + '>' + esc(x.parentName + ' › ' + x.name) + '</option>'; }).join('');
   const title = id ? (isSub ? 'Ubah sub-syarat' : 'Ubah syarat utama') : (isSub ? 'Sub-syarat baru · ' + stepName(parentId) : 'Syarat utama baru');
@@ -1465,23 +1473,35 @@ function openStep(id, parentId){
       + '<label class="prp-f"><span>Realisasi mulai</span><input class="prp-inp" type="date" id="stAs" value="' + esc(v.actStart) + '" max="' + D.today + '"></label>'
       + '<label class="prp-f"><span>Realisasi selesai</span><input class="prp-inp" type="date" id="stAe" value="' + esc(v.actEnd) + '" max="' + D.today + '"></label>'
       + '<label class="prp-f w2"><span>Bukti (opsional)</span><input class="prp-inp" id="stBk" maxlength="600" value="' + esc(v.bukti) + '" placeholder="Nomor surat atau dokumen di Document Control"></label>'
-      + '<label class="prp-f full" id="stAlW" hidden><span>Alasan tanggal update mundur</span><input class="prp-inp" id="stAl" maxlength="600"></label>'
-      + '</div><p class="prp-hint">Rencana awal dikunci setelah disimpan; perubahan berikutnya diisi di Update selesai dan tercatat di riwayat. "Sesudah" membuat sub-syarat ini ikut bergeser bila pendahulunya mundur.</p>';
+      + '<label class="prp-f full" id="stAlW" hidden><span id="stAlL">Alasan perubahan</span><input class="prp-inp" id="stAl" maxlength="600"></label>'
+      + '</div><p class="prp-hint">Perubahan jadwal sebaiknya diisi di Update selesai. Rencana awal tetap bisa dikoreksi dengan alasan; semua perubahan tercatat di riwayat. Status selain Selesai mengosongkan Realisasi selesai. "Sesudah" membuat sub-syarat ini ikut bergeser bila pendahulunya mundur.</p>';
   }
   f += '<div class="prp-acts">' + (id ? '<button type="button" class="btn bad" onclick="deleteStep(' + id + ')">Hapus</button><span class="sp"></span>' : '')
     + '<button type="button" class="btn" onclick="closeStep()">Batal</button><button type="button" class="btn pri" id="stSave" onclick="saveStep()">Simpan</button></div></div>';
   const host = isSub ? $('f-' + parentId) : id ? $('f-' + id) : $('topForm');
   host.insertAdjacentHTML('afterbegin', f);
-  const ue = $('stUe');
-  if (ue) ue.addEventListener('input', function(){ const p = openForm.prevEnd; $('stAlW').hidden = !(id && p && this.value && this.value > p); });
+  ['stUe', 'stPs', 'stPe'].forEach(function(k){ const e = $(k); if (e) e.addEventListener('input', stNeedAl); });
   const st = $('stSt'), ae = $('stAe');
   if (st && ae) {
     ae.addEventListener('input', function(){ if (this.value) st.value = 'Selesai'; });
-    st.addEventListener('change', function(){ if (this.value === 'Selesai' && !ae.value) ae.value = D.today; });
+    st.addEventListener('change', function(){
+      if (this.value === 'Selesai' && !ae.value) ae.value = D.today;
+      if (this.value !== 'Selesai' && ae.value) { ae.value = ''; toast('Realisasi selesai dikosongkan karena status bukan Selesai.'); }
+    });
   }
   host.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   $('stName').focus();
 }
+/* Alasan wajib bila Update selesai mundur atau rencana awal dikoreksi. */
+function stWhy(){
+  const o = openForm; if (!o || !o.id || !$('stUe')) return '';
+  const ue = val('stUe'), ps = val('stPs'), pe = val('stPe');
+  const plan = (o.planStart && ps !== o.planStart) || (o.planEnd && pe !== o.planEnd);
+  if (plan) return 'Alasan koreksi rencana awal';
+  if (o.prevEnd && ue && ue > o.prevEnd) return 'Alasan tanggal update mundur';
+  return '';
+}
+function stNeedAl(){ const w = stWhy(); $('stAlW').hidden = !w; if (w) $('stAlL').textContent = w; }
 function closeStep(){ document.querySelectorAll('.prp-form').forEach(function(f){ f.remove(); }); openForm = null; }
 function val(id){ const e = $(id); return e ? e.value.trim() : undefined; }
 function saveStep(){
@@ -1493,7 +1513,8 @@ function saveStep(){
     Object.assign(b, { status: val('stSt'), planStart: val('stPs'), planEnd: val('stPe'), updEnd: val('stUe'), updUnsure: $('stUn').checked,
       afterId: val('stAf') ? Number(val('stAf')) : null, actStart: val('stAs'), actEnd: val('stAe'), bukti: val('stBk'), alasan: val('stAl') });
     if (b.planStart && b.planEnd && b.planStart > b.planEnd) { toast('Rencana selesai tidak boleh sebelum rencana mulai.', true); return; }
-    if (o.id && o.prevEnd && b.updEnd && b.updEnd > o.prevEnd && !b.alasan) { $('stAlW').hidden = false; toast('Tanggal update mundur: tulis alasannya.', true); $('stAl').focus(); return; }
+    const why = stWhy();
+    if (why && (b.alasan || '').length < 3) { stNeedAl(); toast(why + ' wajib diisi.', true); $('stAl').focus(); return; }
   } else {
     // Syarat dengan sub-syarat: tanggal & status dihitung dari sub-syaratnya, yang disimpan hanya nama & PIC.
     b.status = 'Belum';
@@ -1508,9 +1529,20 @@ function saveStep(){
 }
 function deleteStep(id){
   const s = allSteps().find(function(x){ return x.id === id; });
-  if (!s || !window.confirm('Hapus "' + s.name + '"' + (s.subs && s.subs.length ? ' beserta ' + s.subs.length + ' sub-syaratnya' : '') + '?')) return;
+  if (!s) return;
+  const L = [s].concat(s.subs || []);
+  const real = L.some(function(x){ return x.actStart || x.actEnd || x.status === 'Selesai'; });
+  const what = '"' + s.name + '"' + (s.subs && s.subs.length ? ' beserta ' + s.subs.length + ' sub-syaratnya' : '');
+  let alasan = '';
+  if (real) {
+    // Sudah ada realisasi: boleh dihapus dengan alasan (isi lama tersimpan di log audit).
+    const a = window.prompt('Hapus ' + what + '?\n\nData ini sudah punya realisasi. Tulis alasan penghapusan (minimal 5 huruf), misalnya "salah input, syarat ganda":', '');
+    if (a == null) return;
+    alasan = a.trim();
+    if (alasan.length < 5) { toast('Tulis alasan penghapusan, minimal 5 huruf.', true); return; }
+  } else if (!window.confirm('Hapus ' + what + '?')) return;
   lock(true);
-  api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps/' + id + '/delete', {}).then(function(){ lock(false); toast('Dihapus.'); return refresh(); })
+  api('/api/persiapan/' + encodeURIComponent(curPid) + '/steps/' + id + '/delete', { alasan: alasan }).then(function(){ lock(false); toast('Dihapus.'); return refresh(); })
     .catch(function(e){ lock(false); toast(e.message, true); });
 }
 function refresh(){
