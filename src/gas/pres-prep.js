@@ -157,6 +157,7 @@ const PRES_PREP_JS = String.raw`<style>
       if(opt.at){var k=P.rows.map(titleOf).indexOf(opt.at);if(k>=0)P.sel=k}
       primePick();
       draw();
+      if(!P.can&&P.err)say('Susunan tersimpan tidak dapat dimuat: '+P.err+' Simpan susunan dan judul sampul tidak tersedia.','bad');
     });
   }
 

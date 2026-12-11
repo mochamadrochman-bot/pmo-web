@@ -116,7 +116,7 @@ function resolveProjectId(raw) {
   const list = allProjects();
   const up = s.toUpperCase();
   const nm = normProj(s);
-  const found = list.find((p) => String(p.id) === s || String(p.id).toUpperCase() === up || normProj(p.name) === nm);
+  const found = list.find((p) => String(p.id) === s || String(p.id).toUpperCase() === up || normProj(p.id) === nm || normProj(p.name) === nm);
   return found ? String(found.id) : '';
 }
 
@@ -164,7 +164,9 @@ function onlyManager(req, res, next) {
 }
 const PROJ_KINDS = ['week', 'fin', 'la', 'prog', 'pms', 'ped', 'ptl', 'pag', 'pew']; // p*: Proyek Persiapan (src/gas/prep-view.js)
 const bad = (res, msg) => res.status(400).json({ ok: false, error: msg });
-const KEY_RE = /^(executive|weekly:[A-Z0-9 ._&()\-/]{1,120}|persiapan:[A-Z0-9 ._&()\-/]{1,120}|_settings)$/;
+// 11 Des 2026: kode proyek boleh berisi karakter apa pun selain kontrol (mis. ×, huruf beraksen); dulu kunci
+// persiapan:<kode> ditolak bila kode memuat karakter di luar A-Z0-9, sehingga Simpan susunan/judul/Isu manajemen hilang.
+const KEY_RE = /^(executive|(?:weekly|persiapan):[^\u0000-\u001f\u007f]{1,120}|_settings)$/;
 // Kunci per proyek: weekly:<proyek> (Weekly Progress) dan persiapan:<proyek> (Proyek Persiapan, 10 Des 2026).
 const isProjKey = (k) => /^(weekly|persiapan):/.test(String(k || ''));
 

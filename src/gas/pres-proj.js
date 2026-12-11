@@ -525,6 +525,7 @@ html.m-mode #progBox{padding:12px}
   function api(url,opt){return fetch(url,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},opt||{})).then(function(r){return r.json().catch(function(){return {ok:false,error:'Server tidak merespons ('+r.status+').'}})}).then(function(j){if(!j.ok)throw new Error(j.error||'Permintaan gagal.');return j.data})}
   function issKey(o){return o.pid?'w:'+o.pid:'m'}
   function issScope(cfg){
+    if(cfg&&cfg.issPid)return {pid:String(cfg.issPid),days:7,name:String(cfg.issName||cfg.issPid)}; /* Proyek Persiapan (11 Des 2026) */
     if(/weekly/i.test(String(cfg&&cfg.page||''))){var el=document.getElementById('weeklyProjectName');var pid=String((el&&el.dataset&&el.dataset.pid)||window.__pmoWeeklyPid||'');return {pid:pid,days:7,name:String((el||{}).textContent||'').trim()}}
     var per='';try{per=String((document.getElementById('periodValue')||{}).textContent||'').trim()}catch(e){}
     return {pid:'',days:31,period:per};

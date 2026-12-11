@@ -951,8 +951,17 @@ function startPres(){
   if (!D) return;
   if (!window.pmoPresent || !window.pmoPresProj) { toast('Mode presentasi belum termuat. Muat ulang halaman.', true); return; }
   const pid = D.prep.project, nm = D.prep.name;
-  window.pmoPresent.open({ page: 'Proyek Persiapan', sub: nm + ' · ' + fmtD(D.today), presKey: 'persiapan:' + pid,
-    build: function(){ return PRES_KINDS.map(function(k){ return window.pmoPresProj.slide({ kind: k[0], project: pid, title: nm }, { title: k[1] }); }); } });
+  // 11 Des 2026: slide Isu manajemen proyek ini (dipilih lewat tombol Isu manajemen di Siapkan presentasi) setelah Kesiapan ED.
+  const cfg = { page: 'Proyek Persiapan', sub: nm + ' · ' + fmtD(D.today), presKey: 'persiapan:' + pid, issPid: pid, issName: nm };
+  cfg.build = function(){
+    const out = [];
+    PRES_KINDS.forEach(function(k){
+      out.push(window.pmoPresProj.slide({ kind: k[0], project: pid, title: nm }, { title: k[1] }));
+      if (k[0] === 'ped' && window.pmoPresProj.issueSlides) window.pmoPresProj.issueSlides(cfg).forEach(function(x){ out.push(x); });
+    });
+    return out;
+  };
+  window.pmoPresent.open(cfg);
 }
 
 /* ===== Satu jendela kelola (10 Des): isi dialog lama dipindah ke tab, fungsi buka/simpan lama tetap dipakai ===== */

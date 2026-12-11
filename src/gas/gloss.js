@@ -161,7 +161,7 @@ function kamus(focus){
   if(focus){var el=bd.querySelector('[data-id="'+focus+'"]');if(el)el.scrollIntoView({block:'center'})}else if(window.innerWidth>640)inp.focus();
 }
 function find(txt){txt=String(txt||'').replace(/\s+/g,' ').trim();if(!txt||txt.length>48)return null;for(var i=0;i<G.length;i++)if(G[i].k.test(txt))return G[i];return null}
-var SKIP='script,style,button,a,input,select,textarea,option,[contenteditable],.gl-pop,.gl-k,nav,aside,.side,.sidebar,.pp-slide,.pp-card,.ppx,.ppv-ms,.pmo-qs-dialog,.acm-pop,.account-menu,#accountMenu,.m-sheet,.aic-pan,.pmo-pbar,svg,.tiles,.mobile-nav';
+var SKIP='script,style,button,a,input,select,textarea,option,[contenteditable],.gl-pop,.gl-k,nav,aside,.side,.sidebar,.pp-slide,.pp-card,.pq-box,.px-mg,.pjx-im,.ppx,.ppv-ms,.pmo-qs-dialog,.acm-pop,.account-menu,#accountMenu,.m-sheet,.aic-pan,.pmo-pbar,svg,.tiles,.mobile-nav';
 var INLINE={B:1,STRONG:1,SPAN:1,EM:1,I:1,SMALL:1,U:1,MARK:1};
 function own(el){var n=0;for(var c=el.firstElementChild;c;c=c.nextElementSibling){if(c.tagName==='BR'||c.classList.contains('gl-i'))continue;n++}return n}
 function scan(root){
